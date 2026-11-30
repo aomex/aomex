@@ -8,7 +8,6 @@ export {
   sleep,
   parseDuration,
   createEnvReader,
-  type EnvMode,
   type EnvReader,
   createI18n,
   ensureI18nLanguage,
