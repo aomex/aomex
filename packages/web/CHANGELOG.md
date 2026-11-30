@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.10.0](https://github.com/aomex/aomex/compare/v4.9.0...v4.10.0) (2026-11-30)
+
+### Features
+
+* **web:** response 支持 SSE 事件表声明并收窄 sse().send 类型 ([2d522f7](https://github.com/aomex/aomex/commit/2d522f7d266dd3fa716cf41485dda42631be7ca8))
+
+
 # [4.9.0](https://github.com/aomex/aomex/compare/v4.8.0...v4.9.0) (2026-11-30)
 
 ### Features
