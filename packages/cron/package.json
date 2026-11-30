@@ -38,7 +38,7 @@
     "@aomex/cache": "workspace:*",
     "@aomex/internal-file-import": "workspace:*",
     "@aomex/internal-tools": "workspace:*",
-    "cron-parser": "^5.10.6",
+    "cron-parser": "^5.10.7",
     "format-duration": "^4.0.0",
     "pidusage": "^4.1.0"
   },

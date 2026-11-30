@@ -36,7 +36,7 @@
     "@aomex/websocket": "^4.0.0"
   },
   "dependencies": {
-    "ws": "^8.23.0"
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@aomex/common": "workspace:*",

@@ -42,6 +42,6 @@
   "devDependencies": {
     "@aomex/common": "workspace:*",
     "@aomex/web": "workspace:*",
-    "@scalar/api-reference": "^1.80.0"
+    "@scalar/api-reference": "^1.85.0"
   }
 }

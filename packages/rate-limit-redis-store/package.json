@@ -34,7 +34,7 @@
     "@aomex/rate-limit": "^4.0.0"
   },
   "dependencies": {
-    "ioredis": "^6.0.0"
+    "ioredis": "^6.1.0"
   },
   "devDependencies": {
     "@aomex/rate-limit": "workspace:*"

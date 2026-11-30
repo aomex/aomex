@@ -35,7 +35,7 @@
   },
   "dependencies": {
     "@grammyjs/auto-retry": "^2.0.2",
-    "grammy": "^1.46.0"
+    "grammy": "^1.48.0"
   },
   "devDependencies": {
     "@aomex/common": "workspace:*",
