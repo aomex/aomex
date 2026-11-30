@@ -1,4 +1,4 @@
-import { AuthJwtStrategy } from '../src/auth-jwt-strategy';
+import { AuthJwtStrategy } from '../src';
 import { type TypeEqual, expectType } from 'ts-expect';
 import type { WebMiddleware } from '@aomex/web';
 import { Auth } from '@aomex/auth';

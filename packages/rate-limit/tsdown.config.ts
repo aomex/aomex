@@ -8,7 +8,7 @@ export default defineConfig({
   platform: 'node',
   fixedExtension: false,
   tsconfig: '../../tsconfig.json',
-  target: 'node24',
+  target: 'node26',
   shims: false,
   dts: true,
 });

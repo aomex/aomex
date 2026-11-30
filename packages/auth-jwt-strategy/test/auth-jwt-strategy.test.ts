@@ -1,7 +1,7 @@
 import { TestWebApp } from '../../web/src/testing';
 import { middleware, OpenAPI } from '@aomex/common';
 import { expect, test } from 'vitest';
-import { AuthJwtStrategy } from '../src/auth-jwt-strategy';
+import { AuthJwtStrategy } from '../src';
 import supertest from 'supertest';
 import jsonwebtoken from 'jsonwebtoken';
 import sleep from 'sleep-promise';

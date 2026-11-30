@@ -10,8 +10,8 @@
   "scripts": {
     "prepublishOnly": "tsdown"
   },
-  "types": "src/auth-jwt-strategy.ts",
-  "exports": "./src/auth-jwt-strategy.ts",
+  "types": "src/index.ts",
+  "exports": "./src/index.ts",
   "files": [
     "dist",
     "LICENSE",
@@ -20,11 +20,11 @@
     "CHANGELOG.md"
   ],
   "publishConfig": {
-    "types": "dist/auth-jwt-strategy.d.ts",
+    "types": "dist/index.d.ts",
     "exports": {
       ".": {
-        "types": "./dist/auth-jwt-strategy.d.ts",
-        "import": "./dist/auth-jwt-strategy.js"
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
       },
       "./package.json": "./package.json"
     },

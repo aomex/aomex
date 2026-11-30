@@ -9,7 +9,7 @@ export default defineConfig({
   // 与现有 publishConfig 的 .js / .d.ts 路径对齐
   fixedExtension: false,
   tsconfig: './tsconfig.json',
-  target: 'node24',
+  target: 'node26',
   shims: false,
   dts: true,
 });
