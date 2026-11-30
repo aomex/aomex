@@ -1,6 +1,6 @@
 {
   "name": "@aomex/internal-tools",
-  "version": "4.8.0",
+  "version": "4.9.0",
   "description": "aomex内部实用工具",
   "scripts": {
     "prepublishOnly": "tsdown"
@@ -31,8 +31,8 @@
   "license": "MIT",
   "dependencies": {
     "@i18nx/node": "^0.3.1",
-    "@types/bytes": "^3.1.6",
     "@scalar/openapi-types": "^0.9.10",
+    "@types/bytes": "^3.1.6",
     "bytes": "^3.1.2"
   }
 }

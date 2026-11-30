@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.9.0](https://github.com/aomex/aomex/compare/v4.8.0...v4.9.0) (2026-11-30)
+
+### Features
+
+* **common:** 更新 OpenAPI 版本至 3.2.0 ([d6e5a1a](https://github.com/aomex/aomex/commit/d6e5a1a4e7b7d3dc9aa151a7ae06b891deba413d))
+* **common:** 添加环境变量读取器 ([a54c617](https://github.com/aomex/aomex/commit/a54c6175b574d358a4c24d4bac467769bcea8bf2))
+
+
 # [4.8.0](https://github.com/aomex/aomex/compare/v4.7.0...v4.8.0) (2026-11-26)
 
 **Note:** Version bump only for package @aomex/internal-tools
