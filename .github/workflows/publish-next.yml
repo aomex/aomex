@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - develop
+  workflow_dispatch:
 
 concurrency:
   group: publish-next
@@ -19,6 +20,7 @@ jobs:
     uses: ./.github/workflows/test.yml
     secrets: inherit
   publish:
+    if: github.event_name == 'workflow_dispatch'
     needs: [lint, test]
     runs-on: ubuntu-latest
     steps:
