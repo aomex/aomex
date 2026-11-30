@@ -1,6 +1,6 @@
 import { HttpError, type WebContext, type WebMiddleware } from '@aomex/web';
 import { middleware } from '@aomex/common';
-import vary from 'vary';
+import { append as appendVary } from 'vary';
 import { i18n } from './i18n';
 
 export interface CorsOptions {
@@ -197,7 +197,7 @@ export const cors = (options: CorsOptions = {}): WebMiddleware => {
     return next().catch((e) => {
       const err = HttpError.from(e);
       const errHeaders = err.headers || {};
-      const varyWithOrigin = vary.append(
+      const varyWithOrigin = appendVary(
         String(errHeaders['vary'] || errHeaders['Vary'] || ''),
         'Origin',
       );

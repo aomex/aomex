@@ -18,7 +18,7 @@ import type { WebRequest } from './request';
 import { create as createContentDisposition } from 'content-disposition';
 import { basename, extname } from 'node:path';
 import { createReadStream } from 'node:fs';
-import vary from 'vary';
+import { vary as setVary } from 'vary';
 import typeIs from 'type-is';
 import type { OutgoingHttpHeaders } from 'node:http';
 import {
@@ -357,7 +357,7 @@ export class WebResponse extends ServerResponse {
   vary(
     field: UpperHeaderKeys | UpperHeaderKeys[] | (string & {}) | (string & {})[],
   ): string {
-    vary(this, field);
+    setVary(this, field);
     return this.getHeader('Vary')!;
   }
 
