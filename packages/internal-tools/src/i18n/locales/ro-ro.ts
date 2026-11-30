@@ -5,4 +5,5 @@ import { zh } from './zh-cn';
 export default I18n.satisfies(zh).define({
   invalid_bytes: 'Dimensiune în octeți nevalidă: {{value}}',
   invalid_duration: 'Durată nevalidă: {{value}}',
+  missing_env: 'Variabilă de mediu lipsă: {{name}}',
 });

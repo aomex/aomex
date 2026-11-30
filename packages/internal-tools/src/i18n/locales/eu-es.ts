@@ -5,4 +5,5 @@ import { zh } from './zh-cn';
 export default I18n.satisfies(zh).define({
   invalid_bytes: 'Byte-tamaina baliogabea: {{value}}',
   invalid_duration: 'Iraupen baliogabea: {{value}}',
+  missing_env: 'Ingurune-aldagaia falta da: {{name}}',
 });

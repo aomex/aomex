@@ -4,4 +4,5 @@ import { zh } from './zh-cn';
 export const en = I18n.satisfies(zh).define({
   invalid_bytes: 'Invalid byte size: {{value}}',
   invalid_duration: 'Invalid duration: {{value}}',
+  missing_env: 'Missing environment variable: {{name}}',
 });

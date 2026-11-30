@@ -9,6 +9,7 @@ export {
   type DurationString,
   type DurationUnit,
 } from './duration';
+export { createEnvReader, type EnvMode, type EnvReader } from './env';
 export { OpenAPI } from './openapi';
 
 export { type AsyncAPI } from './asyncapi';

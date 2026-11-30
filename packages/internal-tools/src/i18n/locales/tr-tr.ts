@@ -5,4 +5,5 @@ import { zh } from './zh-cn';
 export default I18n.satisfies(zh).define({
   invalid_bytes: 'Geçersiz bayt boyutu: {{value}}',
   invalid_duration: 'Geçersiz süre: {{value}}',
+  missing_env: 'Eksik ortam değişkeni: {{name}}',
 });

@@ -5,4 +5,5 @@ import { zh } from './zh-cn';
 export default I18n.satisfies(zh).define({
   invalid_bytes: 'Ogiltig bytestorlek: {{value}}',
   invalid_duration: 'Ogiltig varaktighet: {{value}}',
+  missing_env: 'Saknad miljövariabel: {{name}}',
 });

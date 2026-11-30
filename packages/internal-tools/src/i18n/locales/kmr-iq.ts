@@ -5,4 +5,5 @@ import { zh } from './zh-cn';
 export default I18n.satisfies(zh).define({
   invalid_bytes: 'Mezinahiya baytê nederbasdar: {{value}}',
   invalid_duration: 'Demjimêra nederbasdar: {{value}}',
+  missing_env: 'Guherbara jîngehê kêm e: {{name}}',
 });

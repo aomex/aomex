@@ -5,4 +5,5 @@ import { zh } from './zh-cn';
 export default I18n.satisfies(zh).define({
   invalid_bytes: 'قەبارەی بایتی نادروست: {{value}}',
   invalid_duration: 'ماوەی نادروست: {{value}}',
+  missing_env: 'گۆڕاوەی ژینگە ونە: {{name}}',
 });

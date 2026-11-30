@@ -5,4 +5,5 @@ import { zh } from './zh-cn';
 export default I18n.satisfies(zh).define({
   invalid_bytes: 'Буруу байтын хэмжээ: {{value}}',
   invalid_duration: 'Буруу хугацаа: {{value}}',
+  missing_env: 'Орчны хувьсагч байхгүй: {{name}}',
 });

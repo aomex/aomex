@@ -5,4 +5,5 @@ import { zh } from './zh-cn';
 export default I18n.satisfies(zh).define({
   invalid_bytes: 'Nädogry baýt ölçegi: {{value}}',
   invalid_duration: 'Nädogry dowamlylyk: {{value}}',
+  missing_env: 'Daşky gurşaw üýtgeýjisi ýok: {{name}}',
 });

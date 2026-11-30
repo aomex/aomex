@@ -5,4 +5,5 @@ import { zh } from './zh-cn';
 export default I18n.satisfies(zh).define({
   invalid_bytes: 'Méid beart neamhbhailí: {{value}}',
   invalid_duration: 'Fad neamhbhailí: {{value}}',
+  missing_env: 'Athróg timpeallachta ar iarraidh: {{name}}',
 });

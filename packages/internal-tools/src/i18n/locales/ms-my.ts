@@ -5,4 +5,5 @@ import { zh } from './zh-cn';
 export default I18n.satisfies(zh).define({
   invalid_bytes: 'Saiz bait tidak sah: {{value}}',
   invalid_duration: 'Tempoh tidak sah: {{value}}',
+  missing_env: 'Pembolehubah persekitaran tiada: {{name}}',
 });

@@ -5,4 +5,5 @@ import { zh } from './zh-cn';
 export default I18n.satisfies(zh).define({
   invalid_bytes: 'Неважећа величина у бајтовима: {{value}}',
   invalid_duration: 'Неважеће трајање: {{value}}',
+  missing_env: 'Недостаје променљива окружења: {{name}}',
 });

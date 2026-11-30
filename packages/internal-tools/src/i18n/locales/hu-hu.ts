@@ -5,4 +5,5 @@ import { zh } from './zh-cn';
 export default I18n.satisfies(zh).define({
   invalid_bytes: 'Érvénytelen bájtméret: {{value}}',
   invalid_duration: 'Érvénytelen időtartam: {{value}}',
+  missing_env: 'Hiányzó környezeti változó: {{name}}',
 });

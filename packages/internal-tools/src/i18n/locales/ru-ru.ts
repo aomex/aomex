@@ -5,4 +5,5 @@ import { zh } from './zh-cn';
 export default I18n.satisfies(zh).define({
   invalid_bytes: 'Недопустимый размер в байтах: {{value}}',
   invalid_duration: 'Недопустимая длительность: {{value}}',
+  missing_env: 'Отсутствует переменная окружения: {{name}}',
 });

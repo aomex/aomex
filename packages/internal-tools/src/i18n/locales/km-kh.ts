@@ -5,4 +5,5 @@ import { zh } from './zh-cn';
 export default I18n.satisfies(zh).define({
   invalid_bytes: 'ទំហំបៃមិនត្រឹមត្រូវ៖ {{value}}',
   invalid_duration: 'រយៈពេលមិនត្រឹមត្រូវ៖ {{value}}',
+  missing_env: 'ខ្វះអថេរបរិស្ថាន៖ {{name}}',
 });

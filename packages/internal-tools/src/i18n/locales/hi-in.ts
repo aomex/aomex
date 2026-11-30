@@ -5,4 +5,5 @@ import { zh } from './zh-cn';
 export default I18n.satisfies(zh).define({
   invalid_bytes: 'अमान्य बाइट आकार: {{value}}',
   invalid_duration: 'अमान्य अवधि: {{value}}',
+  missing_env: 'पर्यावरण चर अनुपस्थित: {{name}}',
 });
