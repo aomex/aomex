@@ -3,6 +3,8 @@ import { describe, expect, test, vitest } from 'vitest';
 import {
   X_RESPONSE_FORMAT_DEFAULT,
   X_SKIP_ENVELOPE,
+  WebResponseMiddleware,
+  WebSseResponseMiddleware,
   formatError,
   response,
   responseFormatKey,
@@ -109,10 +111,105 @@ test('未开启 skipEnvelope 时不写临时标记', () => {
   expect(methodItem).not.toHaveProperty(X_SKIP_ENVELOPE);
 });
 
+test('SSE 自动 skipEnvelope：运行时登记 200', async () => {
+  const { ctx, res } = await mockServer((agent) => agent.get('/'));
+
+  await compose([
+    response({
+      statusCode: 200,
+      contentType: 'sse',
+      content: { ready: rule.object({ ok: rule.boolean() }) },
+    }),
+  ])(ctx, async () => {});
+
+  expect([...ctx.response['skipEnvelopeStatuses']]).toEqual([200]);
+  res.flush();
+});
+
+test('SSE 自动 skipEnvelope：OpenAPI 写入临时标记', () => {
+  const doc: OpenAPI.Document = {
+    openapi: '',
+    info: { title: '', version: '' },
+    paths: { '/': { get: { responses: {} } } },
+  };
+  const methodItem = doc.paths['/']!.get!;
+
+  response({
+    statusCode: 200,
+    contentType: 'sse',
+    content: { ready: rule.object({ ok: rule.boolean() }) },
+  })
+    ['openapi']()
+    .onMethod?.(methodItem, {
+      document: doc,
+      pathName: '/',
+      pathItem: doc.paths['/']!,
+      methodName: 'get',
+    });
+
+  expect((methodItem as Record<string, unknown>)[X_SKIP_ENVELOPE]).toEqual([200]);
+});
+
+test('SSE 自动 skipEnvelope：运行时登记 200', async () => {
+  const { ctx, res } = await mockServer((agent) => agent.get('/'));
+
+  await compose([
+    response({
+      statusCode: 200,
+      contentType: 'sse',
+      content: { ready: rule.object({ ok: rule.boolean() }) },
+    }),
+  ])(ctx, async () => {});
+
+  expect([...ctx.response['skipEnvelopeStatuses']]).toEqual([200]);
+  res.flush();
+});
+
+test('SSE 自动 skipEnvelope：OpenAPI 写入临时标记', () => {
+  const doc: OpenAPI.Document = {
+    openapi: '',
+    info: { title: '', version: '' },
+    paths: { '/': { get: { responses: {} } } },
+  };
+  const methodItem = doc.paths['/']!.get!;
+
+  response({
+    statusCode: 200,
+    contentType: 'sse',
+    content: { ready: rule.object({ ok: rule.boolean() }) },
+  })
+    ['openapi']()
+    .onMethod?.(methodItem, {
+      document: doc,
+      pathName: '/',
+      pathItem: doc.paths['/']!,
+      methodName: 'get',
+    });
+
+  expect((methodItem as Record<string, unknown>)[X_SKIP_ENVELOPE]).toEqual([200]);
+});
+
 describe('content-type', () => {
   test('指定格式', () => {
     const res = response({ statusCode: 200, contentType: 'json' });
     expect(res['getContentType']()).toBe('application/json');
+  });
+
+  test('text/event-stream', () => {
+    const res = response({
+      statusCode: 200,
+      contentType: 'text/event-stream',
+    });
+    expect(res['getContentType']()).toBe('text/event-stream');
+  });
+
+  test('sse 简写归一为 text/event-stream', () => {
+    const res = response({
+      statusCode: 200,
+      contentType: 'sse',
+    });
+    expect(res['options'].contentType).toBe('text/event-stream');
+    expect(res['getContentType']()).toBe('text/event-stream');
   });
 
   test('包含*号', () => {
@@ -665,4 +762,204 @@ test('formatError 指定 statusCodes：按 code 借用，未声明的状态不�
     '错误信封',
   );
   expect(methodItem.responses['default']).toBeUndefined();
+});
+
+test('SSE：OpenAPI itemSchema；多事件写成 oneOf，event const 与 data 对应', () => {
+  const doc: OpenAPI.Document = {
+    openapi: '',
+    info: { title: '', version: '' },
+    paths: {
+      '/': { get: { responses: {} } },
+    },
+  };
+
+  const md = response({
+    statusCode: 200,
+    contentType: 'text/event-stream',
+    content: {
+      ready: {
+        ok: rule.boolean(),
+        message: rule.string().optional(),
+      },
+      message: rule.string(),
+    },
+    description: '事件流',
+  });
+  md['openapi']().onMethod?.(doc.paths['/']!.get!, {
+    document: doc,
+    pathName: '/',
+    pathItem: doc.paths['/']!,
+    methodName: 'get',
+  });
+  expect(doc.paths['/']!.get!.responses['200']).toMatchInlineSnapshot(`
+    {
+      "content": {
+        "text/event-stream": {
+          "example": undefined,
+          "itemSchema": {
+            "oneOf": [
+              {
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "message": {
+                        "type": "string",
+                      },
+                      "ok": {
+                        "type": "boolean",
+                      },
+                    },
+                    "required": [
+                      "ok",
+                    ],
+                    "type": "object",
+                  },
+                  "event": {
+                    "const": "ready",
+                    "type": "string",
+                  },
+                  "id": {
+                    "type": "string",
+                  },
+                  "retry": {
+                    "type": "integer",
+                  },
+                },
+                "required": [
+                  "event",
+                  "data",
+                ],
+                "type": "object",
+              },
+              {
+                "properties": {
+                  "data": {
+                    "type": "string",
+                  },
+                  "event": {
+                    "const": "message",
+                    "type": "string",
+                  },
+                  "id": {
+                    "type": "string",
+                  },
+                  "retry": {
+                    "type": "integer",
+                  },
+                },
+                "required": [
+                  "data",
+                ],
+                "type": "object",
+              },
+            ],
+          },
+        },
+      },
+      "description": "事件流",
+    }
+  `);
+});
+
+test('SSE：单事件时 itemSchema 不包 oneOf', () => {
+  const doc: OpenAPI.Document = {
+    openapi: '',
+    info: { title: '', version: '' },
+    paths: {
+      '/': { get: { responses: {} } },
+    },
+  };
+
+  const md = response({
+    statusCode: 200,
+    contentType: 'text/event-stream',
+    content: { ready: rule.object({ ok: rule.boolean() }) },
+  });
+  md['openapi']().onMethod?.(doc.paths['/']!.get!, {
+    document: doc,
+    pathName: '/',
+    pathItem: doc.paths['/']!,
+    methodName: 'get',
+  });
+  const media = (doc.paths['/']!.get!.responses['200'] as OpenAPI.ResponseObject)
+    .content!['text/event-stream'] as OpenAPI.MediaTypeObject;
+  expect(media.itemSchema).toMatchObject({
+    type: 'object',
+    required: ['event', 'data'],
+    properties: {
+      event: { type: 'string', const: 'ready' },
+      data: {
+        type: 'object',
+        properties: { ok: { type: 'boolean' } },
+        required: ['ok'],
+      },
+    },
+  });
+  expect(media.itemSchema).not.toHaveProperty('oneOf');
+});
+
+test('SSE：无 content 仍声明 text/event-stream（sse 简写）', () => {
+  const doc: OpenAPI.Document = {
+    openapi: '',
+    info: { title: '', version: '' },
+    paths: {
+      '/': { get: { responses: {} } },
+    },
+  };
+
+  const md = response({
+    statusCode: 200,
+    contentType: 'sse',
+  });
+  md['openapi']().onMethod?.(doc.paths['/']!.get!, {
+    document: doc,
+    pathName: '/',
+    pathItem: doc.paths['/']!,
+    methodName: 'get',
+  });
+  expect(doc.paths['/']!.get!.responses['200']).toEqual({
+    description: '',
+    content: {
+      'text/event-stream': {},
+    },
+  });
+});
+
+test('SSE：空 content 与省略 content 同等处理（不写 oneOf: []）', () => {
+  const doc: OpenAPI.Document = {
+    openapi: '',
+    info: { title: '', version: '' },
+    paths: {
+      '/': { get: { responses: {} } },
+    },
+  };
+
+  // 类型禁止 `{}`；绕过入口直接测中间件运行时兜底，避免 OpenAPI oneOf: []
+  const md = new WebSseResponseMiddleware({
+    statusCode: 200,
+    contentType: 'text/event-stream',
+    content: {},
+  });
+  md['openapi']().onMethod?.(doc.paths['/']!.get!, {
+    document: doc,
+    pathName: '/',
+    pathItem: doc.paths['/']!,
+    methodName: 'get',
+  });
+  expect(doc.paths['/']!.get!.responses['200']).toEqual({
+    description: '',
+    content: {
+      'text/event-stream': {},
+    },
+  });
+});
+
+test('SSE：非 200 即使写 sse 也不走 SSE 中间件', () => {
+  const md = response({
+    statusCode: 403,
+    contentType: 'sse',
+  });
+  expect(md).not.toBeInstanceOf(WebSseResponseMiddleware);
+  expect(md).toBeInstanceOf(WebResponseMiddleware);
 });

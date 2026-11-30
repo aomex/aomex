@@ -1,6 +1,17 @@
 import { type TypeEqual, expectType } from 'ts-expect';
-import { WebResponseMiddleware, response } from '../../src';
-import { Middleware, NumberValidator, StringValidator, rule } from '@aomex/common';
+import {
+  Builder,
+  WebResponseMiddleware,
+  response,
+  type ServerSentEvents,
+} from '../../src';
+import {
+  Middleware,
+  NumberValidator,
+  StringValidator,
+  Validator,
+  rule,
+} from '@aomex/common';
 import type { Union2Intersection } from '@aomex/internal-tools';
 import { createReadStream } from 'node:fs';
 
@@ -12,11 +23,12 @@ import { createReadStream } from 'node:fs';
   });
 
   expectType<
-    TypeEqual<
-      WebResponseMiddleware<200, { test: StringValidator; test1: NumberValidator }>,
-      typeof mdw
+    WebResponseMiddleware<
+      200,
+      { test: StringValidator; test1: NumberValidator },
+      undefined
     >
-  >(true);
+  >(mdw);
 }
 
 // 报文
@@ -47,6 +59,11 @@ import { createReadStream } from 'node:fs';
   response({ statusCode: 200, skipEnvelope: 1 });
   // @ts-expect-error
   response({ statusCode: 200, skipEnvelope: 'true' });
+  // SSE 固定自动 skipEnvelope，不接受该字段
+  // @ts-expect-error
+  response({ statusCode: 200, contentType: 'sse', skipEnvelope: true });
+  // @ts-expect-error
+  response({ statusCode: 200, contentType: 'sse', skipEnvelope: false });
 }
 
 // 枚举状态码
@@ -321,4 +338,218 @@ import { createReadStream } from 'node:fs';
   ctx.send(200, true);
   // @ts-expect-error
   ctx.send(200, false);
+}
+
+// text/event-stream：content 为事件→data 表，event 与 data 一一对应
+{
+  const readyRule = {
+    ok: rule.boolean(),
+    message: rule.string().optional(),
+  };
+  const tickRule = rule.object({
+    n: rule.number(),
+  });
+
+  const sseMdw = response({
+    statusCode: 200,
+    contentType: 'sse',
+    content: {
+      ready: readyRule,
+      tick: tickRule,
+    },
+  });
+  let ctx!: Union2Intersection<Middleware.Infer<typeof sseMdw>>;
+
+  const sse = ctx.sse();
+  type Msg = typeof sse extends ServerSentEvents<infer M> ? M : never;
+
+  expectType<
+    TypeEqual<
+      | {
+          event: 'ready';
+          data: Validator.Infer<typeof readyRule>;
+          id?: string;
+          retry?: number;
+        }
+      | {
+          event: 'tick';
+          data: Validator.Infer<typeof tickRule>;
+          id?: string;
+          retry?: number;
+        },
+      Msg
+    >
+  >(true);
+
+  sse.send({ event: 'ready', data: { ok: true } });
+  sse.send({ event: 'ready', data: { ok: true, message: 'hi' }, id: '1' });
+  sse.send({ event: 'tick', data: { n: 1 } });
+
+  // @ts-expect-error event 与 data 不对应
+  sse.send({ event: 'ready', data: { n: 0 } });
+  // @ts-expect-error 未声明的 event
+  sse.send({ event: 'ping', data: { ok: true } });
+  // @ts-expect-error 缺少 event（非 message 默认事件）
+  sse.send({ data: { ok: true } });
+  // @ts-expect-error 缺少 data
+  sse.send({ event: 'ready' });
+  // @ts-expect-error ready 缺 ok
+  sse.send({ event: 'ready', data: {} });
+  // @ts-expect-error tick 多余字段
+  sse.send({ event: 'tick', data: { n: 1, extra: true } });
+  // @ts-expect-error
+  sse.send({});
+
+  const emptyMap = {
+    statusCode: 200 as const,
+    contentType: 'sse' as const,
+    content: {},
+  };
+  // @ts-expect-error 禁止空事件表；不约束时省略 content
+  response(emptyMap);
+
+  const arrayRules = {
+    statusCode: 200 as const,
+    contentType: 'sse' as const,
+    content: [readyRule, tickRule] as const,
+  };
+  // @ts-expect-error 禁止数组形态
+  response(arrayRules);
+
+  // SSE 模式不注入 send
+  // @ts-expect-error
+  ctx.send;
+
+  void sse.stream(async (emit) => {
+    emit({ event: 'ready', data: { ok: true } });
+    // @ts-expect-error
+    emit({ event: 'tick', data: { n: 1, x: 1 } });
+  });
+}
+
+// message 键：可省略 event（对齐 EventSource 默认事件）
+{
+  const sseMdw = response({
+    statusCode: 200,
+    contentType: 'text/event-stream',
+    content: {
+      message: rule.string(),
+      progress: { percent: rule.number() },
+    },
+  });
+  let ctx!: Union2Intersection<Middleware.Infer<typeof sseMdw>>;
+  const sse = ctx.sse();
+  sse.send({ data: 'plain' });
+  sse.send({ event: 'message', data: 'plain' });
+  sse.send({ event: 'progress', data: { percent: 1 } });
+  // @ts-expect-error progress 不能省略 event
+  sse.send({ data: { percent: 1 } });
+  // @ts-expect-error
+  sse.send({ data: true });
+}
+
+// text/event-stream 无 content：消息仍为宽松 Message
+{
+  const sseMdw = response({
+    statusCode: 200,
+    contentType: 'text/event-stream',
+  });
+  let ctx!: Union2Intersection<Middleware.Infer<typeof sseMdw>>;
+  const sse = ctx.sse();
+  sse.send({ data: { anything: 1 } });
+  sse.send({ data: 'x' });
+  sse.send({ event: 'ping' });
+  sse.send({});
+  // @ts-expect-error
+  ctx.send;
+}
+
+// 非 event-stream 不改装 sse
+{
+  const s200 = response({
+    statusCode: 200,
+    contentType: 'json',
+    content: rule.object({ id: rule.number() }),
+  });
+  let ctx!: Union2Intersection<Middleware.Infer<typeof s200>>;
+  ctx.send({ id: 1 });
+  // @ts-expect-error 未注入 sse
+  ctx.sse;
+}
+
+// 200 SSE + 403：不同状态码并存；ctx 有 sse 与 throw，无 send / redirect
+{
+  const ok = response({
+    statusCode: 200,
+    contentType: 'text/event-stream',
+    content: { message: { id: rule.number() } },
+  });
+  const forbidden = response({
+    statusCode: 403,
+    contentType: 'json',
+    content: { message: rule.string() },
+  });
+  type Ctx = Builder.Context<object, [typeof ok, typeof forbidden]>;
+  let ctx!: Ctx;
+
+  const sse = ctx.sse();
+  sse.send({ data: { id: 1 } });
+  ctx.throw;
+  // @ts-expect-error
+  ctx.send;
+  // @ts-expect-error
+  ctx.redirect;
+}
+
+// 200 send + 403 throw：有 send 与 throw，无 sse / redirect
+{
+  const ok = response({
+    statusCode: 200,
+    content: { id: rule.number() },
+  });
+  const forbidden = response({ statusCode: 403 });
+  type Ctx = Builder.Context<object, [typeof ok, typeof forbidden]>;
+  let ctx!: Ctx;
+  ctx.send({ id: 1 });
+  ctx.throw;
+  // @ts-expect-error
+  ctx.sse;
+  // @ts-expect-error
+  ctx.redirect;
+}
+
+// 200 SSE + 302：有 sse 与 redirect，无 send / throw
+{
+  const ok = response({
+    statusCode: 200,
+    contentType: 'text/event-stream',
+  });
+  const moved = response({ statusCode: 302 });
+  type Ctx = Builder.Context<object, [typeof ok, typeof moved]>;
+  let ctx!: Ctx;
+  ctx.sse();
+  ctx.redirect;
+  // @ts-expect-error
+  ctx.send;
+  // @ts-expect-error
+  ctx.throw;
+}
+
+// SSE 仅允许 statusCode: 200（对齐 EventSource）
+{
+  const created = {
+    statusCode: 201 as const,
+    contentType: 'sse' as const,
+  };
+  // @ts-expect-error 201 不能声明 SSE
+  response(created);
+
+  const forbidden = response({
+    statusCode: 403,
+    contentType: 'text/event-stream',
+  });
+  let errCtx!: Union2Intersection<Middleware.Infer<typeof forbidden>>;
+  errCtx.throw;
+  // @ts-expect-error
+  errCtx.sse;
 }

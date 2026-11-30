@@ -15,15 +15,18 @@ export declare namespace Builder {
     T extends WebMiddlewareToken[] | [],
   > = Interface<Props, T> & OverrideWebContext<Interface<Props, T>>;
 
-  type ResponseMethods = 'send' | 'throw' | 'redirect';
+  /**
+   * `response()` 可能注入的方法。互斥规则见 `response` 的 JSDoc。
+   *
+   * Builder：Props 只要出现其中任一，即从 `WebContext` **整组**剔除这四个，
+   * 再仅加回 Props 里声明的（避免 `sse`+`throw` 与基类签名交叉）。
+   */
+  type ResponseMethods = 'send' | 'throw' | 'redirect' | 'sse';
 
-  type OverrideWebContext<Props extends object | unknown> = 'send' extends keyof Props
-    ? Omit<WebContext, ResponseMethods>
-    : 'throw' extends keyof Props
-      ? Omit<WebContext, ResponseMethods>
-      : 'redirect' extends keyof Props
-        ? Omit<WebContext, ResponseMethods>
-        : WebContext;
+  type OverrideWebContext<Props extends object | unknown> =
+    Extract<keyof Props, ResponseMethods> extends never
+      ? WebContext
+      : Omit<WebContext, ResponseMethods>;
 
   export type Docs = Omit<
     OpenAPI.OperationObject,

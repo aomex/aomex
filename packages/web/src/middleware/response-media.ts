@@ -52,18 +52,35 @@ export interface WebResponseMediaOptions<
   Content extends ValidatorToken = ValidatorToken,
 > extends Pick<OpenAPI.MediaTypeObject, 'example'> {
   /**
-   * 响应格式，支持简写和完整写法。如果不填，则根据 content 的结构判断
+   * 响应格式，支持简写和完整写法。如果不填，则根据 content 的结构判断。
    *
-   * 包括但不限于如下类型：
-   * - application/json
-   * - application/*
-   * - json
-   * - text
-   * - binary
-   * - html
-   * - stream
+   * 设为 `text/event-stream` 或简写 `sse` 时，`response()` 会改装 `ctx.sse`；此时 `content` 须为
+   * 事件名 → `data` 规则的非空对象（`event` 与 `data` 一一对应）；OpenAPI 写入 `itemSchema`（3.2 顺序媒体）。
+   * `sse` 在入口会归一为 `text/event-stream`（勿走 mime-types，其映射不正确）。
    */
-  contentType?: string;
+  contentType?:
+    | 'application/json'
+    | 'application/xml'
+    | 'application/octet-stream'
+    | 'application/pdf'
+    | 'text/plain'
+    | 'text/html'
+    | 'text/csv'
+    | 'text/event-stream'
+    | 'image/png'
+    | 'image/jpeg'
+    | 'image/webp'
+    | 'image/svg+xml'
+    | 'json'
+    | 'text'
+    | 'html'
+    | 'xml'
+    | 'csv'
+    | 'pdf'
+    | 'bin'
+    | 'sse'
+    | '*/*'
+    | (string & {});
   /**
    * 响应内容结构
    */
@@ -75,11 +92,26 @@ export interface WebResponseMediaOptions<
   description?: string;
 }
 
+/** 是否为 SSE 响应媒体（含简写 `sse`） */
+export const isSseContentType = (
+  contentType: string | undefined,
+): contentType is 'text/event-stream' | 'sse' =>
+  contentType === 'text/event-stream' || contentType === 'sse';
+
+/** 入口归一：`sse` → `text/event-stream` */
+export const normalizeResponseContentType = <T extends string | undefined>(
+  contentType: T,
+): T extends 'sse' ? 'text/event-stream' : T =>
+  (contentType === 'sse' ? 'text/event-stream' : contentType) as T extends 'sse'
+    ? 'text/event-stream'
+    : T;
+
 /** 由 `content` / `contentType` 解析 OpenAPI media type */
 export const resolveResponseContentType = (
   options: Pick<WebResponseMediaOptions, 'content' | 'contentType'>,
 ): string => {
   let { contentType, content } = options;
+  contentType = normalizeResponseContentType(contentType);
 
   if (!contentType) {
     const validator = toValidator(content!);

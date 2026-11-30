@@ -748,6 +748,87 @@ describe('envelope openapi middleware', () => {
     expect(schema200(methodItem)).not.toHaveProperty('oneOf');
   });
 
+  test('SSE 自动 skipEnvelope：仅 SSE 时保留 text/event-stream，不虚构套壳 JSON', () => {
+    const doc = blankDoc();
+    const env = envelopeOpenApi({ content: baseEnvelope.content });
+    const sse = response({
+      statusCode: 200,
+      contentType: 'sse',
+      content: { ready: rule.object({ ok: rule.boolean() }) },
+    });
+    const methodItem = doc.paths['/']!.get!;
+    const opts = optsFor(doc);
+
+    sse['openapi']().onMethod?.(methodItem, opts);
+    env.postMethod?.(methodItem, opts);
+
+    expect((methodItem as Record<string, unknown>)[X_SKIP_ENVELOPE]).toEqual([200]);
+    const res200 = methodItem.responses['200'] as OpenAPI.ResponseObject;
+    expect(res200.content).toMatchObject({
+      'text/event-stream': {
+        itemSchema: {
+          type: 'object',
+          required: ['event', 'data'],
+          properties: {
+            event: { type: 'string', const: 'ready' },
+            data: {
+              type: 'object',
+              properties: { ok: { type: 'boolean' } },
+            },
+          },
+        },
+      },
+    });
+    expect(res200.content).not.toHaveProperty('application/json');
+  });
+
+  test('SSE 自动 skipEnvelope：与错误状态并存时保留 SSE media，错误收成套壳 JSON', () => {
+    const doc = blankDoc();
+    const env = envelopeOpenApi({ content: baseEnvelope.content });
+    const sse = response({
+      statusCode: 200,
+      contentType: 'sse',
+      content: { tick: rule.object({ n: rule.number() }) },
+    });
+    const bad = response({
+      statusCode: 400,
+      content: { message: rule.string() },
+    });
+    const methodItem = doc.paths['/']!.get!;
+    const opts = optsFor(doc);
+
+    sse['openapi']().onMethod?.(methodItem, opts);
+    bad['openapi']().onMethod?.(methodItem, opts);
+    env.postMethod?.(methodItem, opts);
+
+    const res200 = methodItem.responses['200'] as OpenAPI.ResponseObject;
+    expect(res200.content!['text/event-stream']).toMatchObject({
+      itemSchema: {
+        type: 'object',
+        required: ['event', 'data'],
+        properties: {
+          event: { type: 'string', const: 'tick' },
+        },
+      },
+    });
+    expect(res200.content).toMatchObject({
+      'application/json': {
+        schema: {
+          type: 'object',
+          required: ['success', 'statusCode', 'data'],
+          properties: {
+            success: { type: 'boolean', enum: [false] },
+            data: {
+              type: 'object',
+              properties: { message: { type: 'string' } },
+            },
+          },
+        },
+      },
+    });
+    expect(methodItem.responses['400']).toBeUndefined();
+  });
+
   test('skip 200 带 headers/example 时合并后仍保留', () => {
     const doc = blankDoc();
     const env = envelopeOpenApi({

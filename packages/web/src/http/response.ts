@@ -169,14 +169,19 @@ export class WebResponse extends ServerResponse {
   /**
    * 打开 SSE（Server-Sent Events）连接。
    *
+   * 也可由 `response({ contentType: 'sse', content: { eventName: 规则 } })`
+   * 收窄为 `event`↔`data` 对应的消息联合。
+   *
    * ```typescript
    * const sse = ctx.response.sse();
    * // 或 ctx.sse()
    * sse.send({ event: 'ready', data: { ok: true } });
    * ```
    */
-  sse(options?: ServerSentEvents.Options): ServerSentEvents {
-    return new ServerSentEvents(this.ctx, options);
+  sse<Msg extends ServerSentEvents.Message = ServerSentEvents.Message>(
+    options?: ServerSentEvents.Options,
+  ): ServerSentEvents<Msg> {
+    return new ServerSentEvents<Msg>(this.ctx, options);
   }
 
   declare getHeader: {

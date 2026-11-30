@@ -45,7 +45,7 @@ const app = new TestWebApp({
       fromResponse.onClose(() => {});
 
       await fromResponse.stream(async (emit, signal) => {
-        emit satisfies (message: ServerSentEvents.Message) => void;
+        emit satisfies ServerSentEvents['send'];
         signal satisfies AbortSignal;
         emit({ data: true });
       });

@@ -1,24 +1,22 @@
-import { Validator, type ValidatorToken, type OpenAPI, toDocument } from '@aomex/common';
-import type { Exact } from '@aomex/internal-tools';
-import { WebMiddleware, type OpenApiInjector } from '../override';
-import type { Body } from '../http';
-import type { HttpErrorProperties } from '../utils';
+import type { ValidatorToken } from '@aomex/common';
 import {
-  resolveResponseContentType,
-  type EmptyStatus,
+  isSseContentType,
+  normalizeResponseContentType,
   type HttpStatus,
   type OKStatus,
-  type RedirectStatus,
   type WebResponseMediaOptions,
 } from './response-media';
-import { responseFormatKey, X_RESPONSE_FORMAT_DEFAULT } from './format-error';
-import { X_SKIP_ENVELOPE } from '../http/envelope';
+import { WebHttpResponseMiddleware } from './response-http';
+import { WebSseResponseMiddleware, type WebResponseSseContent } from './response-sse';
 
-/** `response({ content })` 定制 `send` 的 body：对齐 Infer 且落在 Body 内 */
-type ResponseSendBody<Content extends ValidatorToken> = Extract<
-  Validator.Infer<Content>,
-  Body
->;
+export type { WebHttpResponseOptions as WebResponseOptions } from './response-http';
+export { WebHttpResponseMiddleware as WebResponseMiddleware } from './response-http';
+export type {
+  InferSseMessages,
+  WebResponseSseContent,
+  WebSseResponseOptions,
+} from './response-sse';
+export { WebSseResponseMiddleware } from './response-sse';
 
 export type {
   ClientErrorStatus,
@@ -31,187 +29,115 @@ export type {
   WebResponseMediaOptions,
 } from './response-media';
 
-export interface WebResponseOptions<
-  Code extends HttpStatus,
-  Content extends ValidatorToken,
-> extends WebResponseMediaOptions<Content> {
-  statusCode: Code;
-  /**
-   * 为 `true` 时，仅本 `statusCode` 跳过 `WebApp.envelope`（运行时与 OpenAPI 一致）。
-   * 其它状态码仍套壳。
-   */
+/** `text/event-stream` / 简写 `sse` */
+type SseContentType = 'text/event-stream' | 'sse';
+
+/** 非空事件表；数组与空对象 `{}` 一律拒绝（空表请直接省略 `content`） */
+type SseContentMap<Content> = Content extends readonly unknown[]
+  ? never
+  : [keyof Content] extends [never]
+    ? never
+    : Content extends WebResponseSseContent
+      ? Content
+      : never;
+
+type ResponseInput = {
+  statusCode: HttpStatus;
+  contentType?: WebResponseMediaOptions['contentType'];
+  content?: ValidatorToken | WebResponseSseContent;
+  headers?: { [key: string]: ValidatorToken };
+  description?: string;
+  example?: unknown;
   skipEnvelope?: boolean;
-}
-
-export class WebResponseMiddleware<
-  Code extends HttpStatus,
-  Content extends ValidatorToken,
-> extends WebMiddleware<
-  Code extends 200
-    ? unknown extends Validator.Infer<Content>
-      ? {
-          /**
-           * 来自response中间件定制的send()方法。200状态码可以忽略不写
-           */
-          send(statusCode: Code): void;
-          send(): void;
-        }
-      : {
-          /**
-           * 来自response中间件定制的send()方法。200状态码可以忽略不写；
-           * body 精确匹配 content 的 Infer（封闭对象禁止多余键）。
-           */
-          send<R extends ResponseSendBody<Content>>(
-            statusCode: Code,
-            body: Exact<ResponseSendBody<Content>, R>,
-          ): void;
-          send<R extends ResponseSendBody<Content>>(
-            body: Exact<ResponseSendBody<Content>, R>,
-          ): void;
-        }
-    : Code extends OKStatus
-      ? unknown extends Validator.Infer<Content>
-        ? {
-            /**
-             * 来自response中间件定制的send()方法
-             */
-            send(statusCode: Code): void;
-          }
-        : {
-            /**
-             * 来自response中间件定制的send()方法；
-             * body 精确匹配 content 的 Infer（封闭对象禁止多余键）。
-             */
-            send<R extends ResponseSendBody<Content>>(
-              statusCode: Code,
-              body: Exact<ResponseSendBody<Content>, R>,
-            ): void;
-          }
-      : Code extends EmptyStatus
-        ? {
-            /**
-             * 来自response中间件定制的send()方法。空状态码无需响应数据
-             */
-            send(statusCode: Code): void;
-            send(statusCode: Code, body: null): void;
-          }
-        : Code extends RedirectStatus
-          ? {
-              /**
-               * 来自response中间件定制的redirect()方法
-               */
-              redirect(statusCode: Code, url: string): void;
-            }
-          : {
-              /**
-               * 来自response中间件定制的throw()方法
-               */
-              throw(
-                statusCode: Code,
-                message?: string | Error,
-                properties?: HttpErrorProperties,
-              ): never;
-              throw(statusCode: Code, properties?: HttpErrorProperties): never;
-            }
-> {
-  constructor(protected readonly options: WebResponseOptions<Code, Content>) {
-    super(async (ctx, next) => {
-      if (options.skipEnvelope) {
-        ctx.response['skipEnvelopeStatuses'].add(options.statusCode);
-      }
-      return next();
-    });
-  }
-
-  protected override openapi(): OpenApiInjector {
-    return {
-      onMethod: (methodItem) => {
-        methodItem.responses ||= {};
-        const { statusCode, content, headers, example, skipEnvelope } = this.options;
-        if (skipEnvelope) {
-          const ext = methodItem as Record<string, unknown>;
-          const list = Array.isArray(ext[X_SKIP_ENVELOPE])
-            ? (ext[X_SKIP_ENVELOPE] as number[])
-            : [];
-          if (!list.includes(statusCode)) list.push(statusCode);
-          ext[X_SKIP_ENVELOPE] = list;
-        }
-        const prev = methodItem.responses[statusCode];
-
-        // 无 content：整份借用 formatError 槽，再单点覆盖显式字段
-        if (!content) {
-          const borrowed = this.peekResponseFormat(methodItem, statusCode);
-          const resItem: OpenAPI.ResponseObject =
-            prev && !('$ref' in prev)
-              ? prev
-              : borrowed
-                ? structuredClone(borrowed)
-                : { description: '' };
-
-          if (this.options.description !== undefined) {
-            resItem.description = this.options.description;
-          } else if (!resItem.description) {
-            resItem.description = '';
-          }
-
-          if (headers) {
-            resItem.headers = Object.fromEntries(
-              Object.entries(headers).map(([key, header]) => [key, toDocument(header)]),
-            );
-          }
-
-          methodItem.responses[statusCode] = resItem;
-          return;
-        }
-
-        const resItem: OpenAPI.ResponseObject = (methodItem.responses[statusCode] = {
-          description: this.options.description ?? '',
-        });
-
-        resItem.content = {
-          [resolveResponseContentType(this.options)]: {
-            schema: toDocument(content).schema,
-            example,
-          },
-        };
-
-        if (headers) {
-          resItem.headers = Object.fromEntries(
-            Object.entries(headers).map(([key, header]) => [key, toDocument(header)]),
-          );
-        }
-      },
-    };
-  }
-
-  protected getContentType(): string {
-    return resolveResponseContentType(this.options);
-  }
-
-  /** 优先读对应状态键，再回退 `x-response-format-default` */
-  protected peekResponseFormat(
-    methodItem: OpenAPI.OperationObject,
-    statusCode: number,
-  ): OpenAPI.ResponseObject | undefined {
-    const ext = methodItem as Record<string, unknown>;
-    const specific = ext[responseFormatKey(statusCode)];
-    if (specific) return specific as OpenAPI.ResponseObject;
-    return ext[X_RESPONSE_FORMAT_DEFAULT] as OpenAPI.ResponseObject | undefined;
-  }
-}
+};
 
 /**
  * 响应数据声明。多个状态码时请多次调用函数。
- * - 生成openapi文档
+ * - 生成 OpenAPI 文档
  * - 静态类型约束，以保证运行时和文档一致
  * - `skipEnvelope: true` 时仅本 `statusCode` 跳过 `WebApp.envelope`（运行时 + 文档）
+ * - `contentType: 'sse' | 'text/event-stream'` 时内部走 SSE 中间件，对外 API 不变；并**自动** `skipEnvelope`（SSE 不可套 JSON 壳）
+ *
+ * ## 单次声明：按 statusCode 互斥，只注入一种方法
+ *
+ * | 状态码 | contentType | 注入 |
+ * | --- | --- | --- |
+ * | `200` | `text/event-stream` / `sse` | 仅 `ctx.sse`（固定 200；自动 skipEnvelope；`content` 为事件→data 表；OpenAPI `itemSchema`） |
+ * | 2xx 成功 | 其它 / 省略 | 仅 `ctx.send` |
+ * | 204 / 205 / 304 | 任意 | 仅 `ctx.send(code)` / `send(code, null)` |
+ * | 3xx 重定向 | 任意 | 仅 `ctx.redirect` |
+ * | 4xx / 5xx | 任意 | 仅 `ctx.throw` |
+ *
+ * SSE 仅允许 `statusCode: 200`（WHATWG EventSource 非 200 会 fail）；其它状态码即使写了 `sse` 也按上表注入，不会出现 `ctx.sse`。
+ * 简写 `sse` 在入口归一为 `text/event-stream`。
+ *
+ * ## 同路由多次声明
+ *
+ * - **不同 statusCode**：允许并存，Props 交叉（如 `200` SSE + `403` → `sse` + `throw`）
+ * - **相同 statusCode**：禁止再挂第二个；OpenAPI 后写覆盖前者；类型还可能叠出 `send`∩`sse`
+ * - Builder 一旦出现 `send` / `throw` / `redirect` / `sse` 任一，会从 `WebContext` 整组剔除这四个，只保留 Props 注入的
  *
  * 错误状态若只声明 `statusCode`、不写 `content`：整份借用
  * `x-response-format-{code}` / `default`（含 description、content、headers），
  * 再按本中间件显式字段单点覆盖。
  */
-export const response = <Code extends HttpStatus, Content extends ValidatorToken>(
-  options: WebResponseOptions<Code, Content>,
-) => {
-  return new WebResponseMiddleware<Code, Content>(options);
-};
+export function response<const Content extends WebResponseSseContent>(
+  options: {
+    statusCode: 200;
+    contentType: SseContentType;
+    /** 事件名 → data 规则（非空对象；禁止数组与 `{}`） */
+    content: SseContentMap<Content>;
+  } & Omit<ResponseInput, 'statusCode' | 'contentType' | 'content' | 'skipEnvelope'>,
+): WebSseResponseMiddleware<Content>;
+export function response(
+  options: {
+    statusCode: 200;
+    contentType: SseContentType;
+    content?: undefined;
+  } & Omit<ResponseInput, 'statusCode' | 'contentType' | 'content' | 'skipEnvelope'>,
+): WebSseResponseMiddleware<undefined>;
+export function response<
+  Code extends Exclude<HttpStatus, OKStatus>,
+  const ContentType extends WebResponseMediaOptions['contentType'] = undefined,
+  const Content extends ValidatorToken | undefined = undefined,
+>(
+  options: {
+    statusCode: Code;
+    contentType?: ContentType;
+    content?: Content;
+  } & Omit<ResponseInput, 'statusCode' | 'contentType' | 'content'>,
+): WebHttpResponseMiddleware<Code, Content, ContentType>;
+export function response<
+  Code extends OKStatus,
+  const ContentType extends WebResponseMediaOptions['contentType'] = undefined,
+  const Content extends ValidatorToken | undefined = undefined,
+>(
+  options: {
+    statusCode: Code;
+    /** SSE 简写/完整写法走上方重载；此处用 `never` 排除 */
+    contentType?: ContentType extends SseContentType ? never : ContentType;
+    content?: Content;
+  } & Omit<ResponseInput, 'statusCode' | 'contentType' | 'content'>,
+): WebHttpResponseMiddleware<Code, Content, ContentType>;
+export function response(
+  options: ResponseInput,
+):
+  | WebSseResponseMiddleware<WebResponseSseContent | undefined>
+  | WebHttpResponseMiddleware<HttpStatus, ValidatorToken | undefined> {
+  const contentType = normalizeResponseContentType(options.contentType);
+
+  if (isSseContentType(contentType) && options.statusCode === 200) {
+    return new WebSseResponseMiddleware({
+      ...options,
+      statusCode: 200,
+      contentType: 'text/event-stream',
+      content: options.content as WebResponseSseContent | undefined,
+    });
+  }
+
+  return new WebHttpResponseMiddleware({
+    ...options,
+    contentType,
+    content: options.content as ValidatorToken | undefined,
+  }) as unknown as WebHttpResponseMiddleware<HttpStatus, ValidatorToken | undefined>;
+}

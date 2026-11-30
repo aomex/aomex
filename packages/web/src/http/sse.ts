@@ -1,3 +1,4 @@
+import type { Exact } from '@aomex/internal-tools';
 import type { WebContext } from './context';
 
 export namespace ServerSentEvents {
@@ -13,7 +14,12 @@ export namespace ServerSentEvents {
     retry?: number;
   }
 
-  export interface Message {
+  /**
+   * 单条 SSE 事件（未声明 `response` content 时的宽松形态）。
+   * 经 `response({ contentType: 'sse', content: { eventName: 规则 } })` 后会收窄为
+   * `event` 与 `data` 一一对应的联合。
+   */
+  export type Message = {
     /**
      * 对应帧里的 `data:`。非字符串会 `JSON.stringify`；含换行时拆成多行 `data:`。
      */
@@ -32,10 +38,12 @@ export namespace ServerSentEvents {
      * 对应帧里的 `retry:`（毫秒）。更新客户端断线后的重连间隔。
      */
     retry?: number;
-  }
+  };
 }
 
-export class ServerSentEvents {
+export class ServerSentEvents<
+  Msg extends ServerSentEvents.Message = ServerSentEvents.Message,
+> {
   protected closed = false;
   protected readonly teardowns: Array<() => void> = [];
   protected readonly abortController = new AbortController();
@@ -51,6 +59,7 @@ export class ServerSentEvents {
       throw new Error('ServerSentEvents: response headers already sent');
     }
 
+    // EventSource 仅接受 200；其它状态码会 fail connection
     response.statusCode = 200;
     response.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     response.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -117,22 +126,23 @@ export class ServerSentEvents {
   }
 
   /**
-   * 发送一条 SSE 事件
+   * 发送一条 SSE 事件。整条 `message` 精确匹配泛型 `Msg`（含 `event`↔`data` 对应；封闭对象禁止多余键）。
    */
-  send(message: ServerSentEvents.Message): void {
+  send<M extends Msg>(message: Exact<Msg, M>): void {
     if (!this.writable) return;
 
+    const payload = message as ServerSentEvents.Message;
     const chunks: string[] = [];
-    if (message.id != null) {
-      chunks.push(`id: ${this.escapeBreak(String(message.id))}\n`);
+    if (payload.id != null) {
+      chunks.push(`id: ${this.escapeBreak(String(payload.id))}\n`);
     }
-    if (message.event != null) {
-      chunks.push(`event: ${this.escapeBreak(String(message.event))}\n`);
+    if (payload.event != null) {
+      chunks.push(`event: ${this.escapeBreak(String(payload.event))}\n`);
     }
-    if (message.retry != null) chunks.push(`retry: ${Number(message.retry)}\n`);
-    if (message.data !== void 0) {
+    if (payload.retry != null) chunks.push(`retry: ${Number(payload.retry)}\n`);
+    if (payload.data !== void 0) {
       const raw =
-        typeof message.data === 'string' ? message.data : JSON.stringify(message.data);
+        typeof payload.data === 'string' ? payload.data : JSON.stringify(payload.data);
       for (const line of raw.split(/\r?\n/)) {
         chunks.push(`data: ${line}\n`);
       }
@@ -159,7 +169,7 @@ export class ServerSentEvents {
    */
   async stream(
     fn: (
-      emit: (message: ServerSentEvents.Message) => void,
+      emit: ServerSentEvents<Msg>['send'],
       signal: AbortSignal,
     ) => void | Promise<void>,
   ): Promise<void> {
