@@ -38,6 +38,7 @@
   },
   "peerDependencies": {
     "@aomex/common": "^4.0.0",
+    "@prisma/client": ">=6",
     "prisma": ">=6"
   },
   "dependencies": {
@@ -46,6 +47,7 @@
   },
   "devDependencies": {
     "@aomex/common": "workspace:*",
+    "@prisma/client": "^7.10.1",
     "@prisma/internals": "^7.10.1",
     "prisma": "^7.10.1"
   }
