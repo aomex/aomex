@@ -1,7 +1,13 @@
 import { describe, expect, test, vitest } from 'vitest';
 import { body, WebApp } from '../../src';
 import { TestWebApp, createTestWebLogger } from '../../src/testing';
-import { combineServices, middleware, rule, Service } from '@aomex/common';
+import {
+  combineServices,
+  middleware,
+  registerLifecycle,
+  rule,
+  Service,
+} from '@aomex/common';
 import { Logger } from '@aomex/logger';
 import supertest from 'supertest';
 import { Server } from 'node:http';
@@ -520,14 +526,13 @@ test('services：支持数组', async () => {
   await vitest.waitFor(() => expect(destroyed).toBe(2));
 });
 
-test('services：SIGTERM 先关 server 再等 onDestroy 后 exit', async () => {
+test('services：SIGTERM 先关 server 再等 onDestroy 后触发 exit', async () => {
   let destroyed = 0;
   const handlers = new Map<string | symbol, (...args: any[]) => void>();
   const once = vitest.spyOn(process, 'once').mockImplementation((event, fn) => {
     handlers.set(event, fn as (...args: any[]) => void);
     return process;
   });
-  const exit = vitest.spyOn(process, 'exit').mockImplementation((() => {}) as never);
 
   class Demo extends Service {
     ping() {
@@ -555,16 +560,19 @@ test('services：SIGTERM 先关 server 再等 onDestroy 后 exit', async () => {
     server.on('listening', () => resolve());
     server.on('error', reject);
   });
+  const exit = vitest.spyOn(process, 'exit').mockImplementation((() => {}) as never);
+  const onExit = new Promise<number>((resolve) =>
+    app.once('exit', (code) => resolve(code)),
+  );
 
   expect(handlers.has('SIGTERM')).toBe(true);
   handlers.get('SIGTERM')!();
   expect(destroyed).toBe(0);
-  // services 与 registerLifecycle（含 Logger）并行销毁；须等全部完成才会 exit
-  await vitest.waitFor(() => {
-    expect(destroyed).toBe(1);
-    expect(exit).toHaveBeenCalledWith(0);
-  });
+  // services 与 registerLifecycle（含 Logger）并行销毁；须等全部完成才会触发 exit
+  expect(await onExit).toBe(0);
+  expect(destroyed).toBe(1);
   expect(server.listening).toBeFalsy();
+  expect(exit).not.toHaveBeenCalled();
 
   once.mockRestore();
   exit.mockRestore();
@@ -577,7 +585,6 @@ test('SIGTERM：WebApp.onShutdown 与 server.close 并行，早于服务 onDestr
     handlers.set(event, fn as (...args: any[]) => void);
     return process;
   });
-  const exit = vitest.spyOn(process, 'exit').mockImplementation((() => {}) as never);
 
   class Demo extends Service {
     ping() {
@@ -612,23 +619,24 @@ test('SIGTERM：WebApp.onShutdown 与 server.close 并行，早于服务 onDestr
     server.on('listening', () => resolve());
     server.on('error', reject);
   });
+  const onExit = new Promise<number>((resolve) =>
+    app.once('exit', (code) => resolve(code)),
+  );
 
   handlers.get('SIGTERM')!();
-  await vitest.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
+  expect(await onExit).toBe(0);
   expect(order).toEqual(['shutdown-start', 'shutdown-end', 'destroy']);
 
   once.mockRestore();
-  exit.mockRestore();
 });
 
-test('SIGTERM：onShutdown 抛错仍销毁服务并以 0 退出', async () => {
+test('SIGTERM：onShutdown 抛错仍销毁服务并触发 exit(1)', async () => {
   const order: string[] = [];
   const handlers = new Map<string | symbol, (...args: any[]) => void>();
   const once = vitest.spyOn(process, 'once').mockImplementation((event, fn) => {
     handlers.set(event, fn as (...args: any[]) => void);
     return process;
   });
-  const exit = vitest.spyOn(process, 'exit').mockImplementation((() => {}) as never);
 
   class Demo extends Service {
     ping() {
@@ -676,25 +684,26 @@ test('SIGTERM：onShutdown 抛错仍销毁服务并以 0 退出', async () => {
     server.on('listening', () => resolve());
     server.on('error', reject);
   });
+  const onExit = new Promise<number>((resolve) =>
+    app.once('exit', (code) => resolve(code)),
+  );
 
   handlers.get('SIGTERM')!();
-  await vitest.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
+  expect(await onExit).toBe(1);
   expect(order).toEqual(['bad', 'ok', 'destroy']);
   expect(logged.some((err) => err instanceof Error && err.message === 'hook-boom')).toBe(
     true,
   );
 
   once.mockRestore();
-  exit.mockRestore();
 });
 
-test('SIGTERM：onDestroy 抛错仍以 0 退出', async () => {
+test('SIGTERM：onDestroy 抛错仍触发 exit(1)', async () => {
   const handlers = new Map<string | symbol, (...args: any[]) => void>();
   const once = vitest.spyOn(process, 'once').mockImplementation((event, fn) => {
     handlers.set(event, fn as (...args: any[]) => void);
     return process;
   });
-  const exit = vitest.spyOn(process, 'exit').mockImplementation((() => {}) as never);
 
   class Demo extends Service {
     ping() {
@@ -734,15 +743,69 @@ test('SIGTERM：onDestroy 抛错仍以 0 退出', async () => {
     server.on('listening', () => resolve());
     server.on('error', reject);
   });
+  const onExit = new Promise<number>((resolve) =>
+    app.once('exit', (code) => resolve(code)),
+  );
 
   handlers.get('SIGTERM')!();
-  await vitest.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
+  expect(await onExit).toBe(1);
   expect(
     logged.some((err) => err instanceof Error && err.message === 'destroy-boom'),
   ).toBe(true);
 
   once.mockRestore();
-  exit.mockRestore();
+});
+
+test('SIGTERM：registerLifecycle onDestroy 抛错触发 exit(1)', async () => {
+  const handlers = new Map<string | symbol, (...args: any[]) => void>();
+  const once = vitest.spyOn(process, 'once').mockImplementation((event, fn) => {
+    handlers.set(event, fn as (...args: any[]) => void);
+    return process;
+  });
+
+  const logged: unknown[] = [];
+  class CaptureLogger extends Logger {
+    constructor() {
+      super({ transports: [] });
+    }
+    override error(messageOrError: unknown, message?: string): void {
+      logged.push(messageOrError);
+      if (message === undefined) super.error(messageOrError);
+      else super.error(messageOrError, message);
+    }
+  }
+
+  const logger = new CaptureLogger();
+  const services = await combineServices({});
+  await registerLifecycle({
+    onInit: () => {},
+    onDestroy: async () => {
+      throw new Error('lifecycle-boom');
+    },
+  });
+
+  const app = new WebApp({
+    services,
+    logger,
+    language: { mode: 'fixed', language: 'zh-CN' },
+    proxyIP: { mode: 'detect' },
+  });
+  const server = app.listen(0);
+  await new Promise<void>((resolve, reject) => {
+    server.on('listening', () => resolve());
+    server.on('error', reject);
+  });
+  const onExit = new Promise<number>((resolve) =>
+    app.once('exit', (code) => resolve(code)),
+  );
+
+  handlers.get('SIGTERM')!();
+  expect(await onExit).toBe(1);
+  expect(
+    logged.some((err) => err instanceof Error && err.message === 'lifecycle-boom'),
+  ).toBe(true);
+
+  once.mockRestore();
 });
 
 test('onShutdown：可取消登记', async () => {
@@ -771,7 +834,6 @@ test('两次 http()：信号只跑一遍钩子，并关掉全部 Server', async 
     handlers.set(event, fn as (...args: any[]) => void);
     return process;
   });
-  const exit = vitest.spyOn(process, 'exit').mockImplementation((() => {}) as never);
 
   class Demo extends Service {
     ping() {
@@ -809,16 +871,18 @@ test('两次 http()：信号只跑一遍钩子，并关掉全部 Server', async 
         }),
     ),
   );
+  const onExit = new Promise<number>((resolve) =>
+    app.once('exit', (code) => resolve(code)),
+  );
 
   expect(signalBinds).toBe(2);
   handlers.get('SIGTERM')!();
-  await vitest.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
+  expect(await onExit).toBe(0);
   expect(order).toEqual(['shutdown', 'destroy']);
   expect(a.listening).toBeFalsy();
   expect(b.listening).toBeFalsy();
 
   once.mockRestore();
-  exit.mockRestore();
 });
 
 test('两次 http()：手动关掉一个不销毁服务，最后一个关掉才销毁', async () => {
@@ -869,7 +933,6 @@ test('shutdown：重复信号只关停一次', async () => {
     handlers.set(event, fn as (...args: any[]) => void);
     return process;
   });
-  const exit = vitest.spyOn(process, 'exit').mockImplementation((() => {}) as never);
 
   const app = new TestWebApp({ shutdown: { timeout: 100 } });
   const server = app.listen(0);
@@ -878,16 +941,24 @@ test('shutdown：重复信号只关停一次', async () => {
     server.on('error', reject);
   });
   const closeSpy = vitest.spyOn(server, 'close');
+  let exitCount = 0;
+  let exitCode = -1;
+  app.on('exit', (code) => {
+    exitCount += 1;
+    exitCode = code;
+  });
+  const onExit = new Promise<void>((resolve) => app.once('exit', () => resolve()));
 
   handlers.get('SIGTERM')!();
   handlers.get('SIGTERM')!();
   handlers.get('SIGINT')!();
 
-  await vitest.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
+  await onExit;
   expect(closeSpy).toHaveBeenCalledTimes(1);
+  expect(exitCount).toBe(1);
+  expect(exitCode).toBe(0);
 
   once.mockRestore();
-  exit.mockRestore();
 });
 
 test('shutdown.timeout 到期后 closeAllConnections', async () => {
@@ -896,7 +967,6 @@ test('shutdown.timeout 到期后 closeAllConnections', async () => {
     handlers.set(event, fn as (...args: any[]) => void);
     return process;
   });
-  const exit = vitest.spyOn(process, 'exit').mockImplementation((() => {}) as never);
 
   const app = new TestWebApp({
     shutdown: { timeout: 50 },
@@ -912,6 +982,9 @@ test('shutdown.timeout 到期后 closeAllConnections', async () => {
     server.on('listening', () => resolve());
     server.on('error', reject);
   });
+  const onExit = new Promise<number>((resolve) =>
+    app.once('exit', (code) => resolve(code)),
+  );
 
   const forceSpy = vitest.spyOn(server, 'closeAllConnections');
   const address = server.address();
@@ -931,11 +1004,10 @@ test('shutdown.timeout 到期后 closeAllConnections', async () => {
   handlers.get('SIGTERM')!();
 
   await vitest.waitFor(() => expect(forceSpy).toHaveBeenCalled());
-  await vitest.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
+  expect(await onExit).toBe(0);
   await pending;
 
   once.mockRestore();
-  exit.mockRestore();
 });
 
 test('shutdown：在途请求在超时前结束时不触发 closeAllConnections', async () => {
@@ -944,7 +1016,6 @@ test('shutdown：在途请求在超时前结束时不触发 closeAllConnections'
     handlers.set(event, fn as (...args: any[]) => void);
     return process;
   });
-  const exit = vitest.spyOn(process, 'exit').mockImplementation((() => {}) as never);
 
   const app = new TestWebApp({
     shutdown: { timeout: 500 },
@@ -960,6 +1031,9 @@ test('shutdown：在途请求在超时前结束时不触发 closeAllConnections'
     server.on('listening', () => resolve());
     server.on('error', reject);
   });
+  const onExit = new Promise<number>((resolve) =>
+    app.once('exit', (code) => resolve(code)),
+  );
 
   const forceSpy = vitest.spyOn(server, 'closeAllConnections');
   const address = server.address();
@@ -988,9 +1062,8 @@ test('shutdown：在途请求在超时前结束时不触发 closeAllConnections'
   handlers.get('SIGTERM')!();
 
   await pending;
-  await vitest.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
+  expect(await onExit).toBe(0);
   expect(forceSpy).not.toHaveBeenCalled();
 
   once.mockRestore();
-  exit.mockRestore();
 });

@@ -70,12 +70,12 @@ export namespace WebApp {
     envelope?: EnvelopeOptions;
     /**
      * `combineServices` 的返回值（单个或数组）。
-     * 关停：SIGINT/SIGTERM → {@link WebApp.onShutdown} 钩子与 `server.close()` 并行 → 再 await 销毁已加载服务。
+     * 关停：SIGINT/SIGTERM → {@link WebApp.onShutdown} 钩子与 `server.close()` 并行 → 再 await 销毁已加载服务 → 触发 `exit` 事件。
      */
     services: CombinedServices | readonly CombinedServices[];
     /**
      * 优雅关停：`SIGINT`/`SIGTERM` → {@link WebApp.onShutdown}（与 `close` 并行）→
-     * 超时则强制断开 → 服务/`registerLifecycle` 销毁 → 退出。
+     * 超时则强制断开 → 服务/`registerLifecycle` 销毁 → 触发 `exit` 事件（不自动 `process.exit`）。
      * @default { timeout: 5_000 }
      */
     shutdown?: ShutdownOption;
@@ -223,6 +223,18 @@ export class WebApp<
   T extends WebMiddlewareToken[] | [] = any[],
 > extends stream.EventEmitter<{
   error: [err: HttpError, ctx: WebContext & WebApp.Props];
+  /**
+   * 信号关停收尾完成（钩子、Server `close`、服务销毁均结束）。
+   * `code`：干净结束为 `0`；`onShutdown` 钩子或服务销毁失败为 `1`。
+   * 框架不调用 `process.exit`：由监听方决定退出；若仍有未释放句柄，进程会挂起以便暴露生命周期问题。
+   *
+   * ```ts
+   * app.on('exit', (code) => {
+   *   process.exit(code);
+   * });
+   * ```
+   */
+  exit: [code: number];
 }> {
   protected readonly middlewareList: WebMiddlewareToken[];
   protected readonly logger: Logger;
@@ -330,34 +342,39 @@ export class WebApp<
   }
 
   /**
-   * 信号关停：钩子与全部 Server 的 `close` 并行，全部结束后再销毁服务并退出。
+   * 信号关停：钩子与全部 Server 的 `close` 并行，全部结束后再销毁服务并触发 `exit`。
+   * `close` / 销毁任一阶段抛错仍会 `emit('exit', 1)`，避免静默挂起。
    */
   protected async shutdownServers(): Promise<void> {
     if (this.shuttingDown) return;
     this.shuttingDown = true;
-    const timeout = Math.max(0, this.options.shutdown?.timeout ?? 5_000);
-    const shutdownPromise = this.runShutdownHooks();
-    await Promise.all(
-      [...this.servers].map(
-        (server) =>
-          new Promise<void>((resolve) => {
-            const forceTimer = setTimeout(() => {
-              server.closeAllConnections();
-            }, timeout);
-            server.close(() => {
-              clearTimeout(forceTimer);
-              resolve();
-            });
-          }),
-      ),
-    );
+    let code = 0;
     try {
-      await shutdownPromise;
+      const timeout = Math.max(0, this.options.shutdown?.timeout ?? 5_000);
+      const shutdownFailed = this.runShutdownHooks();
+      await Promise.all(
+        [...this.servers].map(
+          (server) =>
+            new Promise<void>((resolve) => {
+              const forceTimer = setTimeout(() => {
+                server.closeAllConnections();
+              }, timeout);
+              server.close(() => {
+                clearTimeout(forceTimer);
+                resolve();
+              });
+            }),
+        ),
+      );
+      if (await shutdownFailed) {
+        code = 1;
+      }
       await internalDestroyServices(toArray(this.options.services));
     } catch (err) {
-      void this.logger.error(err);
+      code = 1;
+      this.logger.error(err);
     } finally {
-      process.exit(0);
+      this.emit('exit', code);
     }
   }
 

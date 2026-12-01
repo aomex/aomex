@@ -368,6 +368,11 @@ const proxyIP = { mode: 'detect' } as const;
     expectType<HttpError>(err);
     expectType<WebContext & WebApp.Props>(ctx);
   });
+  app.on('exit', (code) => {
+    expectType<number>(code);
+  });
+  // @ts-expect-error code 须为 number
+  app.on('exit', (code: string) => {});
   formatError({
     handler(err) {
       expectType<string>(err.message);

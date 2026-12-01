@@ -59,6 +59,7 @@ export interface ClusterListenOptions {
  * - **不要**与 PM2 `-i`、容器多副本叠用（会叠乘进程）
  * - 容器 / K8s 场景优先单进程 + 副本扩缩；本 API 面向单机 / VM
  * - 不改变 `WebApp.listen`；worker 侧仍走现有 `bindServerLifecycle`
+ * - Worker 须监听 `WebApp` 的 `exit` 并自行 `process.exit(code)`（框架不自动退出进程）
  * - Primary 收到 `SIGINT`/`SIGTERM`：`disconnect` → 等齐 `exit`（超时强杀）→ `process.exit(0)`
  * - 意外退出：等待 `respawnDelay` 后 `fork`；若设置了有限的 `maxRespawns` 且超限，则关机并以码 `1` 退出
  *
@@ -74,8 +75,11 @@ export interface ClusterListenOptions {
  *
  * clusterListen({
  *   workers: Math.min(3, availableParallelism()),
- *   listen: () =>
- *     createApp().http({ keepAliveTimeout: 61_000 }).listen(process.env.PORT || 3000),
+ *   listen: () => {
+ *     const app = createApp();
+ *     app.on('exit', (code) => process.exit(code));
+ *     app.http({ keepAliveTimeout: 61_000 }).listen(process.env.PORT || 3000);
+ *   },
  * });
  * ```
  */
