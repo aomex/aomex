@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.13.0](https://github.com/aomex/aomex/compare/v4.12.0...v4.13.0) (2026-12-01)
+
+### Features
+
+* **prisma:** 移除 definePrismaSchema，生成物直接导出使用 ([d5975e8](https://github.com/aomex/aomex/commit/d5975e8c8e8df72246d0d46f782e65a39513bd57))
+
+
 # [4.12.0](https://github.com/aomex/aomex/compare/v4.11.0...v4.12.0) (2026-12-01)
 
 ### Features
