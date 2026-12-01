@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.11.0](https://github.com/aomex/aomex/compare/v4.10.0...v4.11.0) (2026-12-01)
+
+### Features
+
+* **web:** 新增 exit 事件触发机制，框架不再自动执行 process.exit() ([1e9b9f1](https://github.com/aomex/aomex/commit/1e9b9f121b65fbb8bb7b7d1968c115c556c6630a))
+
+
 # [4.10.0](https://github.com/aomex/aomex/compare/v4.9.0...v4.10.0) (2026-11-30)
 
 ### Features

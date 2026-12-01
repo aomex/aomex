@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.11.0](https://github.com/aomex/aomex/compare/v4.10.0...v4.11.0) (2026-12-01)
+
+**Note:** Version bump only for package @aomex/serve-static
+
+
+
+
+
 # [4.10.0](https://github.com/aomex/aomex/compare/v4.9.0...v4.10.0) (2026-11-30)
 
 **Note:** Version bump only for package @aomex/serve-static

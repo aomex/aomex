@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.11.0](https://github.com/aomex/aomex/compare/v4.10.0...v4.11.0) (2026-12-01)
+
+### Features
+
+* **cron:** 存在 node.config.json 时向子任务注入 --config-file ([9511417](https://github.com/aomex/aomex/commit/95114178fbdee0ba2e8d7d81b1b0c47e7eb03895))
+
+
 # [4.10.0](https://github.com/aomex/aomex/compare/v4.9.0...v4.10.0) (2026-11-30)
 
 **Note:** Version bump only for package @aomex/cron
