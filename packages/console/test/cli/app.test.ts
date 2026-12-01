@@ -147,7 +147,7 @@ test('设置语言', async () => {
   await app2.run('foo:bar');
 });
 
-test('services：信号路径会等 onDestroy 完成再 exit', async () => {
+test('services：信号路径会等 onDestroy 完成且不 process.exit', async () => {
   let destroyed = 0;
   const handlers = new Map<string | symbol, (...args: any[]) => void>();
   const once = vitest.spyOn(process, 'once').mockImplementation((event, fn) => {
@@ -176,11 +176,9 @@ test('services：信号路径会等 onDestroy 完成再 exit', async () => {
   expect(handlers.has('SIGTERM')).toBe(true);
   handlers.get('SIGTERM')!();
   expect(destroyed).toBe(0);
-  // services 与 registerLifecycle（含 Logger）并行销毁；须等全部完成才会 exit
-  await vitest.waitFor(() => {
-    expect(destroyed).toBe(1);
-    expect(exit).toHaveBeenCalledWith(0);
-  });
+  // services 与 registerLifecycle（含 Logger）并行销毁；完成后不强制 process.exit
+  await vitest.waitFor(() => expect(destroyed).toBe(1));
+  expect(exit).not.toHaveBeenCalled();
 
   once.mockRestore();
   exit.mockRestore();

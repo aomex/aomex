@@ -42,7 +42,7 @@ export namespace ConsoleApp {
     mount?: T;
     /**
      * `combineServices` 的返回值（单个或数组）。
-     * 关停：进程 beforeExit / SIGINT / SIGTERM 时自动销毁。
+     * 关停：进程 `beforeExit` / `SIGINT` / `SIGTERM` 时自动销毁（不调用 `process.exit`）。
      */
     services: CombinedServices | readonly CombinedServices[];
     /**
@@ -103,11 +103,10 @@ export class ConsoleApp<
       void internalDestroyServices(services);
     });
 
-    // 信号：必须等销毁完成再 exit，否则默认退出行为已被监听器接管
+    // 信号：监听后不再走默认退出；销毁完成后若事件循环已空则自然退出。
+    // 不调用 process.exit：未释放句柄时应挂起，便于暴露生命周期问题。
     const onSignal = () => {
-      void internalDestroyServices(services).finally(() => {
-        process.exit(0);
-      });
+      void internalDestroyServices(services);
     };
     process.once('SIGTERM', onSignal);
     process.once('SIGINT', onSignal);
