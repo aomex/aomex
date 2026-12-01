@@ -1,4 +1,5 @@
 import { Service } from './service';
+import { i18n } from './i18n';
 
 export type ServiceCtor = new () => Service;
 
@@ -33,9 +34,7 @@ export const resolveCtor = (resolved: unknown, key: string): ServiceCtor => {
     }
   }
 
-  throw new TypeError(
-    `combineServices["${key}"]: expected a Service class, default export, or a module with exactly one Service class`,
-  );
+  throw new TypeError(i18n.t('invalid_service_export', { key }));
 };
 
 export const loadCtor = async (

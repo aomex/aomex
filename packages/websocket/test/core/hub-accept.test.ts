@@ -16,7 +16,7 @@ const openHub = (
 };
 
 afterEach(async () => {
-  await internalDestroyServices([]);
+  await internalDestroyServices();
 });
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));

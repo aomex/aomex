@@ -32,7 +32,7 @@ beforeAll(async () => {
 afterEach(async () => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  await internalDestroyServices([]);
+  await internalDestroyServices();
 });
 
 /** OIDC Core：access_token ASCII 哈希左半段的 base64url（按 id_token alg） */

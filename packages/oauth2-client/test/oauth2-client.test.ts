@@ -11,7 +11,7 @@ import { i18n } from '../src/i18n';
 afterEach(async () => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  await internalDestroyServices([]);
+  await internalDestroyServices();
 });
 
 function createClient(
@@ -1417,6 +1417,6 @@ test('首次读写 state 时才登记 store 生命周期', async () => {
   expect(order).toEqual(['init']);
   await supertest(app.listen()).get('/');
   expect(order).toEqual(['init']);
-  await internalDestroyServices([]);
+  await internalDestroyServices();
   expect(order).toEqual(['init', 'destroy']);
 });

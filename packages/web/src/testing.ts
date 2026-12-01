@@ -1,5 +1,3 @@
-import { type CombinedServices } from '@aomex/common';
-import { toArray } from '@aomex/internal-tools';
 import { Logger, ConsoleTransport } from '@aomex/logger';
 import { WebApp } from './http/app';
 import type { WebMiddlewareToken } from './override';
@@ -28,9 +26,8 @@ const defaultProxyIP = {
 export namespace TestWebApp {
   export type Option<T extends WebMiddlewareToken[] | [] = []> = Omit<
     WebApp.Option<T>,
-    'services' | 'logger' | 'language' | 'proxyIP'
+    'logger' | 'language' | 'proxyIP'
   > & {
-    services?: CombinedServices | readonly CombinedServices[];
     logger?: Logger;
     language?: WebApp.LanguageOption;
     proxyIP?: WebApp.ProxyIPOption;
@@ -38,18 +35,17 @@ export namespace TestWebApp {
 }
 
 /**
- * 测试专用 WebApp：`services` / `logger` / `language` / `proxyIP` 选填并带默认值。
+ * 测试专用 WebApp：`logger` / `language` / `proxyIP` 选填并带默认值。
  *
  * ```ts
  * new TestWebApp({ mount: [md] });
- * new TestWebApp({ services, logger, mount: [md] });
+ * new TestWebApp({ logger, mount: [md] });
  * ```
  */
 export class TestWebApp<T extends WebMiddlewareToken[] | [] = any[]> extends WebApp<T> {
   constructor(options: TestWebApp.Option<T> = {}) {
     super({
       ...options,
-      services: toArray(options.services ?? []),
       logger: options.logger ?? defaultLogger,
       language: options.language ?? defaultLanguage,
       proxyIP: options.proxyIP ?? defaultProxyIP,

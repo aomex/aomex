@@ -8,7 +8,7 @@ import { TestWebApp } from '../../web/src/testing';
 import { Abuse } from '../src';
 
 afterEach(async () => {
-  await internalDestroyServices([]);
+  await internalDestroyServices();
 });
 
 test('honeypot 命中蜜罐路径后封禁 IP', async () => {
@@ -1184,7 +1184,7 @@ test('abuse 首次使用时才登记适配器生命周期', async () => {
   expect(order).toEqual(['init']);
   expect(await abuse.isIPBlocked('203.0.113.1')).toBe(false);
   expect(order).toEqual(['init']);
-  await internalDestroyServices([]);
+  await internalDestroyServices();
   expect(order).toEqual(['init', 'destroy']);
 });
 

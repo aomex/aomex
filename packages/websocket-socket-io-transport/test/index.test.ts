@@ -20,7 +20,7 @@ afterEach(async () => {
     });
     server = undefined;
   }
-  await internalDestroyServices([]);
+  await internalDestroyServices();
 });
 
 const start = async (
@@ -242,7 +242,7 @@ test('registerLifecycle：关停时自动 close Socket.IO Server', async () => {
   await vi.waitFor(() => {
     expect(transport['io']).toBeTruthy();
   });
-  await internalDestroyServices([]);
+  await internalDestroyServices();
   expect(transport['io']).toBeUndefined();
 });
 
@@ -257,5 +257,5 @@ test('transport.shutdown：关掉 Socket.IO', async () => {
   await transport.shutdown();
   expect(transport['io']).toBeUndefined();
   expect(transport['destroying']).toBe(true);
-  await internalDestroyServices([]);
+  await internalDestroyServices();
 });

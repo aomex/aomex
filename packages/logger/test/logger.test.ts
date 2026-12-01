@@ -144,7 +144,7 @@ test('关停时 flush 并调用 transport.onDestroy', async () => {
   const logger = new Logger({ transports: [{ transport }] });
   logger.info('before-destroy');
   await logger.flush();
-  await internalDestroyServices([]);
+  await internalDestroyServices();
 
   expect(consume).toHaveBeenCalled();
   expect(onDestroy).toHaveBeenCalledOnce();
@@ -162,7 +162,7 @@ test('ensureReady 登记 lifecycle：关停时自动销毁', async () => {
   await logger.flush();
   expect(onInit).toHaveBeenCalledOnce();
 
-  await internalDestroyServices([]);
+  await internalDestroyServices();
   expect(onDestroy).toHaveBeenCalledOnce();
   expect(transport.messages[0]!.message).toBe('via-lifecycle');
 });
@@ -196,7 +196,7 @@ test('onInit 失败：清空 ready，下次可重试；write 不产生 unhandled
     await logger.flush();
     expect(inits).toBe(3);
     expect(transport.messages.map((m) => m.message)).toEqual(['queued']);
-    await internalDestroyServices([]);
+    await internalDestroyServices();
   } finally {
     process.off('unhandledRejection', onReject);
   }
@@ -212,7 +212,7 @@ test('disabled transport 不调用 onDestroy', async () => {
   });
   logger.info('x');
   await logger.flush();
-  await internalDestroyServices([]);
+  await internalDestroyServices();
 
   expect(onDestroy).not.toHaveBeenCalled();
   expect(active.messages).toHaveLength(1);

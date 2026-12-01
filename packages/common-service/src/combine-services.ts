@@ -6,6 +6,7 @@ import type {
   EnsureServiceLoaders,
   ServiceLoader,
 } from './types';
+import { i18n } from './i18n';
 
 export type {
   CombinedServices,
@@ -19,20 +20,33 @@ export interface ServiceRegistry {
   loaders: Record<string, ServiceLoader>;
   instances: Map<string, Service>;
   pending: Map<string, Promise<Service>>;
+  /** 关停开始后置位；阻止新实例，避免漏 onDestroy */
+  destroying: boolean;
 }
 
-/** WebApp / ConsoleApp 关停时由 internalDestroyServices 使用 */
-export const serviceRegistries = new WeakMap<CombinedServices, ServiceRegistry>();
+/**
+ * 尚未销毁的袋。强引用：关停前必须找得到；`internalDestroyServices` 完成后删除。
+ */
+export const serviceRegistries = new Map<CombinedServices, ServiceRegistry>();
 
 const ensureInstance = async (
   key: string,
   registry: ServiceRegistry,
 ): Promise<Service> => {
+  if (registry.destroying) {
+    throw new Error(i18n.t('services_destroying', { key }));
+  }
+
   const existing = registry.instances.get(key);
   if (existing) return existing;
 
   const pending = registry.pending.get(key);
   if (pending) return pending;
+
+  // 与 destroyRegistry 同步置位之间不能有 await；二次检查堵住 TOCTOU
+  if (registry.destroying) {
+    throw new Error(i18n.t('services_destroying', { key }));
+  }
 
   const task = (async () => {
     const Ctor = await loadCtor(registry.loaders[key]!, key);
@@ -104,7 +118,7 @@ export type CombineServicesOptions<T> = {
  * - 工厂返回值解析：整体是 Class → `default` → 恰好一个 Service 导出
  * - 对外仅方法，且一律返回 Promise；类内部 `this.xxx()` 仍为真实同步/异步语义
  * - `options.eager`：启动时预先 `onInit` 指定服务（基础设施如 cache）
- * - 生命周期销毁：把返回值交给 `WebApp` / `ConsoleApp` 的 `services`，勿手调销毁 API
+ * - 生命周期：创建时自登记；由 `WebApp` / `ConsoleApp` 关停时无参调用 `internalDestroyServices`，勿手调
  *
  * @example
  * ```ts
@@ -126,6 +140,7 @@ export const combineServices = async <T extends EnsureServiceLoaders<T>>(
     loaders: { ...loaders },
     instances: new Map(),
     pending: new Map(),
+    destroying: false,
   };
 
   for (const key of Object.keys(loaders)) {

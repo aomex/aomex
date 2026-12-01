@@ -27,7 +27,7 @@ afterEach(async () => {
     server = undefined;
   }
   // 等 server 'close' 触发的 destroy 跑完，避免和下一个用例的 lifecycle 登记竞态
-  await internalDestroyServices([]);
+  await internalDestroyServices();
   vi.useRealTimers();
 });
 
@@ -291,7 +291,7 @@ test('registerLifecycle：关停时自动 close WebSocketServer', async () => {
   await vi.waitFor(() => {
     expect(transport['wss']).toBeTruthy();
   });
-  await internalDestroyServices([]);
+  await internalDestroyServices();
   expect(transport['wss']).toBeUndefined();
 });
 
@@ -306,7 +306,7 @@ test('transport.shutdown：关掉 WebSocketServer', async () => {
   await transport.shutdown();
   expect(transport['wss']).toBeUndefined();
   expect(transport['destroying']).toBe(true);
-  await internalDestroyServices([]);
+  await internalDestroyServices();
 });
 
 test('传输初始化失败由 attach 记一条，握手不再重复', async () => {
@@ -390,6 +390,6 @@ test('attach 把传输初始化失败交给日志且不产生未处理 rejection
         httpServer.close((err) => (err ? reject(err) : resolve()));
       });
     }
-    await internalDestroyServices([]);
+    await internalDestroyServices();
   }
 });

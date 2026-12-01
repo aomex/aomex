@@ -8,7 +8,7 @@ import { TestWebApp } from '../../../web/src/testing';
 import { WebsocketTransportAdapter } from '../../src';
 
 afterEach(async () => {
-  await internalDestroyServices([]);
+  await internalDestroyServices();
 });
 
 class EnsureProbe extends WebsocketTransportAdapter {

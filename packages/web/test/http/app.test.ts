@@ -220,7 +220,6 @@ describe('日志', () => {
     }
     const logger = new CaptureLogger();
     const app = new WebApp({
-      services: [],
       logger,
       language: { mode: 'fixed', language: 'zh-CN' },
       proxyIP: { mode: 'detect' },
@@ -250,7 +249,6 @@ describe('日志', () => {
     }
     const logger = new CaptureLogger();
     const app = new WebApp({
-      services: [],
       logger,
       language: { mode: 'fixed', language: 'zh-CN' },
       proxyIP: { mode: 'detect' },
@@ -280,7 +278,6 @@ describe('日志', () => {
     }
     const logger = new CaptureLogger();
     const app = new WebApp({
-      services: [],
       logger,
       language: { mode: 'fixed', language: 'zh-CN' },
       proxyIP: { mode: 'detect' },
@@ -309,7 +306,6 @@ describe('日志', () => {
     }
     const logger = new CaptureLogger();
     const app = new WebApp({
-      services: [],
       logger,
       language: { mode: 'fixed', language: 'zh-CN' },
       proxyIP: { mode: 'detect' },
@@ -432,7 +428,6 @@ test('services：server close 时自动等 onDestroy 跑完', async () => {
   await services.demo.ping();
 
   const app = new WebApp({
-    services,
     logger,
     language: { mode: 'fixed', language: 'zh-CN' },
     proxyIP: { mode: 'detect' },
@@ -473,7 +468,6 @@ test('services：手动 close 时 onDestroy 抛错只记日志', async () => {
   await services.demo.ping();
 
   const app = new WebApp({
-    services,
     logger,
     language: { mode: 'fixed', language: 'zh-CN' },
     proxyIP: { mode: 'detect' },
@@ -491,7 +485,7 @@ test('services：手动 close 时 onDestroy 抛错只记日志', async () => {
   );
 });
 
-test('services：支持数组', async () => {
+test('services：多袋自登记一并销毁', async () => {
   let destroyed = 0;
   class Demo extends Service {
     ping() {
@@ -512,7 +506,6 @@ test('services：支持数组', async () => {
   await s2.b.ping();
 
   const app = new WebApp({
-    services: [s1, s2],
     logger,
     language: { mode: 'fixed', language: 'zh-CN' },
     proxyIP: { mode: 'detect' },
@@ -550,7 +543,6 @@ test('services：SIGTERM 先关 server 再等 onDestroy 后触发 exit', async (
   });
   await services.demo.ping();
   const app = new WebApp({
-    services,
     logger,
     language: { mode: 'fixed', language: 'zh-CN' },
     proxyIP: { mode: 'detect' },
@@ -602,7 +594,6 @@ test('SIGTERM：WebApp.onShutdown 与 server.close 并行，早于服务 onDestr
   await services.demo.ping();
 
   const app = new WebApp({
-    services,
     logger,
     language: { mode: 'fixed', language: 'zh-CN' },
     proxyIP: { mode: 'detect' },
@@ -666,7 +657,6 @@ test('SIGTERM：onShutdown 抛错仍销毁服务并触发 exit(1)', async () => 
   await services.demo.ping();
 
   const app = new WebApp({
-    services,
     logger,
     language: { mode: 'fixed', language: 'zh-CN' },
     proxyIP: { mode: 'detect' },
@@ -733,7 +723,6 @@ test('SIGTERM：onDestroy 抛错仍触发 exit(1)', async () => {
   await services.demo.ping();
 
   const app = new WebApp({
-    services,
     logger,
     language: { mode: 'fixed', language: 'zh-CN' },
     proxyIP: { mode: 'detect' },
@@ -776,7 +765,6 @@ test('SIGTERM：registerLifecycle onDestroy 抛错触发 exit(1)', async () => {
   }
 
   const logger = new CaptureLogger();
-  const services = await combineServices({});
   await registerLifecycle({
     onInit: () => {},
     onDestroy: async () => {
@@ -785,7 +773,6 @@ test('SIGTERM：registerLifecycle onDestroy 抛错触发 exit(1)', async () => {
   });
 
   const app = new WebApp({
-    services,
     logger,
     language: { mode: 'fixed', language: 'zh-CN' },
     proxyIP: { mode: 'detect' },
@@ -851,7 +838,6 @@ test('两次 http()：信号只跑一遍钩子，并关掉全部 Server', async 
   await services.demo.ping();
 
   const app = new WebApp({
-    services,
     logger,
     language: { mode: 'fixed', language: 'zh-CN' },
     proxyIP: { mode: 'detect' },
@@ -902,7 +888,6 @@ test('两次 http()：手动关掉一个不销毁服务，最后一个关掉才�
   await services.demo.ping();
 
   const app = new WebApp({
-    services,
     logger,
     language: { mode: 'fixed', language: 'zh-CN' },
     proxyIP: { mode: 'detect' },

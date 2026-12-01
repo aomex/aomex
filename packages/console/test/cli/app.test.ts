@@ -81,7 +81,7 @@ test('报错日志', async () => {
     }
   }
   const logger = new CaptureLogger();
-  const app = new ConsoleApp({ services: [], logger, language: 'zh-CN' });
+  const app = new ConsoleApp({ logger, language: 'zh-CN' });
   await app.run('foo');
   expect(msg).toMatchInlineSnapshot(`"命令「foo」不存在"`);
 });
@@ -167,17 +167,62 @@ test('services：信号路径会等 onDestroy 完成且不 process.exit', async 
   }
 
   const logger = createTestConsoleLogger();
-  const services = await combineServices({
-    demo: async () => Demo,
-  });
+  const services = await combineServices({ demo: async () => Demo });
   await services.demo.ping();
-  new ConsoleApp({ services, logger, language: 'zh-CN' });
+  new ConsoleApp({ logger, language: 'zh-CN' });
 
   expect(handlers.has('SIGTERM')).toBe(true);
   handlers.get('SIGTERM')!();
   expect(destroyed).toBe(0);
   // services 与 registerLifecycle（含 Logger）并行销毁；完成后不强制 process.exit
   await vitest.waitFor(() => expect(destroyed).toBe(1));
+  expect(exit).not.toHaveBeenCalled();
+
+  once.mockRestore();
+  exit.mockRestore();
+});
+
+test('services：信号路径 onDestroy 抛错记日志且不 process.exit', async () => {
+  const handlers = new Map<string | symbol, (...args: any[]) => void>();
+  const once = vitest.spyOn(process, 'once').mockImplementation((event, fn) => {
+    handlers.set(event, fn as (...args: any[]) => void);
+    return process;
+  });
+  const exit = vitest.spyOn(process, 'exit').mockImplementation((() => {}) as never);
+  const logged: unknown[] = [];
+  class CaptureLogger extends Logger {
+    constructor() {
+      super({ transports: [] });
+    }
+    override error(messageOrError: unknown, message?: string): void {
+      logged.push(messageOrError);
+      if (message === undefined) super.error(messageOrError);
+      else super.error(messageOrError, message);
+    }
+  }
+
+  class Demo extends Service {
+    ping() {
+      return 1;
+    }
+    protected override async onDestroy() {
+      throw new Error('console-destroy-boom');
+    }
+  }
+
+  const logger = new CaptureLogger();
+  const services = await combineServices({ demo: async () => Demo });
+  await services.demo.ping();
+  new ConsoleApp({ logger, language: 'zh-CN' });
+
+  handlers.get('SIGTERM')!();
+  await vitest.waitFor(() =>
+    expect(
+      logged.some(
+        (err) => err instanceof Error && err.message === 'console-destroy-boom',
+      ),
+    ).toBe(true),
+  );
   expect(exit).not.toHaveBeenCalled();
 
   once.mockRestore();
@@ -203,11 +248,9 @@ test('services：beforeExit 调度销毁且不 exit', async () => {
   }
 
   const logger = createTestConsoleLogger();
-  const services = await combineServices({
-    demo: async () => Demo,
-  });
+  const services = await combineServices({ demo: async () => Demo });
   await services.demo.ping();
-  new ConsoleApp({ services, logger, language: 'zh-CN' });
+  new ConsoleApp({ logger, language: 'zh-CN' });
 
   handlers.get('beforeExit')!();
   await vitest.waitFor(() => expect(destroyed).toBe(1));
@@ -217,7 +260,7 @@ test('services：beforeExit 调度销毁且不 exit', async () => {
   exit.mockRestore();
 });
 
-test('services：支持数组', async () => {
+test('services：多袋自登记一并销毁', async () => {
   let destroyed = 0;
   const handlers = new Map<string | symbol, (...args: any[]) => void>();
   const once = vitest.spyOn(process, 'once').mockImplementation((event, fn) => {
@@ -235,15 +278,11 @@ test('services：支持数组', async () => {
   }
 
   const logger = createTestConsoleLogger();
-  const s1 = await combineServices({
-    a: async () => Demo,
-  });
-  const s2 = await combineServices({
-    b: async () => Demo,
-  });
+  const s1 = await combineServices({ a: async () => Demo });
+  const s2 = await combineServices({ b: async () => Demo });
   await s1.a.ping();
   await s2.b.ping();
-  new ConsoleApp({ services: [s1, s2], logger, language: 'zh-CN' });
+  new ConsoleApp({ logger, language: 'zh-CN' });
 
   handlers.get('beforeExit')!();
   await vitest.waitFor(() => expect(destroyed).toBe(2));

@@ -1,4 +1,4 @@
-import { combineServices, middleware, Service } from '@aomex/common';
+import { middleware } from '@aomex/common';
 import { WebApp, WebContext, formatError } from '../../src';
 import { TestWebApp, createTestWebLogger } from '../../src/testing';
 import { expectType } from 'ts-expect';
@@ -9,24 +9,22 @@ import http from 'http';
 const language = { mode: 'fixed', language: 'zh-CN' } as const;
 const proxyIP = { mode: 'detect' } as const;
 
-// 创建实例：services / logger / language / proxyIP 必填
+// 创建实例：logger / language / proxyIP 必填
 {
-  // @ts-expect-error services/logger/language/proxyIP 必填
+  // @ts-expect-error logger/language/proxyIP 必填
   new WebApp();
-  // @ts-expect-error services/logger/language/proxyIP 必填
+  // @ts-expect-error logger/language/proxyIP 必填
   new WebApp({});
 }
 
 {
   const logger = createTestWebLogger();
-  const services = await combineServices({});
   // @ts-expect-error 缺少 language / proxyIP
-  new WebApp({ services, logger });
+  new WebApp({ logger });
   // @ts-expect-error 缺少 proxyIP
-  new WebApp({ services, logger, language });
-  new WebApp({ services, logger, language, proxyIP });
+  new WebApp({ logger, language });
+  new WebApp({ logger, language, proxyIP });
   new WebApp({
-    services,
     logger,
     language,
     proxyIP,
@@ -36,7 +34,6 @@ const proxyIP = { mode: 'detect' } as const;
     },
   });
   new WebApp({
-    services,
     logger,
     language,
     proxyIP,
@@ -46,7 +43,6 @@ const proxyIP = { mode: 'detect' } as const;
     },
   });
   new WebApp({
-    services,
     logger,
     language,
     proxyIP,
@@ -54,7 +50,6 @@ const proxyIP = { mode: 'detect' } as const;
     body: { payload: { maxSize: true } },
   });
   new WebApp({
-    services,
     logger,
     language,
     proxyIP,
@@ -62,7 +57,6 @@ const proxyIP = { mode: 'detect' } as const;
     body: { formData: { maxFiles: '10' } },
   });
   new WebApp({
-    services,
     logger,
     language,
     proxyIP,
@@ -70,141 +64,97 @@ const proxyIP = { mode: 'detect' } as const;
     body: { formData: { maxFields: '100' } },
   });
   new WebApp({
-    services,
     logger,
     language,
     proxyIP,
     // @ts-expect-error
     body: { formData: { maxFileSize: true } },
   });
+  new WebApp({ logger, language, proxyIP, body: {} });
+  new WebApp({ logger, language, proxyIP, body: { payload: {} } });
+  new WebApp({ logger, language, proxyIP, body: { formData: {} } });
   new WebApp({
-    services,
-    logger,
-    language,
-    proxyIP,
-    body: {},
-  });
-  new WebApp({
-    services,
-    logger,
-    language,
-    proxyIP,
-    body: { payload: {} },
-  });
-  new WebApp({
-    services,
-    logger,
-    language,
-    proxyIP,
-    body: { formData: {} },
-  });
-  new WebApp({
-    services,
     logger,
     language,
     proxyIP,
     // @ts-expect-error
     body: true,
   });
+  new WebApp({ logger, language, proxyIP: { mode: 'detect' } });
   new WebApp({
-    services,
-    logger,
-    language,
-    proxyIP: { mode: 'detect' },
-  });
-  new WebApp({
-    services,
     logger,
     language,
     proxyIP: { mode: 'specify', header: 'x-forwarded-for', hops: 1 },
   });
   new WebApp({
-    services,
     logger,
     language,
     proxyIP: { mode: 'specify', header: 'x-real-ip', hops: 1 },
   });
   new WebApp({
-    services,
     logger,
     language,
     proxyIP: { mode: 'specify', header: 'cf-connecting-ip', hops: 0 },
   });
   new WebApp({
-    services,
     logger,
     language,
     proxyIP: { mode: 'specify', header: 'x-custom-client-ip', hops: 1 },
   });
   new WebApp({
-    services,
     logger,
     language,
     proxyIP: { mode: 'specify', header: 'X-My-Real-IP', hops: 2 },
   });
   new WebApp({
-    services,
     logger,
     language,
     // @ts-expect-error specify 缺 header
     proxyIP: { mode: 'specify', hops: 1 },
   });
   new WebApp({
-    services,
     logger,
     language,
     // @ts-expect-error specify 缺 hops
     proxyIP: { mode: 'specify', header: 'x-forwarded-for' },
   });
   new WebApp({
-    services,
     logger,
     language,
     // @ts-expect-error hops 须为 number
     proxyIP: { mode: 'specify', header: 'x-forwarded-for', hops: '1' },
   });
   new WebApp({
-    services,
     logger,
     language,
     // @ts-expect-error
     proxyIP: { header: 'x-forwarded-for', hops: 1 },
   });
   new WebApp({
-    services,
     logger,
     language,
     // @ts-expect-error
     proxyIP: true,
   });
   new WebApp({
-    services,
     logger,
     proxyIP,
     // @ts-expect-error
     language: { mode: 'fixed' },
   });
   new WebApp({
-    services,
     logger,
     proxyIP,
     // @ts-expect-error fallback 必填
     language: { mode: 'dynamic' },
   });
+  new WebApp({ logger, language: { mode: 'dynamic', fallback: 'zh-CN' }, proxyIP });
   new WebApp({
-    services,
-    logger,
-    language: { mode: 'dynamic', fallback: 'zh-CN' },
-    proxyIP,
-  });
-  new WebApp({
-    services,
     logger,
     language: { mode: 'dynamic', header: 'accept-language', fallback: 'en-US' },
     proxyIP,
   });
   new WebApp({
-    services,
     logger,
     proxyIP,
     // @ts-expect-error
@@ -212,35 +162,18 @@ const proxyIP = { mode: 'detect' } as const;
   });
 }
 
-// services / logger
+// logger
 {
-  class Demo extends Service {
-    ping() {
-      return 1;
-    }
-  }
-  const withoutLogger = await combineServices({ demo: async () => Demo });
   // @ts-expect-error 缺少 logger
-  new WebApp({ services: withoutLogger, language, proxyIP });
+  new WebApp({ language, proxyIP });
 
   const logger = createTestWebLogger();
-  const services = await combineServices({
-    demo: async () => Demo,
-  });
-  new WebApp({ services, logger, language, proxyIP });
-  new WebApp({
-    services: [services, services],
-    logger,
-    language,
-    proxyIP,
-  });
+  new WebApp({ logger, language, proxyIP });
   // @ts-expect-error
-  new WebApp({ services: 1, logger, language, proxyIP });
-  // @ts-expect-error
-  new WebApp({ services, logger: 1, language, proxyIP });
+  new WebApp({ logger: 1, language, proxyIP });
 }
 
-// TestWebApp：services/logger/language/proxyIP 选填
+// TestWebApp：logger/language/proxyIP 选填
 {
   new TestWebApp();
   new TestWebApp({});
@@ -249,9 +182,7 @@ const proxyIP = { mode: 'detect' } as const;
   new TestWebApp({ language: { mode: 'dynamic' } });
   new TestWebApp({ language: { mode: 'dynamic', fallback: 'zh-CN' } });
   new TestWebApp({ proxyIP: { mode: 'detect' } });
-  new TestWebApp({
-    proxyIP: { mode: 'specify', header: 'x-real-ip', hops: 1 },
-  });
+  new TestWebApp({ proxyIP: { mode: 'specify', header: 'x-real-ip', hops: 1 } });
   // @ts-expect-error
   new TestWebApp({ proxyIP: { header: 'x-real-ip', hops: 1 } });
 }
@@ -259,8 +190,7 @@ const proxyIP = { mode: 'detect' } as const;
 // 监听http
 {
   const logger = createTestWebLogger();
-  const services = await combineServices({});
-  const app = new WebApp({ services, logger, language, proxyIP });
+  const app = new WebApp({ logger, language, proxyIP });
   app.listen();
   app.listen(3000);
   app.listen(3000, '127.0.0.1');
@@ -273,8 +203,7 @@ const proxyIP = { mode: 'detect' } as const;
 // 监听https
 {
   const logger = createTestWebLogger();
-  const services = await combineServices({});
-  const app = new WebApp({ services, logger, language, proxyIP });
+  const app = new WebApp({ logger, language, proxyIP });
   // @ts-expect-error
   app.http({ cert: '' }).listen();
   app.https({ cert: '' }).listen();
@@ -283,17 +212,9 @@ const proxyIP = { mode: 'detect' } as const;
 // 挂载
 {
   const logger = createTestWebLogger();
-  const services = await combineServices({});
+  new WebApp({ logger, language, proxyIP, mount: undefined });
+  new WebApp({ logger, language, proxyIP, mount: [] });
   new WebApp({
-    services,
-    logger,
-    language,
-    proxyIP,
-    mount: undefined,
-  });
-  new WebApp({ services, logger, language, proxyIP, mount: [] });
-  new WebApp({
-    services,
     logger,
     language,
     proxyIP,
@@ -301,7 +222,6 @@ const proxyIP = { mode: 'detect' } as const;
     mount: {},
   });
   new WebApp({
-    services,
     logger,
     language,
     proxyIP,
@@ -313,29 +233,10 @@ const proxyIP = { mode: 'detect' } as const;
 // shutdown
 {
   const logger = createTestWebLogger();
-  const services = await combineServices({});
+  new WebApp({ logger, language, proxyIP });
+  new WebApp({ logger, language, proxyIP, shutdown: {} });
+  new WebApp({ logger, language, proxyIP, shutdown: { timeout: 5_000 } });
   new WebApp({
-    services,
-    logger,
-    language,
-    proxyIP,
-  });
-  new WebApp({
-    services,
-    logger,
-    language,
-    proxyIP,
-    shutdown: {},
-  });
-  new WebApp({
-    services,
-    logger,
-    language,
-    proxyIP,
-    shutdown: { timeout: 5_000 },
-  });
-  new WebApp({
-    services,
     logger,
     language,
     proxyIP,
@@ -343,7 +244,6 @@ const proxyIP = { mode: 'detect' } as const;
     shutdown: { timeout: '5s' },
   });
   new WebApp({
-    services,
     logger,
     language,
     proxyIP,
@@ -362,8 +262,7 @@ const proxyIP = { mode: 'detect' } as const;
 // 事件 / ctx.logger
 {
   const logger = createTestWebLogger();
-  const services = await combineServices({});
-  const app = new WebApp({ services, logger, language, proxyIP });
+  const app = new WebApp({ logger, language, proxyIP });
   app.on('error', (err, ctx) => {
     expectType<HttpError>(err);
     expectType<WebContext & WebApp.Props>(ctx);

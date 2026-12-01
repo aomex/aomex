@@ -21,7 +21,7 @@ const slot: { server?: http.Server } = {};
 
 afterEach(async () => {
   await closeServer(slot);
-  await internalDestroyServices([]);
+  await internalDestroyServices();
 });
 
 const fakeCtx = (options: { id?: string; ip?: string } = {}) => {
@@ -196,7 +196,7 @@ test('websocketRateLimit 首次处理消息时才登记 store 生命周期', asy
   expect(order).toEqual(['init']);
   await mdw['fn'](ctx, async () => {});
   expect(order).toEqual(['init']);
-  await internalDestroyServices([]);
+  await internalDestroyServices();
   expect(order).toEqual(['init', 'destroy']);
 });
 

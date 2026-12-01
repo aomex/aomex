@@ -8,7 +8,7 @@ import { RateLimitStore } from '../src/store';
 import sleep from 'sleep-promise';
 
 afterEach(async () => {
-  await internalDestroyServices([]);
+  await internalDestroyServices();
 });
 
 test('设置黑名单', async () => {
@@ -201,7 +201,7 @@ test('rateLimit 首次请求时才登记 store 生命周期', async () => {
   expect(order).toEqual(['init']);
   await supertest(app.listen()).get('/');
   expect(order).toEqual(['init']);
-  await internalDestroyServices([]);
+  await internalDestroyServices();
   expect(order).toEqual(['init', 'destroy']);
 });
 

@@ -8,7 +8,7 @@ import {
 } from '../src';
 
 afterEach(async () => {
-  await internalDestroyServices([]);
+  await internalDestroyServices();
 });
 
 const noop = () => {};
@@ -27,7 +27,7 @@ test('registerLifecycle：返回 onInit 完成的 Promise', async () => {
   expect(order).toEqual([]);
   await ready;
   expect(order).toEqual(['init']);
-  await internalDestroyServices([]);
+  await internalDestroyServices();
   expect(order).toEqual(['init', 'destroy']);
 });
 
@@ -43,7 +43,7 @@ test('registerLifecycle：onInit 失败不登记 onDestroy', async () => {
       },
     }),
   ).rejects.toThrow('init-fail');
-  await internalDestroyServices([]);
+  await internalDestroyServices();
   expect(destroyed).toBe(0);
 });
 
@@ -72,7 +72,7 @@ test('推荐写法：onInit 失败清空 ready，下次可再试', async () => {
   fail = false;
   await ensure();
   expect(inits).toBe(2);
-  await internalDestroyServices([]);
+  await internalDestroyServices();
 });
 
 test('internalDestroyServices：空数组仍执行 lifecycle', async () => {
@@ -83,7 +83,7 @@ test('internalDestroyServices：空数组仍执行 lifecycle', async () => {
       destroyed += 1;
     },
   });
-  await internalDestroyServices([]);
+  await internalDestroyServices();
   expect(destroyed).toBe(1);
 });
 
@@ -106,7 +106,7 @@ test('internalDestroyServices：与服务 onDestroy 一并执行', async () => {
   });
   const services = await combineServices({ a: async () => A });
   await services.a.ping();
-  await internalDestroyServices([services]);
+  await internalDestroyServices();
   expect(order).toContain('service');
   expect(order).toContain('lifecycle');
   expect(order).toHaveLength(2);
@@ -120,8 +120,8 @@ test('internalDestroyServices：lifecycle 只执行一次且登记被移除', as
       destroyed += 1;
     },
   });
-  await internalDestroyServices([]);
-  await internalDestroyServices([]);
+  await internalDestroyServices();
+  await internalDestroyServices();
   expect(destroyed).toBe(1);
 });
 
@@ -134,7 +134,7 @@ test('internalDestroyServices：并发只执行一次 lifecycle onDestroy', asyn
       destroyed += 1;
     },
   });
-  await Promise.all([internalDestroyServices([]), internalDestroyServices([])]);
+  await Promise.all([internalDestroyServices(), internalDestroyServices()]);
   expect(destroyed).toBe(1);
 });
 
@@ -152,7 +152,7 @@ test('registerLifecycle：多个钩子均触发', async () => {
       destroyed.push(2);
     },
   });
-  await internalDestroyServices([]);
+  await internalDestroyServices();
   expect(destroyed.sort()).toEqual([1, 2]);
 });
 
@@ -165,14 +165,14 @@ test('destroy 清空后可重新登记', async () => {
       first += 1;
     },
   });
-  await internalDestroyServices([]);
+  await internalDestroyServices();
   await registerLifecycle({
     onInit: noop,
     onDestroy: () => {
       second += 1;
     },
   });
-  await internalDestroyServices([]);
+  await internalDestroyServices();
   expect(first).toBe(1);
   expect(second).toBe(1);
 });
@@ -185,18 +185,18 @@ test('onDestroy 抛错仍移除登记', async () => {
       throw new Error('destroy-fail');
     },
   });
-  await expect(internalDestroyServices([])).rejects.toThrow('destroy-fail');
+  await expect(internalDestroyServices()).rejects.toThrow('destroy-fail');
   await registerLifecycle({
     onInit: noop,
     onDestroy: () => {
       second += 1;
     },
   });
-  await internalDestroyServices([]);
+  await internalDestroyServices();
   expect(second).toBe(1);
 });
 
-test('非 combine 结果与 lifecycle 可同时处理', async () => {
+test('无登记袋时仍执行 lifecycle', async () => {
   let destroyed = 0;
   await registerLifecycle({
     onInit: noop,
@@ -204,6 +204,6 @@ test('非 combine 结果与 lifecycle 可同时处理', async () => {
       destroyed += 1;
     },
   });
-  await internalDestroyServices([{}]);
+  await internalDestroyServices();
   expect(destroyed).toBe(1);
 });

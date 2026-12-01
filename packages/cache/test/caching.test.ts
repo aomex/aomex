@@ -5,7 +5,7 @@ import { CacheMemoryAdapter } from '../src/adapters/cache-memory-adapter';
 import { CacheKey, Caching, SINGLE_FLIGHT_LOCK_MS } from '../src';
 
 afterEach(async () => {
-  await internalDestroyServices([]);
+  await internalDestroyServices();
 });
 
 const cache = new Caching(new MockStore());
@@ -622,6 +622,6 @@ test('ensureReady 懒加载：connect 失败可重试，成功后复用', async 
   await expect(cache.get('k')).resolves.toBe('v');
   expect(connects).toBe(2);
 
-  await internalDestroyServices([]);
+  await internalDestroyServices();
   expect(disconnects).toBe(1);
 });

@@ -271,18 +271,14 @@ test('动态 import：多个 Service 报错', async () => {
   const services = await combineServices({
     multi: () => import('./fixture/multi.service.js'),
   });
-  await expect((services.multi as any).ping()).rejects.toThrow(
-    /expected a Service class/,
-  );
+  await expect((services.multi as any).ping()).rejects.toThrow(/需要 Service 类/);
 });
 
 test('动态 import：没有 Service 报错', async () => {
   const services = await combineServices({
     bad: () => import('./fixture/no-service.module.js') as any,
   });
-  await expect((services.bad as any).helper()).rejects.toThrow(
-    /expected a Service class/,
-  );
+  await expect((services.bad as any).helper()).rejects.toThrow(/需要 Service 类/);
 });
 
 test('onInit 失败可重试', async () => {

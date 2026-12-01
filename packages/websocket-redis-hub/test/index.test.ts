@@ -325,7 +325,7 @@ test('ensureReady：onInit 连上、关停时自动 onDestroy', async () => {
   expect(hub['redis'].status).toBe('ready');
   expect(hub['sub'].status).toBe('ready');
 
-  await internalDestroyServices([]);
+  await internalDestroyServices();
   expect(hub['closed']).toBe(true);
   expect(hub['subscribedRooms'].size).toBe(0);
   await hub.onDestroy();

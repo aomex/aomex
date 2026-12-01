@@ -1469,7 +1469,7 @@ test('combineServices 代理只暴露发送与消费，关停时断开', async (
 
   const pending = services.kafka.consume(group('billing', orderCreatedTopic));
   await started();
-  await internalDestroyServices([services]);
+  await internalDestroyServices();
   await pending;
   expect(producer().disconnect).toHaveBeenCalledTimes(1);
   expect(consumer().disconnect).toHaveBeenCalledTimes(1);

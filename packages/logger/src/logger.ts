@@ -67,7 +67,7 @@ type TransportGate = {
  *   logger.info('ok');
  * });
  *
- * new WebApp({ services, logger, language, proxyIP });
+ * new WebApp({ logger, language, proxyIP });
  * ```
  */
 export class Logger {

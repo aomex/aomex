@@ -19,7 +19,7 @@ const slot: { server?: http.Server } = {};
 
 afterEach(async () => {
   await closeServer(slot);
-  await internalDestroyServices([]);
+  await internalDestroyServices();
 });
 
 test('socket：未封禁时入站正常', async () => {

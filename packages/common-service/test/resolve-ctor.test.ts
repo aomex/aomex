@@ -31,12 +31,12 @@ test('resolveCtor：唯一命名导出', () => {
 test('resolveCtor：多个 Service 与类型一样不选用', () => {
   class A extends Service {}
   class B extends Service {}
-  expect(() => resolveCtor({ A, B }, 'demo')).toThrow(/expected a Service class/);
+  expect(() => resolveCtor({ A, B }, 'demo')).toThrow(/需要 Service 类/);
 });
 
 test('resolveCtor：找不到报错', () => {
-  expect(() => resolveCtor({ helper: 1 }, 'demo')).toThrow(/expected a Service class/);
-  expect(() => resolveCtor(null, 'demo')).toThrow(/expected a Service class/);
+  expect(() => resolveCtor({ helper: 1 }, 'demo')).toThrow(/需要 Service 类/);
+  expect(() => resolveCtor(null, 'demo')).toThrow(/需要 Service 类/);
 });
 
 test('resolveCtor：default 优先于其它命名', () => {

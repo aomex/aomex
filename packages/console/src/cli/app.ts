@@ -7,7 +7,6 @@ import {
   ensureI18nLanguage,
   internalDestroyServices,
   middleware,
-  type CombinedServices,
   type I18nLanguage,
 } from '@aomex/common';
 import type { Logger } from '@aomex/logger';
@@ -15,7 +14,7 @@ import { ConsoleInput } from './input';
 import { ConsoleContext } from './context';
 import { helpLogger } from '../middleware/help-logger';
 import type { ConsoleMiddlewareToken } from '../override';
-import { toArray, type Union2Intersection } from '@aomex/internal-tools';
+import { type Union2Intersection } from '@aomex/internal-tools';
 import { ConsoleError } from '../utils/console-error';
 
 export namespace ConsoleApp {
@@ -25,7 +24,6 @@ export namespace ConsoleApp {
      * ```typescript
      *
      * const app = new ConsoleApp({
-     *   services,
      *   logger,
      *   language: 'zh-CN',
      *   mount: [md1, md2],
@@ -41,11 +39,6 @@ export namespace ConsoleApp {
      */
     mount?: T;
     /**
-     * `combineServices` 的返回值（单个或数组）。
-     * 关停：进程 `beforeExit` / `SIGINT` / `SIGTERM` 时自动销毁（不调用 `process.exit`）。
-     */
-    services: CombinedServices | readonly CombinedServices[];
-    /**
      * 应用日志实例（`new Logger({ transports })`）。
      * 默认 `error` 监听 / `ctx.logger` 均走此实例。
      * 首次写日志时懒连接，并经内部 `registerLifecycle` 随 App 关停自动销毁。
@@ -57,7 +50,6 @@ export namespace ConsoleApp {
      *   transports: [{ transport: new ConsoleTransport() }],
      * });
      * new ConsoleApp({
-     *   services,
      *   logger,
      *   language: 'zh-CN',
      * });
@@ -94,22 +86,22 @@ export class ConsoleApp<
     super();
     this.middlewareList = options.mount || [];
     this.logger = options.logger;
-    this.bindServicesShutdown(toArray(options.services));
+    this.bindServicesShutdown();
   }
 
-  protected bindServicesShutdown(services: CombinedServices[]) {
+  protected bindServicesShutdown() {
+    const destroy = () => {
+      void internalDestroyServices().catch((err) => {
+        void this.logger.error(err);
+      });
+    };
     // beforeExit：异步 onDestroy 会拖住事件循环直至结束
-    process.once('beforeExit', () => {
-      void internalDestroyServices(services);
-    });
+    process.once('beforeExit', destroy);
 
     // 信号：监听后不再走默认退出；销毁完成后若事件循环已空则自然退出。
     // 不调用 process.exit：未释放句柄时应挂起，便于暴露生命周期问题。
-    const onSignal = () => {
-      void internalDestroyServices(services);
-    };
-    process.once('SIGTERM', onSignal);
-    process.once('SIGINT', onSignal);
+    process.once('SIGTERM', destroy);
+    process.once('SIGINT', destroy);
   }
 
   /**

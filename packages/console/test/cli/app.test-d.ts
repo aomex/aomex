@@ -2,80 +2,60 @@ import { type TypeEqual, expectType } from 'ts-expect';
 import type { Logger } from '@aomex/logger';
 import { ConsoleApp, ConsoleContext, ConsoleError } from '../../src';
 import { TestConsoleApp, createTestConsoleLogger } from '../../src/testing';
-import { combineServices, middleware, Service } from '@aomex/common';
+import { middleware } from '@aomex/common';
 
 const language = 'zh-CN' as const;
 
-// @ts-expect-error services/logger/language 必填
+// @ts-expect-error logger/language 必填
 new ConsoleApp();
-// @ts-expect-error services/logger/language 必填
+// @ts-expect-error logger/language 必填
 new ConsoleApp({});
 
 {
   const logger = createTestConsoleLogger();
-  const services = await combineServices({});
   // @ts-expect-error 缺少 language
-  new ConsoleApp({ services, logger });
-  const app = new ConsoleApp({ services, logger, language });
+  new ConsoleApp({ logger });
+  const app = new ConsoleApp({ logger, language });
 
   // language
   {
-    new ConsoleApp({ services, logger, language: 'en-US' });
+    new ConsoleApp({ logger, language: 'en-US' });
     // @ts-expect-error
-    new ConsoleApp({ services, logger, language: 'zh_CN' });
+    new ConsoleApp({ logger, language: 'zh_CN' });
   }
 
   // 挂载
   {
     new ConsoleApp({
-      services,
       logger,
       language,
       mount: undefined,
     });
-    new ConsoleApp({ services, logger, language, mount: [] });
+    new ConsoleApp({ logger, language, mount: [] });
     new ConsoleApp({
-      services,
       logger,
       language,
       mount: [middleware.console(() => {}), middleware.mixin(() => {})],
     });
     // @ts-expect-error
-    new ConsoleApp({ services, logger, language, mount: {} });
+    new ConsoleApp({ logger, language, mount: {} });
   }
 
-  // services / logger
+  // logger
   {
-    class Demo extends Service {
-      ping() {
-        return 1;
-      }
-    }
-    const withoutLogger = await combineServices({ demo: async () => Demo });
     // @ts-expect-error 缺少 logger
-    new ConsoleApp({ services: withoutLogger, language });
+    new ConsoleApp({ language });
 
-    const withServices = await combineServices({
-      demo: async () => Demo,
-    });
     const withLogger = createTestConsoleLogger();
     new ConsoleApp({
-      services: withServices,
-      logger: withLogger,
-      language,
-    });
-    new ConsoleApp({
-      services: [withServices],
       logger: withLogger,
       language,
     });
     // @ts-expect-error
-    new ConsoleApp({ services: 1, logger: withLogger, language });
-    // @ts-expect-error
-    new ConsoleApp({ services: withServices, logger: 1, language });
+    new ConsoleApp({ logger: 1, language });
   }
 
-  // TestConsoleApp：services/logger/language 选填
+  // TestConsoleApp：logger/language 选填
   {
     new TestConsoleApp();
     new TestConsoleApp({});

@@ -5,7 +5,7 @@ import { MemoryHub, type WebsocketMetricEvent } from '../../src';
 import { i18n } from '../../src/i18n';
 
 afterEach(async () => {
-  await internalDestroyServices([]);
+  await internalDestroyServices();
 });
 
 test('ensureReady：onInit 失败清空 readyPromise，下次可重试', async () => {

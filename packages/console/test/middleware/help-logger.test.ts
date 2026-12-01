@@ -193,7 +193,6 @@ test('检测相似指令', async () => {
   }
   const logger = new CaptureLogger();
   const app = new ConsoleApp({
-    services: [],
     logger,
     language: 'zh-CN',
     mount: [

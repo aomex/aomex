@@ -11,14 +11,13 @@ import {
   resolveI18nLanguage,
   internalDestroyServices,
   middleware,
-  type CombinedServices,
   type I18nLanguage,
 } from '@aomex/common';
 import type { Logger } from '@aomex/logger';
 import { WebContext } from './context';
 import type { HttpError } from '../utils';
 import type { WebMiddlewareToken } from '../override';
-import { toArray, type Union2Intersection } from '@aomex/internal-tools';
+import { type Union2Intersection } from '@aomex/internal-tools';
 import { parseBody, type ParseBodyOptions } from '../middleware/parse-body';
 import type { EnvelopeOptions } from './envelope';
 import { createEnvelopeMiddleware } from '../middleware/envelope';
@@ -30,7 +29,6 @@ export namespace WebApp {
      *
      * ```typescript
      * const app = new WebApp({
-     *   services,
      *   logger,
      *   language: { mode: 'fixed', language: 'zh-CN' },
      *   proxyIP: { mode: 'detect' },
@@ -69,13 +67,8 @@ export namespace WebApp {
      */
     envelope?: EnvelopeOptions;
     /**
-     * `combineServices` 的返回值（单个或数组）。
-     * 关停：SIGINT/SIGTERM → {@link WebApp.onShutdown} 钩子与 `server.close()` 并行 → 再 await 销毁已加载服务 → 触发 `exit` 事件。
-     */
-    services: CombinedServices | readonly CombinedServices[];
-    /**
      * 优雅关停：`SIGINT`/`SIGTERM` → {@link WebApp.onShutdown}（与 `close` 并行）→
-     * 超时则强制断开 → 服务/`registerLifecycle` 销毁 → 触发 `exit` 事件（不自动 `process.exit`）。
+     * 超时则强制断开 → `combineServices` 自登记袋 / `registerLifecycle` 销毁 → 触发 `exit` 事件（不自动 `process.exit`）。
      * @default { timeout: 5_000 }
      */
     shutdown?: ShutdownOption;
@@ -91,7 +84,6 @@ export namespace WebApp {
      *   transports: [{ transport: new ConsoleTransport() }],
      * });
      * new WebApp({
-     *   services,
      *   logger,
      *   language: { mode: 'fixed', language: 'zh-CN' },
      *   proxyIP: { mode: 'detect' },
@@ -330,7 +322,7 @@ export class WebApp<
     server.once('close', () => {
       this.servers.delete(server);
       if (this.shuttingDown || this.servers.size > 0) return;
-      void internalDestroyServices(toArray(this.options.services)).catch((err) => {
+      void internalDestroyServices().catch((err) => {
         void this.logger.error(err);
       });
     });
@@ -369,7 +361,7 @@ export class WebApp<
       if (await shutdownFailed) {
         code = 1;
       }
-      await internalDestroyServices(toArray(this.options.services));
+      await internalDestroyServices();
     } catch (err) {
       code = 1;
       this.logger.error(err);
