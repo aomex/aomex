@@ -16,7 +16,7 @@ export const generateEnums = (enums: readonly DMMF.DatamodelEnum[]) => {
 
   return [
     ...declarations,
-    `const prismaEnum = {
+    `export const prismaEnum = {
       ${entries.join('\n')}
     };`,
   ];

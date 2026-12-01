@@ -2,30 +2,15 @@
 /**
  * 由 aomex-prisma 自动生成，请勿修改。
  *
- * 请在业务侧创建 src/schemas/prisma.schema.ts，通过 definePrismaSchema() 解包后再使用：
- *
  * ```ts
- * // src/schemas/prisma.schema.ts
- * import { definePrismaSchema } from '@aomex/prisma';
- * import { generated } from '../generated/aomex/prisma';
- *
- * export const { prismaInput, prismaOutput, prismaEnum } = definePrismaSchema(
- *   generated,
- *   {
- *     user: {
- *       input: (s) => s.extend({ password: rule.string() }),
- *       output: (s) => s.omit('password'),
- *     },
- *   },
- * );
+ * import { prismaInput, prismaOutput, prismaEnum } from '../generated/aomex/prisma';
  * ```
  *
- * 本文件仅导出 generated；不要直接当路由 schema / enum 使用。
+ * 如需覆盖模型 schema，请在业务侧自行派生后再使用。
  */
 import { rule, schema, type ValidatorSchema } from '@aomex/common';
-import type { PrismaGeneratedSchemas } from '@aomex/prisma';
 
-const prismaEnum = {};
+export const prismaEnum = {};
 
 const lowercaseInputColumns = {
   /**
@@ -183,7 +168,7 @@ const Complete_CaseOutputColumns = {
 const Complete_CaseOutputSchema: ValidatorSchema<typeof Complete_CaseOutputColumns> =
   schema(Complete_CaseOutputColumns).asName('Complete_CaseOutput');
 
-const prismaInput = {
+export const prismaInput = {
   lowercase: lowercaseInputSchema,
   UPPERCASE: UPPERCASEInputSchema,
   camelCase: camelCaseInputSchema,
@@ -193,7 +178,7 @@ const prismaInput = {
   Complete_Case: Complete_CaseInputSchema,
 };
 
-const prismaOutput = {
+export const prismaOutput = {
   lowercase: lowercaseOutputSchema,
   UPPERCASE: UPPERCASEOutputSchema,
   camelCase: camelCaseOutputSchema,
@@ -202,13 +187,3 @@ const prismaOutput = {
   snake_case: snake_caseOutputSchema,
   Complete_Case: Complete_CaseOutputSchema,
 };
-
-export const generated = {
-  prismaInput,
-  prismaOutput,
-  prismaEnum,
-} as unknown as PrismaGeneratedSchemas<
-  typeof prismaInput,
-  typeof prismaOutput,
-  typeof prismaEnum
->;

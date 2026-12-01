@@ -36,22 +36,12 @@ export const generateModels = (origin: readonly DMMF.Model[]) => {
   return `
   ${getters.map(({ columns }) => columns).join('\n')}
 
-  const prismaInput = {
+  export const prismaInput = {
     ${getters.map(({ inputGetter }) => inputGetter).join('\n')}
   };
 
-  const prismaOutput = {
+  export const prismaOutput = {
     ${getters.map(({ outputGetter }) => outputGetter).join('\n')}
   };
-
-  export const generated = {
-    prismaInput,
-    prismaOutput,
-    prismaEnum,
-  } as unknown as PrismaGeneratedSchemas<
-    typeof prismaInput,
-    typeof prismaOutput,
-    typeof prismaEnum
-  >;
   `;
 };

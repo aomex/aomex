@@ -30,18 +30,21 @@ test.each(['mysql', 'postgresql', 'mongodb', 'sqlite', 'table-name'])(
       path.join(snapshots, `${provider}.snapshot.d.ts`),
     );
 
-    expect(dts).toMatch(/export declare const generated:/);
-    expect(dts).not.toMatch(/export declare const prismaInput/);
-    expect(dts).not.toMatch(/export declare const prismaOutput/);
-    expect(dts).not.toMatch(/export declare const prismaEnum/);
+    expect(dts).toMatch(/export declare const prismaInput:/);
+    expect(dts).toMatch(/export declare const prismaOutput:/);
+    expect(dts).toMatch(/export declare const prismaEnum:/);
+    expect(dts).not.toMatch(/export declare const generated:/);
     expect(dts).not.toMatch(/export declare const \w+InputSchema/);
     expect(dts).not.toMatch(/export declare const \w+OutputSchema/);
-    expect(dts).not.toMatch(/export declare const \w+Enum/);
+    // 仅允许导出聚合 prismaEnum，禁止导出单个 XxxEnum
+    expect(dts).not.toMatch(/export declare const (?!prismaEnum)\w+Enum\b/);
 
-    expect(tsContent).toContain('src/schemas/prisma.schema.ts');
-    expect(tsContent).toContain('as unknown as PrismaGeneratedSchemas<');
-    expect(tsContent).toContain('prismaEnum');
-    expect(tsContent).not.toContain('asPrismaGenerated');
+    expect(tsContent).toContain('export const prismaInput');
+    expect(tsContent).toContain('export const prismaOutput');
+    expect(tsContent).toContain('export const prismaEnum');
+    expect(tsContent).not.toContain('PrismaGeneratedSchemas');
+    expect(tsContent).not.toContain('definePrismaSchema');
+    expect(tsContent).not.toContain('export const generated');
 
     if (provider !== 'table-name') {
       // 两行 /// 注释进入 documentation 后须仍是完整 JSDoc，并带换行
