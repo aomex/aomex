@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.12.0](https://github.com/aomex/aomex/compare/v4.11.0...v4.12.0) (2026-12-01)
+
+### Features
+
+* **prisma:** 新增 nullToDbNull，写入前将可空 Json 的 null 转为 DbNull ([ec4af54](https://github.com/aomex/aomex/commit/ec4af54725de834b0bfac2767d53abcb51d534b7))
+
+
 # [4.11.0](https://github.com/aomex/aomex/compare/v4.10.0...v4.11.0) (2026-12-01)
 
 **Note:** Version bump only for package @aomex/prisma

@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.12.0](https://github.com/aomex/aomex/compare/v4.11.0...v4.12.0) (2026-12-01)
+
+### Features
+
+* **common:** combineServices 自登记关停，App 不再传入 services ([0e801ce](https://github.com/aomex/aomex/commit/0e801cecb5b154d11f5d5e4f485385d7e96fc27c))
+* **prisma:** 新增 nullToDbNull，写入前将可空 Json 的 null 转为 DbNull ([ec4af54](https://github.com/aomex/aomex/commit/ec4af54725de834b0bfac2767d53abcb51d534b7))
+
+
 # [4.11.0](https://github.com/aomex/aomex/compare/v4.10.0...v4.11.0) (2026-12-01)
 
 ### Bug Fixes
