@@ -1,5 +1,5 @@
 {
-  "name": "@aomex/logger-sentry",
+  "name": "@aomex/logger-sentry-transport",
   "version": "4.12.0",
   "description": "aomex logger Sentry transport",
   "repository": "git@github.com:aomex/aomex.git",

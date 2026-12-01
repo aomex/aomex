@@ -1,5 +1,5 @@
 {
-  "name": "@aomex/logger-telegram",
+  "name": "@aomex/logger-telegram-transport",
   "version": "4.12.0",
   "description": "aomex logger Telegram Bot transport (grammy)",
   "repository": "git@github.com:aomex/aomex.git",

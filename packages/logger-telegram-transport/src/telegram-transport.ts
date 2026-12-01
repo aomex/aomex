@@ -216,7 +216,7 @@ export class TelegramTransport extends Transport {
     const timer = setTimeout(() => {
       void this.flushFingerprint(fp).catch((err) => {
         const detail = Error.isError(err) ? (err.stack ?? err.message) : String(err);
-        console.error(`[aomex/logger-telegram] dedupe flush failed: ${detail}`);
+        console.error(`[aomex/logger-telegram-transport] dedupe flush failed: ${detail}`);
       });
     }, dedupe.interval);
     timer.unref?.();

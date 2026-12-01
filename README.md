@@ -67,12 +67,12 @@ npm create aomex
 
 # 日志
 
-| Name                                          | Version                                                     | Desc                         |
-| --------------------------------------------- | ----------------------------------------------------------- | ---------------------------- |
-| [logger](./packages/logger)                   | ![npm](https://img.shields.io/npm/v/@aomex/logger)          | 日志与内置出口               |
-| [logger-sentry](./packages/logger-sentry)     | ![npm](https://img.shields.io/npm/v/@aomex/logger-sentry)   | Sentry 出口                  |
-| [logger-telegram](./packages/logger-telegram) | ![npm](https://img.shields.io/npm/v/@aomex/logger-telegram) | Telegram Bot 出口            |
-| [access-log](./packages/access-log)           | ![npm](https://img.shields.io/npm/v/@aomex/access-log)      | 访问日志（HTTP / WebSocket） |
+| Name                                                              | Version                                                               | Desc                         |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------- |
+| [logger](./packages/logger)                                       | ![npm](https://img.shields.io/npm/v/@aomex/logger)                    | 日志与内置出口               |
+| [logger-sentry-transport](./packages/logger-sentry-transport)     | ![npm](https://img.shields.io/npm/v/@aomex/logger-sentry-transport)   | Sentry 出口                  |
+| [logger-telegram-transport](./packages/logger-telegram-transport) | ![npm](https://img.shields.io/npm/v/@aomex/logger-telegram-transport) | Telegram Bot 出口            |
+| [access-log](./packages/access-log)                               | ![npm](https://img.shields.io/npm/v/@aomex/access-log)                | 访问日志（HTTP / WebSocket） |
 
 # 缓存
 

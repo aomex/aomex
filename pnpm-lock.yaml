@@ -620,7 +620,7 @@ importers:
         specifier: workspace:*
         version: link:../common
 
-  packages/logger-sentry:
+  packages/logger-sentry-transport:
     dependencies:
       '@sentry/node':
         specifier: ^11.20.0
@@ -630,7 +630,7 @@ importers:
         specifier: workspace:*
         version: link:../logger
 
-  packages/logger-telegram:
+  packages/logger-telegram-transport:
     dependencies:
       '@grammyjs/auto-retry':
         specifier: ^2.0.2
