@@ -30,7 +30,7 @@ export class Router<
    * 接收Get和Head请求，路径规则请参考：https://www.npmjs.com/package/path-to-regexp
    */
   public get<T extends WebMiddlewareToken[] | []>(
-    uri: string,
+    uri: string | readonly string[],
     options: BuilderOptions<Props, T>,
   ): void {
     this.create(uri, ['GET'], options);
@@ -42,7 +42,7 @@ export class Router<
    * 用于带请求体的安全、幂等查询；普通读操作请继续使用 `get`
    */
   public query<T extends WebMiddlewareToken[] | []>(
-    uri: string,
+    uri: string | readonly string[],
     options: BuilderOptions<Props, T>,
   ): void {
     this.create(uri, ['QUERY'], options);
@@ -52,7 +52,7 @@ export class Router<
    * 接收Post请求，路径规则请参考：https://www.npmjs.com/package/path-to-regexp
    */
   public post<T extends WebMiddlewareToken[] | []>(
-    uri: string,
+    uri: string | readonly string[],
     options: BuilderOptions<Props, T>,
   ): void {
     this.create(uri, ['POST'], options);
@@ -62,7 +62,7 @@ export class Router<
    * 接收Put请求，路径规则请参考：https://www.npmjs.com/package/path-to-regexp
    */
   public put<T extends WebMiddlewareToken[] | []>(
-    uri: string,
+    uri: string | readonly string[],
     options: BuilderOptions<Props, T>,
   ): void {
     this.create(uri, ['PUT'], options);
@@ -72,7 +72,7 @@ export class Router<
    * 接收Patch请求，路径规则请参考：https://www.npmjs.com/package/path-to-regexp
    */
   public patch<T extends WebMiddlewareToken[] | []>(
-    uri: string,
+    uri: string | readonly string[],
     options: BuilderOptions<Props, T>,
   ): void {
     this.create(uri, ['PATCH'], options);
@@ -82,7 +82,7 @@ export class Router<
    * 接收Delete请求，路径规则请参考：https://www.npmjs.com/package/path-to-regexp
    */
   public delete<T extends WebMiddlewareToken[] | []>(
-    uri: string,
+    uri: string | readonly string[],
     options: BuilderOptions<Props, T>,
   ): void {
     this.create(uri, ['DELETE'], options);
@@ -92,7 +92,7 @@ export class Router<
    * 接收所有请求方法，路径规则请参考：https://www.npmjs.com/package/path-to-regexp
    */
   public all<T extends WebMiddlewareToken[] | []>(
-    uri: string,
+    uri: string | readonly string[],
     options: BuilderOptions<Props, T>,
   ): void {
     this.create(uri, Builder.METHODS, options);
@@ -103,20 +103,23 @@ export class Router<
    */
   public customize<T extends WebMiddlewareToken[] | []>(
     methods: (typeof Builder.METHODS)[number][],
-    uri: string,
+    uri: string | readonly string[],
     options: BuilderOptions<Props, T>,
   ): void {
     this.create(uri, methods, options);
   }
 
   protected create(
-    uri: string,
+    uri: string | readonly string[],
     methods: readonly (typeof Builder.METHODS)[number][],
     options: BuilderOptions<Props, any[]>,
   ): void {
-    options.docs = { ...this.docs, ...options.docs };
-    const builder = new Builder(this.prefix, uri, methods, options);
-    options.disabled !== true && this.builders.push(builder);
+    if (options.disabled === true) return;
+    const uris = typeof uri === 'string' ? [uri] : uri;
+    for (const path of uris) {
+      const docs = { ...this.docs, ...options.docs };
+      this.builders.push(new Builder(this.prefix, path, methods, { ...options, docs }));
+    }
   }
 
   protected collect() {

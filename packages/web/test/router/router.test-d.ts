@@ -21,7 +21,17 @@ import { response, Router, WebContext } from '../../src';
       expectType<WebContext>(ctx);
     },
   });
+  router.get(['/a', '/b'], {
+    action: (ctx) => {
+      expectType<WebContext>(ctx);
+    },
+  });
   router.query('/', {
+    action: (ctx) => {
+      expectType<WebContext>(ctx);
+    },
+  });
+  router.query(['/q1', '/q2'] as const, {
     action: (ctx) => {
       expectType<WebContext>(ctx);
     },
@@ -31,14 +41,20 @@ import { response, Router, WebContext } from '../../src';
       expectType<WebContext>(ctx);
     },
   });
+  router.customize(['POST', 'DELETE'], ['/x', '/y'], {
+    action: (ctx) => {
+      expectType<WebContext>(ctx);
+    },
+  });
   // @ts-expect-error
   router.get('/', {});
+  // @ts-expect-error
+  router.get(['/a'], {});
   // @ts-expect-error
   router.query('/', {});
   // @ts-expect-error
   router.customize(['QUERY'], '/', {});
 }
-
 // 中间件
 declare module '@aomex/web' {
   namespace WebApp {

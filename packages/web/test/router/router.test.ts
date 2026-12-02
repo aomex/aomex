@@ -221,3 +221,51 @@ test('文档合并到每个route中', () => {
     }
   `);
 });
+
+test('uri 支持数组：多 path 命中同一 action', async () => {
+  const router = new Router({ prefix: '/api' });
+  const spy = vitest.fn();
+  router.get(['/users', '/user'], { action: spy });
+
+  expect(router['builders']).toHaveLength(2);
+  expect(router['builders'][0]?.uri).toBe('/api/users');
+  expect(router['builders'][1]?.uri).toBe('/api/user');
+
+  const app = new TestWebApp({
+    mount: [routers([router])],
+  });
+  const agent = supertest(app.listen());
+  await Promise.all([
+    agent.get('/api/users'),
+    agent.get('/api/user'),
+    agent.get('/api/u'),
+  ]);
+  expect(spy).toHaveBeenCalledTimes(2);
+});
+
+test('uri 数组各 Builder 的 docs 互不污染', () => {
+  const router = new Router({ docs: { tags: ['shared'] } });
+  router.get(['/a', '/b'], { docs: { deprecated: true }, action: () => {} });
+
+  expect(router['builders']).toHaveLength(2);
+  const docs0 = router['builders'][0]!.docs;
+  const docs1 = router['builders'][1]!.docs;
+  expect(docs0).toEqual(docs1);
+  expect(docs0).not.toBe(docs1);
+
+  delete docs0.showInOpenapi;
+  expect(docs1.showInOpenapi).toBe(true);
+});
+
+test('uri 空数组不注册路由', () => {
+  const router = new Router();
+  router.get([], { action: () => {} });
+  expect(router['builders']).toHaveLength(0);
+});
+
+test('disabled 时不注册路由', () => {
+  const router = new Router();
+  router.get('/a', { disabled: true, action: () => {} });
+  router.get(['/b', '/c'], { disabled: true, action: () => {} });
+  expect(router['builders']).toHaveLength(0);
+});

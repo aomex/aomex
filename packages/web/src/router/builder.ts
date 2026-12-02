@@ -75,7 +75,7 @@ export class Builder<
   ) {
     this.uri =
       '/' + (prefix + uri).replaceAll(duplicatedSlash, '/').replaceAll(sideSlash, '');
-    this.docs = options.docs || {};
+    this.docs = { ...options.docs };
     this.docs.showInOpenapi ??= true;
     this.middlewareList = [
       ...(options.mount || []),

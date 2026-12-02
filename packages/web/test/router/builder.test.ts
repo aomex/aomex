@@ -124,3 +124,12 @@ test('纯路径', () => {
   expect(new Builder('', '/*users', ['GET'], action).isPureUri()).toBeFalsy();
   expect(new Builder('', '/:file.:ext', ['GET'], action).isPureUri()).toBeFalsy();
 });
+
+test('docs 默认 showInOpenapi 不污染调用方 options', () => {
+  const docs = { tags: ['foo'] };
+  const builder = new Builder('', '/users', ['GET'], { ...action, docs });
+  expect(builder.docs.showInOpenapi).toBe(true);
+  expect(builder.docs).not.toBe(docs);
+  expect(docs).toEqual({ tags: ['foo'] });
+  expect(Object.hasOwn(docs, 'showInOpenapi')).toBe(false);
+});
