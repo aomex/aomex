@@ -343,3 +343,69 @@ test('无 envelope 时仍清理 x-skip-envelope 临时键', async () => {
     },
   });
 });
+
+test('解析 router.query 生成 paths.*.query', async () => {
+  const file = join(import.meta.dirname, '..', 'fixtures', 'routers', 'query.router.ts');
+  const document = await initializeDocument();
+  const tags = await parseFiles(document, [file]);
+
+  expect(tags).toEqual(['query']);
+  expect(document.paths['/search']!.query).toMatchInlineSnapshot(`
+    {
+      "operationId": "query_search",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "additionalProperties": false,
+              "properties": {
+                "keyword": {
+                  "type": "string",
+                },
+                "limit": {
+                  "default": 10,
+                  "minimum": 1,
+                  "type": "integer",
+                },
+              },
+              "required": [
+                "keyword",
+              ],
+              "type": "object",
+            },
+          },
+        },
+        "required": true,
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "example": undefined,
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "items": {
+                    "items": {
+                      "type": "string",
+                    },
+                    "type": "array",
+                  },
+                },
+                "required": [
+                  "items",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "description": "",
+        },
+      },
+      "tags": [
+        "query",
+      ],
+      "x-codegen-request-body-name": "body",
+    }
+  `);
+});

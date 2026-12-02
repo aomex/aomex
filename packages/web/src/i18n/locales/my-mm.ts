@@ -14,4 +14,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: '{{url}} သို့ ပြန်ညွှန်းနေသည်',
   },
+  request: {
+    query_missing_content_type: 'QUERY တောင်းဆိုမှုတွင် Content-Type ပါရမည်',
+  },
 });

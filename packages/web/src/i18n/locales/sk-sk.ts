@@ -14,4 +14,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: 'Presmerovanie na {{url}}',
   },
+  request: {
+    query_missing_content_type: 'Požiadavka QUERY musí obsahovať Content-Type',
+  },
 });

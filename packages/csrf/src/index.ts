@@ -33,7 +33,7 @@ export namespace Csrf {
      */
     headerName?: string;
     /**
-     * 跳过 CSRF 校验的 HTTP 方法（大小写不敏感）。默认：`GET`、`HEAD`、`OPTIONS`
+     * 跳过 CSRF 校验的 HTTP 方法（大小写不敏感）。默认：`GET`、`HEAD`、`OPTIONS`、`QUERY`
      */
     ignoreMethods?: readonly string[];
     /**
@@ -59,7 +59,9 @@ export const csrf = (
   const cookieName = options.cookie?.name || 'csrfToken';
   const headerName = (options.headerName || 'x-csrf-token').toLowerCase();
   const ignoreMethods = new Set(
-    (options.ignoreMethods ?? ['GET', 'HEAD', 'OPTIONS']).map((m) => m.toUpperCase()),
+    (options.ignoreMethods ?? ['GET', 'HEAD', 'OPTIONS', 'QUERY']).map((m) =>
+      m.toUpperCase(),
+    ),
   );
   const { name: _name, ...cookieAttrs } = options.cookie ?? {};
 

@@ -18,7 +18,7 @@ export interface CorsOptions {
 
   /**
    * 设置报头 Access-Control-Allow-Methods，表示客户端所要访问的资源允许使用的方法或方法列表。
-   * 默认值：`GET,HEAD,PUT,POST,DELETE,PATCH`
+   * 默认值：`GET,HEAD,QUERY,PUT,POST,DELETE,PATCH`
    */
   allowMethods?: string[] | string;
 
@@ -85,7 +85,7 @@ export const cors = (options: CorsOptions = {}): WebMiddleware => {
   const originConfigured = options.origin !== undefined;
 
   options = {
-    allowMethods: 'GET,HEAD,PUT,POST,DELETE,PATCH',
+    allowMethods: 'GET,HEAD,QUERY,PUT,POST,DELETE,PATCH',
     secureContext: false,
     maxAge: 3600,
     ...options,

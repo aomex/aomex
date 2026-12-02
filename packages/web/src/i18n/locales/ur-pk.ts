@@ -14,4 +14,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: '{{url}} پر ری ڈائریکٹ ہو رہا ہے',
   },
+  request: {
+    query_missing_content_type: 'QUERY درخواست میں Content-Type ہونا ضروری ہے',
+  },
 });

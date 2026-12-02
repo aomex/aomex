@@ -14,7 +14,8 @@ export class BaseWebRequest extends IncomingMessage {
   req!: IncomingMessage;
 
   declare url: string;
-  declare method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS' | 'HEAD';
+  declare method:
+    'GET' | 'QUERY' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS' | 'HEAD';
   declare headers: IncomingMessage['headers'];
   declare rawHeaders: IncomingMessage['rawHeaders'];
 

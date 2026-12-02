@@ -14,4 +14,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: '{{url}} (으)로 리디렉션 중',
   },
+  request: {
+    query_missing_content_type: 'QUERY 요청에는 Content-Type이 필요합니다',
+  },
 });

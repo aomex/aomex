@@ -14,4 +14,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: 'გადამისამართება {{url}} -ზე',
   },
+  request: {
+    query_missing_content_type: 'QUERY მოთხოვნას უნდა ჰქონდეს Content-Type',
+  },
 });

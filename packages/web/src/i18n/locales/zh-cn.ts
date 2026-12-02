@@ -12,4 +12,7 @@ export const zh = I18n.define({
   response: {
     redirect: '正在重定向到 {{url}}',
   },
+  request: {
+    query_missing_content_type: 'QUERY 请求必须提供 Content-Type',
+  },
 });

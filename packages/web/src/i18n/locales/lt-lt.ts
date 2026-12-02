@@ -14,4 +14,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: 'Nukreipiama į {{url}}',
   },
+  request: {
+    query_missing_content_type: 'QUERY užklausoje turi būti Content-Type',
+  },
 });

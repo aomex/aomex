@@ -2,6 +2,7 @@ import { middleware, sleep } from '@aomex/common';
 import { bytes } from '@aomex/internal-tools';
 import type { WebMiddleware } from '../override';
 import type { WebContext } from '../http';
+import { i18n } from '../i18n';
 import formidable from 'formidable';
 import coBody from 'co-body';
 import { unlink } from 'node:fs/promises';
@@ -251,7 +252,13 @@ export const parseBody = (
         ensureBody(ctx, mergeUploadCeilings(opts, options.formData));
 
       const { request } = ctx;
-      if (!request.contentType) return next();
+      if (!request.contentType) {
+        // RFC 10008：QUERY 缺少 Content-Type 必须失败；其它方法继续
+        if (request.method === 'QUERY') {
+          ctx.throw(400, i18n.t('request.query_missing_content_type'));
+        }
+        return next();
+      }
 
       const methodName = request.matchContentType(...jsonTypes)
         ? 'json'

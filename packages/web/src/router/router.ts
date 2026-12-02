@@ -37,6 +37,18 @@ export class Router<
   }
 
   /**
+   * 接收Query请求（RFC 10008），路径规则请参考：https://www.npmjs.com/package/path-to-regexp
+   *
+   * 用于带请求体的安全、幂等查询；普通读操作请继续使用 `get`
+   */
+  public query<T extends WebMiddlewareToken[] | []>(
+    uri: string,
+    options: BuilderOptions<Props, T>,
+  ): void {
+    this.create(uri, ['QUERY'], options);
+  }
+
+  /**
    * 接收Post请求，路径规则请参考：https://www.npmjs.com/package/path-to-regexp
    */
   public post<T extends WebMiddlewareToken[] | []>(
@@ -113,6 +125,7 @@ export class Router<
       { uri: string; isPureUri: boolean; match: Builder['match']; route: ComposeFn }[]
     > = {
       GET: [],
+      QUERY: [],
       POST: [],
       PUT: [],
       PATCH: [],

@@ -15,4 +15,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: 'Novirza uz {{url}}',
   },
+  request: {
+    query_missing_content_type: 'QUERY pieprasījumam jāsatur Content-Type',
+  },
 });

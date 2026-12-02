@@ -13,6 +13,7 @@ export const routers = (options: GlobPathOptions | Router[]): WebMiddleware => {
   let initialized: boolean = false;
   const staticCollections: Record<WebRequest['method'], Record<string, ComposeFn>> = {
     GET: {},
+    QUERY: {},
     POST: {},
     PUT: {},
     PATCH: {},
@@ -25,6 +26,7 @@ export const routers = (options: GlobPathOptions | Router[]): WebMiddleware => {
     { match: Builder['match']; route: ComposeFn }[]
   > = {
     GET: [],
+    QUERY: [],
     POST: [],
     PUT: [],
     PATCH: [],

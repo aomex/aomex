@@ -14,4 +14,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: 'جارٍ إعادة التوجيه إلى {{url}}',
   },
+  request: {
+    query_missing_content_type: 'يجب أن يتضمن طلب QUERY ترويسة Content-Type',
+  },
 });

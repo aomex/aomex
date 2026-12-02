@@ -29,7 +29,7 @@ describe('默认配置', function () {
       .set('Origin', 'https://aomex.js.org')
       .set('Access-Control-Request-Method', 'PUT')
       .expect('Access-Control-Allow-Origin', 'https://aomex.js.org')
-      .expect('Access-Control-Allow-Methods', 'GET,HEAD,PUT,POST,DELETE,PATCH')
+      .expect('Access-Control-Allow-Methods', 'GET,HEAD,QUERY,PUT,POST,DELETE,PATCH')
       .expect(204);
   });
 
@@ -520,7 +520,7 @@ describe('options.allowMethods', function () {
       .options('/')
       .set('Origin', 'https://aomex.js.org')
       .set('Access-Control-Request-Method', 'PUT')
-      .expect('Access-Control-Allow-Methods', 'GET,HEAD,PUT,POST,DELETE,PATCH')
+      .expect('Access-Control-Allow-Methods', 'GET,HEAD,QUERY,PUT,POST,DELETE,PATCH')
       .expect(204);
   });
 

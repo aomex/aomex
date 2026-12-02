@@ -14,4 +14,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: '{{url}} sahypasyna gönükdirilýär',
   },
+  request: {
+    query_missing_content_type: 'QUERY talabynda Content-Type bolmaly',
+  },
 });

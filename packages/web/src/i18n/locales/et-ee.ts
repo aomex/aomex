@@ -14,4 +14,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: 'Suunamine aadressile {{url}}',
   },
+  request: {
+    query_missing_content_type: 'QUERY päring peab sisaldama Content-Type päist',
+  },
 });

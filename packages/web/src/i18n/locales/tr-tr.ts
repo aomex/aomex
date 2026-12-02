@@ -14,4 +14,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: '{{url}} adresine yönlendiriliyor',
   },
+  request: {
+    query_missing_content_type: 'QUERY istekleri bir Content-Type içermelidir',
+  },
 });

@@ -14,4 +14,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: 'Á atreorú chuig {{url}}',
   },
+  request: {
+    query_missing_content_type: 'Ní mór Content-Type a bheith ag iarratais QUERY',
+  },
 });

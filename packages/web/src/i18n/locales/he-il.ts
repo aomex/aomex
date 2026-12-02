@@ -14,4 +14,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: 'מפנה אל {{url}}',
   },
+  request: {
+    query_missing_content_type: 'בקשות QUERY חייבות לכלול Content-Type',
+  },
 });

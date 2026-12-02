@@ -15,4 +15,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: '{{url}} helbidera birbideratzen',
   },
+  request: {
+    query_missing_content_type: 'QUERY eskaerek Content-Type izan behar dute',
+  },
 });

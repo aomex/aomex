@@ -14,4 +14,8 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: 'Átirányítás ide: {{url}}',
   },
+  request: {
+    query_missing_content_type:
+      'A QUERY kérésnek tartalmaznia kell a Content-Type fejlécet',
+  },
 });

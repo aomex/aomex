@@ -13,4 +13,7 @@ export const en = I18n.satisfies(zh).define({
   response: {
     redirect: 'Redirecting to {{url}}',
   },
+  request: {
+    query_missing_content_type: 'QUERY requests must include a Content-Type',
+  },
 });

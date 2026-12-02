@@ -14,4 +14,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: 'Mengalihkan ke {{url}}',
   },
+  request: {
+    query_missing_content_type: 'Permintaan QUERY mesti menyertakan Content-Type',
+  },
 });

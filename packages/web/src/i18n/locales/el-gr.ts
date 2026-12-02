@@ -14,4 +14,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: 'Ανακατεύθυνση σε {{url}}',
   },
+  request: {
+    query_missing_content_type: 'Τα αιτήματα QUERY πρέπει να περιλαμβάνουν Content-Type',
+  },
 });

@@ -135,7 +135,7 @@ export const parseFiles = async (
       methodToVerb(methodName, uri) + ' ' + uri.replaceAll(':', '_by_'),
     );
 
-    if (methodName === 'post') {
+    if (methodName === 'post' || methodName === 'query') {
       methodItem['x-codegen-request-body-name'] = 'body';
     }
 

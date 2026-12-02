@@ -15,4 +15,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: 'Пре насочување кон {{url}}',
   },
+  request: {
+    query_missing_content_type: 'QUERY барањето мора да вклучува Content-Type',
+  },
 });

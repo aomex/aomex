@@ -21,8 +21,22 @@ import { response, Router, WebContext } from '../../src';
       expectType<WebContext>(ctx);
     },
   });
+  router.query('/', {
+    action: (ctx) => {
+      expectType<WebContext>(ctx);
+    },
+  });
+  router.customize(['QUERY'], '/', {
+    action: (ctx) => {
+      expectType<WebContext>(ctx);
+    },
+  });
   // @ts-expect-error
   router.get('/', {});
+  // @ts-expect-error
+  router.query('/', {});
+  // @ts-expect-error
+  router.customize(['QUERY'], '/', {});
 }
 
 // 中间件

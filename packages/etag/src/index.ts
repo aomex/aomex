@@ -23,7 +23,7 @@ export const etag = (options: EtagOptions = {}): WebMiddleware => {
     const { body, statusCode } = response;
 
     if (statusCode < 200 || statusCode > 299) return;
-    if (method !== 'GET' && method !== 'HEAD') return;
+    if (method !== 'GET' && method !== 'HEAD' && method !== 'QUERY') return;
     if (body === null || response.hasHeader('ETag')) return;
 
     let entity: Parameters<typeof calculate>[0] | undefined;

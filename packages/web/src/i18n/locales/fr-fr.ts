@@ -15,4 +15,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: 'Redirection vers {{url}}',
   },
+  request: {
+    query_missing_content_type: 'Les requêtes QUERY doivent inclure un Content-Type',
+  },
 });

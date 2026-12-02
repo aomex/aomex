@@ -4,6 +4,7 @@ import { ensureFiles } from '../fixture/ensure-files';
 import { dirname, join } from 'path';
 import { PersistentFile } from 'formidable';
 import accepts from 'accepts';
+import type Test from 'supertest/lib/test';
 import { BaseWebRequest } from '../../src';
 
 test('WebRequest 继承 BaseWebRequest', async () => {
@@ -539,7 +540,7 @@ describe('ip', () => {
 });
 
 describe('fresh', () => {
-  test('仅限GET+HEAD请求', async () => {
+  test('仅限GET+HEAD+QUERY请求', async () => {
     for (const method of <const>['post', 'put', 'patch', 'delete', 'options']) {
       const { req, res } = await mockServer((agent) =>
         agent[method]('/test/api').set('if-none-match', 'foo'),
@@ -550,10 +551,14 @@ describe('fresh', () => {
       res.end();
     }
 
-    for (const method of <const>['get', 'head']) {
-      const { req, res } = await mockServer((agent) =>
-        agent[method]('/test/api').set('if-none-match', 'foo'),
-      );
+    for (const method of <const>['get', 'head', 'query']) {
+      const { req, res } = await mockServer((agent) => {
+        // `query` 在类型上与 querystring 重载冲突，运行时仍是 HTTP QUERY
+        const send = agent[method] as (url: string) => Test;
+        const req = send('/test/api').set('if-none-match', 'foo');
+        // RFC 10008：QUERY 必须带 Content-Type
+        return method === 'query' ? req.set('Content-Type', 'application/json') : req;
+      });
       res.statusCode = 200;
       res.setHeader('etag', 'foo');
       expect(req.fresh).toBeTruthy();

@@ -14,4 +14,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: 'กำลังเปลี่ยนเส้นทางไปยัง {{url}}',
   },
+  request: {
+    query_missing_content_type: 'คำขอ QUERY ต้องมี Content-Type',
+  },
 });

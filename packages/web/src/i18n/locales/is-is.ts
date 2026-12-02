@@ -14,4 +14,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: 'Endurbeint á {{url}}',
   },
+  request: {
+    query_missing_content_type: 'QUERY beiðnir verða að innihalda Content-Type',
+  },
 });

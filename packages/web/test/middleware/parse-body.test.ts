@@ -5,7 +5,10 @@ import { existsSync } from 'node:fs';
 import { rename, unlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { middleware, rule } from '@aomex/common';
-import { body } from '../../src';
+import type Test from 'supertest/lib/test';
+import supertest from 'supertest';
+import { body, Router, routers } from '../../src';
+import { TestWebApp } from '../../src/testing';
 import {
   DEFAULT_MAX_FILES,
   internalEnsureBodyKey,
@@ -371,5 +374,34 @@ test('urlencoded 不是顶层标量语义', async () => {
     agent.post('/').type('form').send({ flag: 'false', count: '0' }),
   );
   expect(req.body).toStrictEqual({ flag: 'false', count: '0' });
+  res.flush();
+});
+
+test('QUERY 缺少 Content-Type 返回 400', async () => {
+  const router = new Router();
+  router.query('/', { action: (ctx) => ctx.send('ok') });
+  const app = new TestWebApp({ mount: [routers([router])] });
+  const send = supertest(app.listen()).query as unknown as (url: string) => Test;
+  await send('/').expect(400, 'QUERY 请求必须提供 Content-Type');
+});
+
+test('QUERY 带 Content-Type 可解析 body', async () => {
+  const router = new Router();
+  router.query('/', {
+    action: (ctx) => {
+      ctx.send(ctx.request.body as Record<string, unknown>);
+    },
+  });
+  const app = new TestWebApp({ mount: [routers([router])] });
+  const send = supertest(app.listen()).query as unknown as (url: string) => Test;
+  await send('/')
+    .set('Content-Type', 'application/json')
+    .send({ q: 'foo' })
+    .expect(200, { q: 'foo' });
+});
+
+test('POST 缺少 Content-Type 仍可通行', async () => {
+  const { req, res } = await mockServer((agent) => agent.post('/').send(''));
+  expect(req.body).toStrictEqual({});
   res.flush();
 });

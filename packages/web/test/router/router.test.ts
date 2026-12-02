@@ -2,7 +2,16 @@ import { TestWebApp } from '../../src/testing';
 import { expect, test, vitest } from 'vitest';
 import { Router, routers } from '../../src';
 import { middleware } from '@aomex/common';
+import type Test from 'supertest/lib/test';
 import supertest from 'supertest';
+
+/** HTTP QUERY 须带 Content-Type（RFC 10008 / parseBody） */
+const query = (agent: ReturnType<typeof supertest>, url: string): Test =>
+  (agent.query as unknown as (url: string) => Test)(url).set(
+    'Content-Type',
+    'application/json',
+  );
+
 test('前缀', async () => {
   const router = new Router({ prefix: '/test/foo' });
   const spy = vitest.fn();
@@ -53,7 +62,7 @@ test('挂载中间件', async () => {
   expect(str).toBe('1234567');
 });
 
-test.each(<const>['get', 'post', 'put', 'delete', 'patch'])(
+test.each(<const>['get', 'query', 'post', 'put', 'delete', 'patch'])(
   '测试请求：%s',
   async (name) => {
     const router = new Router();
@@ -64,12 +73,11 @@ test.each(<const>['get', 'post', 'put', 'delete', 'patch'])(
     const app = new TestWebApp({
       mount: [routers([router])],
     });
-    await Promise.all([
-      supertest(app.listen())[name]('/foo'),
-      supertest(app.listen())[name]('/bar'),
-      supertest(app.listen())[name]('/test'),
-      supertest(app.listen())[name]('/'),
-    ]);
+    const send = (url: string) => {
+      const agent = supertest(app.listen());
+      return name === 'query' ? query(agent, url) : agent[name](url);
+    };
+    await Promise.all([send('/foo'), send('/bar'), send('/test'), send('/')]);
     expect(spy).toHaveBeenCalledTimes(1);
   },
 );
@@ -86,6 +94,7 @@ test('支持任意方法', async () => {
   const agent = supertest(app.listen());
   await Promise.all([
     agent.get('/foo'),
+    query(agent, '/foo'),
     agent.post('/foo'),
     agent.put('/foo'),
     agent.delete('/foo'),
@@ -95,7 +104,7 @@ test('支持任意方法', async () => {
     agent.get('/bar'),
     agent.post('/bar'),
   ]);
-  expect(spy).toHaveBeenCalledTimes(6);
+  expect(spy).toHaveBeenCalledTimes(7);
 });
 
 test('支持自定义方法', async () => {
@@ -120,6 +129,22 @@ test('支持自定义方法', async () => {
     agent.post('/bar'),
   ]);
   expect(spy).toHaveBeenCalledTimes(2);
+});
+
+test('query 与 get 互不复用', async () => {
+  const router = new Router();
+  const getSpy = vitest.fn();
+  const querySpy = vitest.fn();
+  router.get('/foo', { action: getSpy });
+  router.query('/foo', { action: querySpy });
+
+  const app = new TestWebApp({
+    mount: [routers([router])],
+  });
+  const agent = supertest(app.listen());
+  await Promise.all([agent.get('/foo'), query(agent, '/foo')]);
+  expect(getSpy).toHaveBeenCalledTimes(1);
+  expect(querySpy).toHaveBeenCalledTimes(1);
 });
 
 test('params', async () => {

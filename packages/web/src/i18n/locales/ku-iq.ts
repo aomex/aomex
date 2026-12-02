@@ -14,4 +14,7 @@ export default I18n.satisfies(zh).define({
   response: {
     redirect: 'ئاڕاستەکردن بۆ {{url}}',
   },
+  request: {
+    query_missing_content_type: 'داواکارییەکانی QUERY دەبێت Content-Type لەخۆبگرن',
+  },
 });

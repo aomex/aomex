@@ -1,6 +1,7 @@
 import { TestWebApp } from '../../web/src/testing';
 import { createReadStream } from 'node:fs';
 import request from 'supertest';
+import type Test from 'supertest/lib/test';
 import { expect, test } from 'vitest';
 import { middleware } from '@aomex/common';
 import { etag } from '../src';
@@ -109,4 +110,25 @@ test('手动开启携带W/', async () => {
   await request(app.listen())
     .get('/')
     .expect('ETag', 'W/"b~pZGm1Av0IEBKARczz7exkNYsZb8LzaMrV7J32a2fFG4"');
+});
+
+test('QUERY 响应也添加 etag，条件请求可 304', async () => {
+  const app = new TestWebApp({
+    mount: [
+      etag(),
+      middleware.web((ctx) => {
+        ctx.send('Hello World');
+      }),
+    ],
+  });
+
+  const etagValue = '"b~pZGm1Av0IEBKARczz7exkNYsZb8LzaMrV7J32a2fFG4"';
+  const send = () =>
+    (request(app.listen()).query as unknown as (url: string) => Test)('/').set(
+      'Content-Type',
+      'application/json',
+    );
+
+  await send().expect('ETag', etagValue).expect(200);
+  await send().set('If-None-Match', etagValue).expect(304);
 });

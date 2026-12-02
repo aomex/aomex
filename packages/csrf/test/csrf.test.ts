@@ -1,6 +1,7 @@
 import { ensureI18nLanguage, middleware } from '@aomex/common';
 import { expect, test } from 'vitest';
 import supertest from 'supertest';
+import type Test from 'supertest/lib/test';
 import { TestWebApp } from '../../web/src/testing';
 import { csrf } from '../src';
 import { i18n } from '../src/i18n';
@@ -158,7 +159,7 @@ test('POST Cookie 与 Header 不一致返回 403', async () => {
     .expect(403);
 });
 
-test('HEAD / OPTIONS 默认跳过校验', async () => {
+test('HEAD / OPTIONS / QUERY 默认跳过校验', async () => {
   const app = new TestWebApp({
     mount: [
       csrf(),
@@ -175,6 +176,11 @@ test('HEAD / OPTIONS 默认跳过校验', async () => {
 
   await supertest(app.listen())
     .options('/')
+    .set('Cookie', `csrfToken=${token}`)
+    .expect(204);
+
+  await (supertest(app.listen()).query as unknown as (url: string) => Test)('/')
+    .set('Content-Type', 'application/json')
     .set('Cookie', `csrfToken=${token}`)
     .expect(204);
 });

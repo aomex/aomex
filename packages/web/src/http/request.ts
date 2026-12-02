@@ -23,7 +23,9 @@ export class WebRequest extends BaseWebRequest {
   }
 
   get fresh(): boolean {
-    if (this.method !== 'GET' && this.method !== 'HEAD') return false;
+    if (this.method !== 'GET' && this.method !== 'HEAD' && this.method !== 'QUERY') {
+      return false;
+    }
     const status = this.res.statusCode;
     if (status < 200) return false;
     if (status >= 300 && status !== 304) return false;

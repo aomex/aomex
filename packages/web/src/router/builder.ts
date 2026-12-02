@@ -60,7 +60,7 @@ export class Builder<
   Props extends object | unknown = object,
   T extends WebMiddlewareToken[] | [] = [],
 > {
-  static METHODS = <const>['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+  static METHODS = <const>['GET', 'QUERY', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
   public readonly uri: string;
   public readonly docs: Builder.Docs;
