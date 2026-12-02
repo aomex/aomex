@@ -1,6 +1,6 @@
 import { Validator, type ValidatorToken } from '@aomex/common';
 import type { Exact } from '@aomex/internal-tools';
-import statuses from 'statuses';
+import * as statuses from 'statuses';
 import type { WebApp } from './app';
 import type { WebContext } from './context';
 import type { Body, BodyType, WebResponse } from './response';
@@ -71,11 +71,6 @@ const ENVELOPE_HTTP_STATUS = 200;
  */
 export const X_SKIP_ENVELOPE = 'x-skip-envelope';
 
-const isRedirectStatus = (code: number) => code >= 300 && code < 400;
-
-/** 无响应体状态码：204 / 205 / 304（与 `statuses.empty` 对齐） */
-const isEmptyStatus = (code: number): boolean => !!statuses.empty[code];
-
 /** 将声明树转为运行时 body */
 const resolveRuntimeNode = (
   node: EnvelopeContent,
@@ -110,8 +105,8 @@ const canWrapResponse = (res: WebResponse): boolean => {
   if (res.skipEnvelope) return false;
   if (res['skipEnvelopeStatuses'].has(res.statusCode)) return false;
   if (res.headersSent) return false;
-  if (isRedirectStatus(res.statusCode)) return false;
-  if (isEmptyStatus(res.statusCode)) return false;
+  if (statuses.isRedirect(res.statusCode)) return false;
+  if (statuses.isEmpty(res.statusCode)) return false;
   if (res.contentType.includes('text/event-stream')) return false;
 
   const bodyType = res['_bodyType'] as BodyType;

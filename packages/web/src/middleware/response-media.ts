@@ -3,7 +3,11 @@ import { getMimeType } from '../utils/get-mime-type';
 
 export type OKStatus = 200 | 201 | 202 | 203 | 206 | 207 | 208 | 226;
 export type EmptyStatus = 204 | 205 | 304;
-export type RedirectStatus = 300 | 301 | 302 | 303 | 305 | 307 | 308;
+/**
+ * 与 `statuses.isRedirect` 对齐。
+ * 不含已废弃的 `305 Use Proxy`：https://www.rfc-editor.org/rfc/rfc9110.html#name-305-use-proxy
+ */
+export type RedirectStatus = 300 | 301 | 302 | 303 | 307 | 308;
 
 export type ClientErrorStatus =
   | 400

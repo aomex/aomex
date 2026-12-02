@@ -1,5 +1,5 @@
 import { type OpenAPI, toDocument } from '@aomex/common';
-import statuses from 'statuses';
+import * as statuses from 'statuses';
 import { WebMiddleware } from '../override';
 import {
   EnvelopeBuiltinSlot,
@@ -41,10 +41,6 @@ const readSkipEnvelopeStatuses = (methodItem: OpenAPI.OperationObject): Set<numb
   return new Set(raw.filter((n): n is number => typeof n === 'number'));
 };
 
-const isRedirectStatus = (code: number) => code >= 300 && code < 400;
-
-const isEmptyStatus = (code: number): boolean => !!statuses.empty[code];
-
 const parseResponseStatusKey = (key: string): number | 'default' | 'range' | null => {
   if (key === 'default') return 'default';
   if (/^[1-5]XX$/i.test(key)) return 'range';
@@ -57,7 +53,7 @@ const isSuccessStatusKey = (key: string): boolean => {
   if (parsed === 'default') return false;
   if (parsed === 'range') return /^2XX$/i.test(key);
   if (parsed == null) return false;
-  if (isEmptyStatus(parsed)) return false;
+  if (statuses.isEmpty(parsed)) return false;
   return parsed >= 200 && parsed < 300;
 };
 
@@ -71,15 +67,16 @@ const isErrorStatusKey = (key: string): boolean => {
 
 const isRedirectStatusKey = (key: string): boolean => {
   const parsed = parseResponseStatusKey(key);
+  // OpenAPI `3XX` 仍整段保留；精确码跟随 `statuses.isRedirect` / `RedirectStatus`
   if (parsed === 'range') return /^3XX$/i.test(key);
   if (typeof parsed !== 'number') return false;
-  return isRedirectStatus(parsed);
+  return statuses.isRedirect(parsed);
 };
 
 const isEmptyStatusKey = (key: string): boolean => {
   const parsed = parseResponseStatusKey(key);
   if (typeof parsed !== 'number') return false;
-  return isEmptyStatus(parsed);
+  return statuses.isEmpty(parsed);
 };
 
 const pickMediaSchema = (

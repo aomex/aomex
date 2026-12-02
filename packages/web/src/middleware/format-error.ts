@@ -1,6 +1,6 @@
 import { Validator, type ValidatorToken, type OpenAPI, toDocument } from '@aomex/common';
 import type { Exact } from '@aomex/internal-tools';
-import statuses from 'statuses';
+import * as statuses from 'statuses';
 import type { Body } from '../http';
 import { HttpError } from '../utils';
 import { WebMiddleware, type OpenApiInjector } from '../override';

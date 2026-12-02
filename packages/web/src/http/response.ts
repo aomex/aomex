@@ -1,7 +1,7 @@
 import { ServerResponse, type IncomingMessage } from 'node:http';
 import type { WebApp } from './app';
 import assert from 'node:assert';
-import statuses from 'statuses';
+import * as statuses from 'statuses';
 import { Stream } from 'node:stream';
 import { getMimeType } from '../utils/get-mime-type';
 import type {
@@ -13,6 +13,7 @@ import stream from 'node:stream';
 import { finished } from 'node:stream/promises';
 import destroy from 'destroy';
 import { HttpError } from '../utils';
+import type { RedirectStatus } from '../middleware/response-media';
 import type { WebContext } from './context';
 import type { WebRequest } from './request';
 import { create as createContentDisposition } from 'content-disposition';
@@ -218,7 +219,7 @@ export class WebResponse extends ServerResponse {
 
     const { _bodyType } = this;
 
-    if (statuses.empty[this.statusCode]) return void this.end();
+    if (statuses.isEmpty(this.statusCode)) return void this.end();
     if (this.req.method === 'HEAD') return void this.end();
     if (_bodyType === 'json') return void this.end(this._jsonString);
     if (_bodyType === 'string') return void this.end(this.body);
@@ -273,7 +274,7 @@ export class WebResponse extends ServerResponse {
   }
 
   redirect(url: string): void;
-  redirect(statusCode: 300 | 301 | 302 | 303 | 305 | 307 | 308, url: string): void;
+  redirect(statusCode: RedirectStatus, url: string): void;
   redirect(status: number | string, url?: string): void {
     url = typeof url === 'string' ? url : status.toString();
     this.statusCode = typeof status === 'string' ? 302 : status;
@@ -371,7 +372,7 @@ export class WebResponse extends ServerResponse {
     this._statusCode = code;
     this._explicitStatus = true;
     this.statusMessage = String(statuses.message[code] || code);
-    if (statuses.empty[code]) {
+    if (statuses.isEmpty(code)) {
       this.body = null;
     } else {
       // 如果先设置body再设置的status，则header可能不准确，需要重新设置
@@ -398,7 +399,7 @@ export class WebResponse extends ServerResponse {
         this.contentType = /^\s*</.test(body) ? 'text/html' : 'text/plain';
       }
     } else if (_bodyType === 'null') {
-      if (statuses.empty[this.statusCode]) {
+      if (statuses.isEmpty(this.statusCode)) {
         // 设置空状态码
         this.removeHeaders('Content-Type', 'Content-Length', 'Transfer-Encoding');
       } else if (this.contentType === 'application/json') {

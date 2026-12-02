@@ -117,6 +117,8 @@ const app = new TestWebApp({
       ctx.send(123, { foo: 'bar' });
 
       ctx.redirect('http://');
+      ctx.redirect(302, 'http');
+      // @ts-expect-error 305 已废弃（RFC 9110），不在 RedirectStatus
       ctx.redirect(305, 'http');
 
       ctx.throw(500);

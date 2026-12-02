@@ -65,7 +65,7 @@ export const replaceToken = async (opts: {
         replace(
           styleText(
             'gray',
-            statuses.empty[statusCode] || contentLength === 0
+            statuses.isEmpty(statusCode) || contentLength === 0
               ? '0'
               : contentLength == null
                 ? '-'

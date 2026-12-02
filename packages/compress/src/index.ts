@@ -113,7 +113,7 @@ export const compress = (options: CompressOptions = {}): WebMiddleware<CompressP
     if (response.headersSent || !response.writable) return;
     if (request.method === 'HEAD') return;
     if (response.hasHeader('Content-Encoding')) return;
-    if (statuses.empty[+response.statusCode]) return;
+    if (statuses.isEmpty(+response.statusCode)) return;
     if (ctx.needCompress === void 0) {
       if (!(body instanceof Stream) && response.contentLength < threshold) return;
       if (!filter(response.contentType)) return;
