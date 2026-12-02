@@ -1,6 +1,6 @@
 {
   "name": "@aomex/logger",
-  "version": "3.30.8",
+  "version": "3.30.9",
   "description": "aomex日志收集",
   "scripts": {
     "prepublishOnly": "tsup"

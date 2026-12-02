@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.30.9](https://github.com/aomex/aomex/compare/v3.30.8...v3.30.9) (2026-12-02)
+
+
+### Bug Fixes
+
+* **cron:** ping的时候重新竞争有可能导致退出中的任务再锁一轮 ([647bff6](https://github.com/aomex/aomex/commit/647bff6ab664e28084408b9a1f70bc68f4d15f3b))
+
+
+
+
+
 ## [3.30.8](https://github.com/aomex/aomex/compare/v3.30.7...v3.30.8) (2026-12-02)
 
 **Note:** Version bump only for package aomex

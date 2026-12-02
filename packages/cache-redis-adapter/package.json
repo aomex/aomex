@@ -1,6 +1,6 @@
 {
   "name": "@aomex/cache-redis-adapter",
-  "version": "3.30.8",
+  "version": "3.30.9",
   "description": "aomex缓存库redis适配器",
   "scripts": {
     "prepublishOnly": "tsup"

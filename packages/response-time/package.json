@@ -1,6 +1,6 @@
 {
   "name": "@aomex/response-time",
-  "version": "3.30.8",
+  "version": "3.30.9",
   "description": "计算请求接口所用时间",
   "keywords": [],
   "repository": "git@github.com:aomex/aomex.git",
