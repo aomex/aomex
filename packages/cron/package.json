@@ -1,6 +1,6 @@
 {
   "name": "@aomex/cron",
-  "version": "3.30.7",
+  "version": "3.30.8",
   "description": "定时任务",
   "scripts": {
     "prepublishOnly": "tsup"

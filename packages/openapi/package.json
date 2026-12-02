@@ -1,6 +1,6 @@
 {
   "name": "@aomex/openapi",
-  "version": "3.30.7",
+  "version": "3.30.8",
   "description": "Openapi文档生成工具",
   "scripts": {
     "prepublishOnly": "tsup"
