@@ -4,7 +4,7 @@
   "npmClient": "pnpm",
   "command": {
     "version": {
-      "allowBranch": "main",
+      "allowBranch": "3.x",
       "conventionalCommits": true,
       "message": "chore(release): 发布版本%s",
       "createRelease": "github",
