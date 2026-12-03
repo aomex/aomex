@@ -56,10 +56,9 @@ test('环境变量', async () => {
     path.join(dir, 'src/cli.ts'),
     `
     console.log(process.env.AOMEX_RUNTIME);
-    console.log(process.env.AOMEX_CLI_MODE);
     `,
   );
-  expect(execSync(`node ${bin}`, { cwd: dir, encoding: 'utf8' })).toBe('cli\n1\n');
+  expect(execSync(`node ${bin}`, { cwd: dir, encoding: 'utf8' })).toBe('cli\n');
 });
 
 test('允许import相对模块时缺省后缀', async () => {

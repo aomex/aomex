@@ -1,5 +1,3 @@
-#!/usr/bin/env node
-
 import { enableCompileCache } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { glob } from 'glob';
@@ -19,7 +17,6 @@ if (!cliEntry) {
   throw err;
 }
 
-process.env['AOMEX_CLI_MODE'] = '1';
 process.env['AOMEX_RUNTIME'] = 'cli';
 
 if (cliEntry.endsWith('ts')) {

@@ -7,17 +7,19 @@
   },
   "type": "module",
   "types": "src/index.ts",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./bin": "./bin.mjs",
+    "./package.json": "./package.json"
+  },
   "publishConfig": {
     "types": "dist/index.d.ts",
-    "bin": {
-      "aomex": "bin.mjs"
-    },
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
         "import": "./dist/index.js"
       },
+      "./bin": "./bin.mjs",
       "./package.json": "./package.json"
     },
     "access": "public"

@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vitest } from 'vitest';
+import { afterEach, expect, test } from 'vitest';
 import { Task } from '../../src/lib/task';
 import { Cron } from '../../src/lib/cron';
 import type { CronOptions, CronsOptions } from '../../src/lib/type';
@@ -351,83 +351,47 @@ test('执行时记录pid', { timeout: 12_000 }, async () => {
   expect(cron.getPIDs()).toHaveLength(0);
 });
 
-const originalCwd = process.cwd();
 const originalExecArgv = [...process.execArgv];
-let configFileCaseDir = '';
-let hasDefaultConfigFileSpy: ReturnType<typeof vitest.spyOn> | null = null;
+let execArgvCaseDir = '';
 
 afterEach(() => {
-  hasDefaultConfigFileSpy?.mockRestore();
-  hasDefaultConfigFileSpy = null;
-  if (process.cwd() !== originalCwd) {
-    process.chdir(originalCwd);
-  }
   process.execArgv = [...originalExecArgv];
-  if (configFileCaseDir) {
-    rmSync(configFileCaseDir, { recursive: true, force: true });
-    configFileCaseDir = '';
+  if (execArgvCaseDir) {
+    rmSync(execArgvCaseDir, { recursive: true, force: true });
+    execArgvCaseDir = '';
   }
 });
 
-function mockDefaultConfigFileExists(exists: boolean) {
-  hasDefaultConfigFileSpy = vitest
-    .spyOn(Task.prototype, 'hasDefaultConfigFile')
-    .mockReturnValue(exists);
-}
-
-test('cwd 有 node.config.json 时给子进程补 --config-file=<文件名>', () => {
-  mockDefaultConfigFileExists(true);
-  process.execArgv = [];
+test('execArgv 原样继承 process.execArgv，不额外注入 --config-file', () => {
+  process.execArgv = ['--no-warnings', '--config-file'];
   const task = new Task(createCron({ commanders: '', command: '' }), 1, 2);
-  expect(task['execArgv']).toEqual(['--config-file=node.config.json']);
+  expect(task['execArgv']).toEqual(['--no-warnings', '--config-file']);
+  expect(task['execArgv']).not.toBe(process.execArgv);
 });
-
-test('cwd 无 node.config.json 时不注入 --config-file', () => {
-  mockDefaultConfigFileExists(false);
-  process.execArgv = ['--no-warnings'];
-  const task = new Task(createCron({ commanders: '', command: '' }), 1, 2);
-  expect(task['execArgv']).toEqual(['--no-warnings']);
-});
-
-test.each([['--config-file'], ['--config-file=./node.config.json']] as const)(
-  '已有 %s 时不重复注入',
-  (flag) => {
-    mockDefaultConfigFileExists(true);
-    process.execArgv = [flag, '--no-warnings'];
-    const task = new Task(createCron({ commanders: '', command: '' }), 1, 2);
-    expect(task['execArgv']).toEqual([flag, '--no-warnings']);
-  },
-);
 
 test(
-  'runChildProcess 把 resolve 后的 execArgv 传给子进程',
+  'runChildProcess 把调度进程的 execArgv 传给子进程',
   { timeout: 12_000 },
   async () => {
-    // 真实 Node 加载 --config-file 时必须 cwd 下存在该文件，故这里单独 chdir；
-    // 单元用例已改为 mock hasDefaultConfigFile，避免批量污染全局 cwd。
-    configFileCaseDir = mkdtempSync(join(tmpdir(), 'aomex-cron-config-'));
-    writeFileSync(join(configFileCaseDir, 'node.config.json'), '{}\n');
-    const outFile = join(configFileCaseDir, 'execargv.json');
-    const script = join(configFileCaseDir, 'child.mjs');
+    execArgvCaseDir = mkdtempSync(join(tmpdir(), 'aomex-cron-execargv-'));
+    const outFile = join(execArgvCaseDir, 'execargv.json');
+    const script = join(execArgvCaseDir, 'child.mjs');
     writeFileSync(
       script,
       `
-      import { writeFileSync } from 'node:fs';
-      writeFileSync(${JSON.stringify(outFile)}, JSON.stringify(process.execArgv));
-      `,
+    import { writeFileSync } from 'node:fs';
+    writeFileSync(${JSON.stringify(outFile)}, JSON.stringify(process.execArgv));
+    `,
     );
-    process.chdir(configFileCaseDir);
-    process.execArgv = [];
+    process.execArgv = ['--no-warnings'];
 
     const cron = createCron({ commanders: '', command: 'foo:bar' });
     const task = new Task(cron, 1, 2);
-    expect(task['execArgv']).toEqual(['--config-file=node.config.json']);
+    expect(task['execArgv']).toEqual(['--no-warnings']);
     // @ts-expect-error
     task.filePath = script;
 
     await task.runChildProcess();
-    expect(JSON.parse(readFileSync(outFile, 'utf8'))).toEqual([
-      '--config-file=node.config.json',
-    ]);
+    expect(JSON.parse(readFileSync(outFile, 'utf8'))).toEqual(['--no-warnings']);
   },
 );

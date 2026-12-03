@@ -13,7 +13,6 @@ import {
   TELL_PARENT_INIT,
 } from './constant';
 import { randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
 
 export class Task {
   child: ChildProcess | null = null;
@@ -25,8 +24,6 @@ export class Task {
    * 之所以要设置这么长，是为了防止服务器卡顿时，容易造成任务双跑问题
    */
   protected readonly concurrentExpireDuration: number = 1200_000;
-  /** Node 官方默认配置文件名（cwd 相对路径） */
-  protected static readonly defaultConfigFileName = 'node.config.json';
 
   constructor(
     readonly cron: Cron,
@@ -35,7 +32,8 @@ export class Task {
   ) {
     this.concurrentKey = `aomex-cron|v:${cron.argv}|t:${cron.time}|s:1|c:${cron.concurrent}`;
     this.filePath = process.argv[1]!;
-    this.execArgv = this.resolveExecArgv(process.execArgv);
+    // 与调度进程同一套启动参数；--config-file / --env-file 等由用户 scripts 提供并经此继承
+    this.execArgv = [...process.execArgv];
   }
 
   get pid(): string | undefined {
@@ -197,27 +195,5 @@ export class Task {
         await cache.delete(slot);
       }
     };
-  }
-
-  /**
-   * 子进程与调度进程使用同一套 Node 启动参数。
-   * cwd 存在官方默认配置时补上 `--config-file=<文件名>`（无文件时 Node 会直接退出，故不可无条件注入）。
-   */
-  protected resolveExecArgv(base: readonly string[]): string[] {
-    const execArgv = [...base];
-    if (!this.hasConfigFileArg(execArgv) && this.hasDefaultConfigFile()) {
-      execArgv.unshift(`--config-file=${Task.defaultConfigFileName}`);
-    }
-    return execArgv;
-  }
-
-  protected hasConfigFileArg(execArgv: readonly string[]): boolean {
-    return execArgv.some(
-      (arg) => arg === '--config-file' || arg.startsWith('--config-file='),
-    );
-  }
-
-  protected hasDefaultConfigFile(): boolean {
-    return existsSync(Task.defaultConfigFileName);
   }
 }
