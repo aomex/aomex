@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.14.0](https://github.com/aomex/aomex/compare/v4.13.0...v4.14.0) (2026-12-03)
+
+### Bug Fixes
+
+* **web:** 移除废弃的305状态码 ([e0a163e](https://github.com/aomex/aomex/commit/e0a163e25c481811d58930b3f7cba4e79cfe356a))
+
+
 # [4.13.0](https://github.com/aomex/aomex/compare/v4.12.0...v4.13.0) (2026-12-01)
 
 **Note:** Version bump only for package @aomex/access-log

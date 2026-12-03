@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.14.0](https://github.com/aomex/aomex/compare/v4.13.0...v4.14.0) (2026-12-03)
+
+### Bug Fixes
+
+* **web:** 移除废弃的305状态码 ([e0a163e](https://github.com/aomex/aomex/commit/e0a163e25c481811d58930b3f7cba4e79cfe356a))
+
+### Features
+
+* **web:** 支持 HTTP QUERY 方法（RFC 10008） ([43ed9b4](https://github.com/aomex/aomex/commit/43ed9b40dbf29db54c91e872b2769c0007354d49))
+* **web:** 路由 uri 支持数组 ([54fed91](https://github.com/aomex/aomex/commit/54fed9122eee1e578f87713c4ff50ed40fdc2eb1))
+
+
 # [4.13.0](https://github.com/aomex/aomex/compare/v4.12.0...v4.13.0) (2026-12-01)
 
 ### Features

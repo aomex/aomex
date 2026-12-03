@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.14.0](https://github.com/aomex/aomex/compare/v4.13.0...v4.14.0) (2026-12-03)
+
+### Features
+
+* **web:** 支持 HTTP QUERY 方法（RFC 10008） ([43ed9b4](https://github.com/aomex/aomex/commit/43ed9b40dbf29db54c91e872b2769c0007354d49))
+
+
 # [4.13.0](https://github.com/aomex/aomex/compare/v4.12.0...v4.13.0) (2026-12-01)
 
 **Note:** Version bump only for package @aomex/cors
