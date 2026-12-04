@@ -43,7 +43,6 @@ export class WebResponse extends ServerResponse {
   ctx!: WebContext;
 
   declare req: WebRequest;
-  declare statusCode: number;
   declare statusMessage: string;
 
   private _body: Body = null;
@@ -79,19 +78,21 @@ export class WebResponse extends ServerResponse {
 
   constructor(req: IncomingMessage) {
     super(req);
-
-    // 父类的statusCode无法覆盖，只能用这种方式hack
-    Object.defineProperty(this, 'statusCode', {
-      get: (): number => {
-        return this._statusCode;
-      },
-      set: (code: number) => {
-        this.setStatus(code);
-      },
-    });
-
     this.onError = this.onError.bind(this);
     this.flush = this.flush.bind(this);
+  }
+
+  /**
+   * 默认 `404`；赋值走 {@link setStatus}（记录显式状态、同步 statusMessage 等）。
+   * TS2611 — 父类声明为数据属性，不允许用访问器覆盖；Node 运行时可被原型访问器盖住。
+   */
+  // @ts-expect-error TS2611
+  override get statusCode(): number {
+    return this._statusCode;
+  }
+
+  override set statusCode(code: number) {
+    this.setStatus(code);
   }
 
   get contentLength(): number {
