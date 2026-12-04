@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [4.16.1](https://github.com/aomex/aomex/compare/v4.16.0...v4.16.1) (2026-12-04)
+
+### Bug Fixes
+
+* **middleware:** dependsOn 保留全 optional 的上游 Props ([452dbfb](https://github.com/aomex/aomex/commit/452dbfbcb632fd5c1dc375ed952f712d033a3db9))
+
+
 # [4.16.0](https://github.com/aomex/aomex/compare/v4.15.0...v4.16.0) (2026-12-04)
 
 **Note:** Version bump only for package @aomex/kafka
