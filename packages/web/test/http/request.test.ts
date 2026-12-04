@@ -543,10 +543,10 @@ describe('fresh', () => {
   test('仅限GET+HEAD+QUERY请求', async () => {
     for (const method of <const>['post', 'put', 'patch', 'delete', 'options']) {
       const { req, res } = await mockServer((agent) =>
-        agent[method]('/test/api').set('if-none-match', 'foo'),
+        agent[method]('/test/api').set('if-none-match', '"foo"'),
       );
       res.statusCode = 200;
-      res.setHeader('etag', 'foo');
+      res.setHeader('etag', '"foo"');
       expect(req.fresh).toBeFalsy();
       res.end();
     }
@@ -555,12 +555,12 @@ describe('fresh', () => {
       const { req, res } = await mockServer((agent) => {
         // `query` 在类型上与 querystring 重载冲突，运行时仍是 HTTP QUERY
         const send = agent[method] as (url: string) => Test;
-        const req = send('/test/api').set('if-none-match', 'foo');
+        const req = send('/test/api').set('if-none-match', '"foo"');
         // RFC 10008：QUERY 必须带 Content-Type
         return method === 'query' ? req.set('Content-Type', 'application/json') : req;
       });
       res.statusCode = 200;
-      res.setHeader('etag', 'foo');
+      res.setHeader('etag', '"foo"');
       expect(req.fresh).toBeTruthy();
       res.end();
     }
@@ -569,20 +569,20 @@ describe('fresh', () => {
   test('状态码需要是2xx & 304', async () => {
     for (const statusCode of [101, 301, 302, 307, 400, 404, 500, 503]) {
       const { req, res } = await mockServer((agent) =>
-        agent.get('/test/api').set('if-none-match', 'foo'),
+        agent.get('/test/api').set('if-none-match', '"foo"'),
       );
       res.statusCode = statusCode;
-      res.setHeader('etag', 'foo');
+      res.setHeader('etag', '"foo"');
       expect(req.fresh).toBeFalsy();
       res.end();
     }
 
     for (const statusCode of [200, 201, 202, 204, 304]) {
       const { req, res } = await mockServer((agent) =>
-        agent.get('/test/api').set('if-none-match', 'foo'),
+        agent.get('/test/api').set('if-none-match', '"foo"'),
       );
       res.statusCode = statusCode;
-      res.setHeader('etag', 'foo');
+      res.setHeader('etag', '"foo"');
       expect(req.fresh).toBeTruthy();
       res.end();
     }
@@ -590,21 +590,24 @@ describe('fresh', () => {
 
   test('etag不一致则内容过时', async () => {
     const { req, res } = await mockServer((agent) =>
-      agent.get('/test/api').set('if-none-match', 'foo'),
+      agent.get('/test/api').set('if-none-match', '"foo"'),
     );
     res.statusCode = 200;
-    res.setHeader('etag', 'bar');
+    res.setHeader('etag', '"bar"');
     expect(req.fresh).toBeFalsy();
     res.end();
   });
 
-  test('请求报文设置 cache-control: no-cache 则内容过时', async () => {
+  test('校验头匹配时 cache-control: no-cache 仍可 fresh（RFC 9111 再验证）', async () => {
     const { req, res } = await mockServer((agent) =>
-      agent.get('/test/api').set('if-none-match', 'foo').set('cache-control', 'no-cache'),
+      agent
+        .get('/test/api')
+        .set('if-none-match', '"foo"')
+        .set('cache-control', 'no-cache'),
     );
     res.statusCode = 200;
-    res.setHeader('etag', 'foo');
-    expect(req.fresh).toBeFalsy();
+    res.setHeader('etag', '"foo"');
+    expect(req.fresh).toBeTruthy();
     res.end();
   });
 });

@@ -1,5 +1,5 @@
 import type { ServerResponse } from 'node:http';
-import fresh from 'fresh';
+import { fresh } from 'fresh';
 import type { WebContext } from './context';
 import { BaseWebRequest } from './base-web-request';
 
@@ -29,7 +29,7 @@ export class WebRequest extends BaseWebRequest {
     const status = this.res.statusCode;
     if (status < 200) return false;
     if (status >= 300 && status !== 304) return false;
-    return fresh(this.headers, this.res.getHeaders());
+    return fresh(this.headers, this.res);
   }
 
   /**
