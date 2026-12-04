@@ -40,7 +40,8 @@
     "@aomex/internal-tools": "workspace:*",
     "cron-parser": "^5.10.7",
     "format-duration": "^4.0.0",
-    "pidusage": "^4.1.0"
+    "pidusage": "^4.1.0",
+    "pretty-ms": "^10.0.0"
   },
   "devDependencies": {
     "@aomex/common": "workspace:*",

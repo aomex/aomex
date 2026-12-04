@@ -9,7 +9,6 @@ import {
   middleware,
   type I18nLanguage,
 } from '@aomex/common';
-import type { Logger } from '@aomex/logger';
 import { ConsoleInput } from './input';
 import { ConsoleContext } from './context';
 import { helpLogger } from '../middleware/help-logger';
@@ -18,6 +17,9 @@ import { type Union2Intersection } from '@aomex/internal-tools';
 import { ConsoleError } from '../utils/console-error';
 
 export namespace ConsoleApp {
+  /** 与构造参数 `logger` 相同 */
+  export type Logger = import('@aomex/logger').Logger;
+
   export interface Option<T extends ConsoleMiddlewareToken[] | []> {
     /**
      * 全局中间件
@@ -80,7 +82,7 @@ export class ConsoleApp<
 }> {
   level: number = 0;
   protected readonly middlewareList: Middleware[];
-  protected readonly logger: Logger;
+  protected readonly logger: ConsoleApp.Logger;
 
   constructor(protected readonly options: ConsoleApp.Option<T>) {
     super();

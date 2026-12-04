@@ -1,4 +1,5 @@
 import type { Caching } from '@aomex/cache';
+import type { DurationInput } from '@aomex/common';
 import type { GlobPathOptions } from '@aomex/internal-file-import';
 
 export interface CronsOptions {
@@ -79,13 +80,25 @@ export type CronOptions = (CronTimeObject | CronTimeString) & {
   /**
    * 当同时执行的任务数量达到设定的`concurrent`值，新产生的任务会被放进等待池，并不断尝试获得执行权，直到超时被丢弃。
    *
-   * 默认值：`10_000`
+   * 可以是毫秒数，或带单位的时长，如 `10s`、`1m`。`0` 表示不等待。
+   *
+   * 默认值：`10s`
    *
    * 对于持续性任务`while (duration < 60_000) {...}`，我们不希望任务出现重叠。
    * 但是因业务逻辑复杂程度不同，循环（while）没办法总是在指定的时间范围内结束。
    * 任务一旦在新任务开始后才退出循环（while），就会导致新任务因并发检测失败而跳过执行。
    */
-  waitingTimeout?: number;
+  waitingTimeout?: DurationInput;
+  /**
+   * 卡住超时。从子进程启动开始计算。`ctx.cron.isAlive()` 和 `ctx.cron.isCurrentEpoch()` 每次调用都从现在重新计算，返回值不影响续期。
+   * 到点后先 `SIGTERM`，仍不退出则 `SIGKILL`。
+   * 可以是毫秒数，或带单位的时长，如 `10m`、`1 hour`。必须大于 0。
+   *
+   * 不设置时自动限制：调度间隔小于 30 分钟则卡住超过 30 分钟才终止，否则在下次触发前 10 秒退出。
+   * 抢到执行权时若已经进入这 10 秒，本轮放弃，不启动子进程，并立刻释放槽位。
+   * 调用上述方法后若仍未设置，则从现在起按 30 分钟重新计算。
+   */
+  stuckTimeout?: DurationInput;
 };
 
 export type ServerWriteData =

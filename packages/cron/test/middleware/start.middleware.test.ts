@@ -1,4 +1,4 @@
-import { TestConsoleApp } from '../../../console/src/testing';
+import { TestConsoleApp, createTestConsoleLogger } from '../../../console/src/testing';
 import { middleware } from '@aomex/common';
 import { beforeEach, expect, test, vitest } from 'vitest';
 import { start } from '../../src/middleware/start.middleware';
@@ -41,7 +41,9 @@ test('非法端口报错', async () => {
       errors.push(err);
     });
     await expect(app.run('cron:start')).resolves.toBe(1);
-    expect(errors[0]?.message).toMatch(/无效的服务端口/);
+    expect(errors[0]?.message).toBe(
+      `定时任务使用了无效的服务端口：${badPort}（有效范围：1-65535）`,
+    );
   }
 });
 
@@ -167,6 +169,36 @@ test('使用cron:stop结束任务', { timeout: 15_000 }, async () => {
   await expect(promise).resolves.toBe(0);
 
   spy.mockRestore();
+});
+
+test('控制连接出错时写入 logger', async () => {
+  const logger = createTestConsoleLogger();
+  const error = vitest.spyOn(logger, 'error').mockImplementation(() => {});
+  const app = new TestConsoleApp({
+    logger,
+    mount: [
+      start({ commanders: join(testDir, 'mock', 'commanders', 'start.cmd.ts'), port }),
+    ],
+  });
+  const spy = vitest.spyOn(Cron.prototype, 'start').mockImplementation(() => sleep(800));
+  const promise = app.run('cron:start');
+  await sleep(200);
+  await new Promise<void>((resolve) => {
+    const client = createConnection({ port }, () => {
+      client.resetAndDestroy();
+    });
+    client.on('close', () => resolve());
+    client.on('error', () => resolve());
+  });
+  await sleep(100);
+  expect(
+    error.mock.calls.some(
+      ([err]) => err instanceof Error && 'code' in err && err.code === 'ECONNRESET',
+    ),
+  ).toBe(true);
+  await promise;
+  spy.mockRestore();
+  error.mockRestore();
 });
 
 test('不是cron:start指令则继续往后执行', async () => {

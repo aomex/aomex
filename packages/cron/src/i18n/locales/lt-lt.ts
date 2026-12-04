@@ -8,7 +8,18 @@ export default I18n.satisfies(zh).define({
   stop: 'Sustabdykite suplanuotas užduotis',
   stats: 'Patikrinkite suplanuotų užduočių vykdymo būseną',
   not_started: 'Suplanuota užduotis nepradėta, prievadas: {{port}}',
-  invalid_cron_time: 'Netinkama cron išraiška: {{time}}',
+  invalid_cron_time:
+    'Suplanuotos užduoties {{command}} cron išraiška netinkama: {{time}}',
   invalid_port:
-    'Netinkamas serverio prievadas: {{port}} (galiojantis diapazonas: 1-65535)',
+    'Suplanuotos užduotys naudoja netinkamą paslaugos prievadą: {{port}} (galiojantis diapazonas: 1-65535)',
+  invalid_stuck_timeout:
+    'Suplanuotos užduoties {{command}} užstrigimo laiko limitas netinkamas: {{timeout}} (turi būti didesnis už 0)',
+  task_not_exited:
+    'Suplanuota užduotis {{command}} neužsidarė normaliai ir buvo priverstinai nutraukta',
+  task_stuck_timeout:
+    'Suplanuota užduotis {{command}} užstrigo ilgiau nei {{timeout}} ir buvo priverstinai nutraukta',
+  task_round_failed:
+    'Suplanuota užduotis {{command}} šiame rate nepavyko, planavimas tęsiasi',
+  task_lease_failed:
+    'Suplanuota užduotis {{command}} nepalaikė varžybų ir netrukus bandys dar kartą',
 });

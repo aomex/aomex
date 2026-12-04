@@ -1,6 +1,7 @@
-import { scriptName } from '@aomex/console';
+import { scriptName, type ConsoleApp } from '@aomex/console';
 import { Caching } from '@aomex/cache';
 import { CacheMemoryAdapter } from '@aomex/cache/memory';
+import { parseDuration } from '@aomex/internal-tools';
 import type { CronsOptions, CronOptions } from './type';
 import * as cronParser from 'cron-parser';
 import { Task } from './task';
@@ -21,12 +22,37 @@ export class Cron {
   protected _cache?: Caching;
   protected _tasks = new Set<Task>();
   protected readonly _globalCrontab: Cron[];
+  /** 已解析成毫秒的 `waitingTimeout`。未设置时走默认 10 秒 */
+  protected readonly _waitingTimeout?: number;
+  /** 已解析成毫秒的 `stuckTimeout`。未设置时为 `undefined` */
+  protected readonly _stuckTimeout?: number;
+  /**
+   * 未设置 `stuckTimeout` 时的下限，30 分钟。
+   * 调度间隔更短时从子进程启动起算；`isAlive` / `isCurrentEpoch` 续期时从现在起算。
+   */
+  protected readonly minStuckTimeout = 1_800_000;
 
   constructor(
     protected readonly options: CronOptions &
       CronsOptions & { command: string; crontab: Cron[] },
+    public readonly logger: ConsoleApp.Logger,
   ) {
     this._globalCrontab = options.crontab;
+    if (options.waitingTimeout !== undefined) {
+      this._waitingTimeout = parseDuration(options.waitingTimeout);
+    }
+    if (options.stuckTimeout !== undefined) {
+      const timeout = parseDuration(options.stuckTimeout);
+      if (timeout <= 0) {
+        throw new Error(
+          i18n.t('invalid_stuck_timeout', {
+            command: options.command,
+            timeout: String(options.stuckTimeout),
+          }),
+        );
+      }
+      this._stuckTimeout = timeout;
+    }
     const scheduleTime =
       'time' in options
         ? options.time
@@ -43,7 +69,9 @@ export class Cron {
     if ('time' in options) {
       const fieldCount = scheduleTime.trim().split(/\s+/).filter(Boolean).length;
       if (fieldCount < 5 || fieldCount > 6) {
-        throw new Error(i18n.t('invalid_cron_time', { time: scheduleTime }));
+        throw new Error(
+          i18n.t('invalid_cron_time', { command: options.command, time: scheduleTime }),
+        );
       }
     }
 
@@ -51,7 +79,9 @@ export class Cron {
       this.cronExpression = cronParser.CronExpressionParser.parse(scheduleTime);
       this.cronExpressionForNext = cronParser.CronExpressionParser.parse(scheduleTime);
     } catch {
-      throw new Error(i18n.t('invalid_cron_time', { time: scheduleTime }));
+      throw new Error(
+        i18n.t('invalid_cron_time', { command: options.command, time: scheduleTime }),
+      );
     }
     this.time = this.cronExpression.stringify(true);
     // 提前消耗掉一个时间点。
@@ -86,11 +116,13 @@ export class Cron {
     return Math.max(1, concurrent);
   }
 
+  /** 已解析为毫秒。未设置时为 30 分钟 */
+  public get stuckTimeout(): number {
+    return this._stuckTimeout ?? this.minStuckTimeout;
+  }
+
   public getWaitingTimeout(timeDelta: number = Infinity): number {
-    return Math.max(
-      0,
-      Math.min(this.options.waitingTimeout ?? 10_000, Math.abs(timeDelta)),
-    );
+    return Math.max(0, Math.min(this._waitingTimeout ?? 10_000, Math.abs(timeDelta)));
   }
 
   get cache(): Caching {
@@ -125,10 +157,18 @@ export class Cron {
         ++this.runningLevel;
         const task = new Task(this, currentTime, nextTime);
         this._tasks.add(task);
-        task.consume().finally(() => {
-          this._tasks.delete(task);
-          --this.runningLevel;
-        });
+        task
+          .consume()
+          .catch((error) => {
+            this.logger.error(
+              error,
+              i18n.t('task_round_failed', { command: this.argv.join(' ') }),
+            );
+          })
+          .finally(() => {
+            this._tasks.delete(task);
+            --this.runningLevel;
+          });
         break;
       }
     }

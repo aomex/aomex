@@ -10,6 +10,7 @@ import {
   TELL_CHILD_STOP,
   TELL_PARENT_INIT,
   TELL_PARENT_ENDED,
+  TELL_PARENT_RENEW,
 } from '../lib/constant';
 
 export interface CropProps {
@@ -27,7 +28,8 @@ export interface CropProps {
      */
     nextScheduleTime: Date;
     /**
-     * 是否可以持续执行任务，一般用于while循环不需要间断的逻辑。手动执行`aomex cron:stop`之后，返回值为`false`
+     * 是否可以持续执行任务，一般用于while循环不需要间断的逻辑。手动执行`aomex cron:stop`之后，返回值为`false`。
+     * 每次调用都把卡住倒计时从现在重新计算，返回值不影响续期。
      *
      * ```
      * commander.create('schedule', {
@@ -44,7 +46,8 @@ export interface CropProps {
      */
     isAlive: (maxTimeoutMS?: number) => boolean;
     /**
-     * 是否仍处于触发当前任务的时间段，即下一次任务还没出发。判断方式：`nextScheduleTime > now`
+     * 是否仍处于触发当前任务的时间段，即下一次任务还没出发。判断方式：`nextScheduleTime > now`。
+     * 每次调用都把卡住倒计时从现在重新计算，返回值不影响续期。
      */
     isCurrentEpoch: () => boolean;
   };
@@ -75,12 +78,25 @@ export class CronMiddleware extends ConsoleMiddleware<CropProps> {
         process.send!(TELL_PARENT_INIT);
 
         const nextTime = new Date(process.env[ENV_CRON_NEXT_SCHEDULE_TIME]!);
+        const renewStuckDeadline = () => {
+          try {
+            process.send!(TELL_PARENT_RENEW);
+          } catch {
+            // IPC 已关闭
+          }
+        };
         ctx.cron = {
           executionTime: new Date(process.env[ENV_CRON_EXECUTION_TIME]!),
           scheduleTime: new Date(process.env[ENV_CRON_SCHEDULE_TIME]!),
           nextScheduleTime: nextTime,
-          isAlive: () => alive,
-          isCurrentEpoch: () => nextTime.getTime() - Date.now() > 0,
+          isAlive: () => {
+            renewStuckDeadline();
+            return alive;
+          },
+          isCurrentEpoch: () => {
+            renewStuckDeadline();
+            return nextTime.getTime() > Date.now();
+          },
         };
 
         try {

@@ -8,6 +8,18 @@ export default I18n.satisfies(zh).define({
   stop: 'Stop tascanna sceidealta',
   stats: 'Seiceáil stádas forghníomhaithe na dtascanna sceidealta',
   not_started: 'Níl an tasc sceidealta tosaithe, port: {{port}}',
-  invalid_cron_time: 'Slonn neamhbhailí cron: {{time}}',
-  invalid_port: 'Port freastalaí neamhbhailí: {{port}} (raon bailí: 1-65535)',
+  invalid_cron_time:
+    'Tá slonn cron neamhbhailí ag an tasc sceidealaithe {{command}}: {{time}}',
+  invalid_port:
+    'Tá na tascanna sceidealaithe ag úsáid port seirbhíse neamhbhailí: {{port}} (raon bailí: 1-65535)',
+  invalid_stuck_timeout:
+    'Tá teorainn ama neamhbhailí ag an tasc sceidealaithe {{command}}: {{timeout}} (caithfidh sé a bheith níos mó ná 0)',
+  task_not_exited:
+    'Níor scoir an tasc sceidealaithe {{command}} go gnáth agus cuireadh deireadh leis go héigeantach',
+  task_stuck_timeout:
+    'Bhí an tasc sceidealaithe {{command}} i bhfostú ar feadh níos mó ná {{timeout}} agus cuireadh deireadh leis go héigeantach',
+  task_round_failed:
+    'Theip ar an tasc sceidealaithe {{command}} sa bhabhta seo, agus leanann an sceidealú ar aghaidh',
+  task_lease_failed:
+    'Níorbh fhéidir leis an tasc sceidealaithe {{command}} an rás a choinneáil, agus déanfaidh sé iarracht eile go luath',
 });

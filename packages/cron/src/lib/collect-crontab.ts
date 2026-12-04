@@ -1,10 +1,10 @@
-import { Commander } from '@aomex/console';
+import { Commander, type ConsoleApp } from '@aomex/console';
 import { pathToFiles, getFileValues } from '@aomex/internal-file-import';
 import { CronMiddleware } from '../middleware/cron.middleware';
 import { Cron } from './cron';
 import type { CronsOptions } from './type';
 
-export const collectCrontab = async (opts: CronsOptions) => {
+export const collectCrontab = async (opts: CronsOptions, logger: ConsoleApp.Logger) => {
   const files = await pathToFiles(opts.commanders);
   const commanders = await getFileValues<Commander>(
     files,
@@ -16,12 +16,15 @@ export const collectCrontab = async (opts: CronsOptions) => {
       for (const middleware of builder['middlewareList']) {
         if (middleware instanceof CronMiddleware) {
           crontab.push(
-            new Cron({
-              ...opts,
-              ...middleware['options'],
-              command: builder.commands[0]!,
-              crontab: crontab,
-            }),
+            new Cron(
+              {
+                ...opts,
+                ...middleware['options'],
+                command: builder.commands[0]!,
+                crontab: crontab,
+              },
+              logger,
+            ),
           );
         }
       }

@@ -16,7 +16,7 @@ export const start = (opts: CronsOptions) => {
         throw new Error(i18n.t('invalid_port', { port: opts.port }));
       }
 
-      const crontab = await collectCrontab(opts);
+      const crontab = await collectCrontab(opts, ctx.logger);
       const DELAY = 300;
 
       if (!crontab.length) return;
@@ -86,7 +86,7 @@ export const start = (opts: CronsOptions) => {
         });
 
         socket.on('error', (err) => {
-          console.log(`[cron:start] ${err instanceof Error ? err.message : String(err)}`);
+          ctx.logger.error(err);
         });
       });
 

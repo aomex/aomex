@@ -10,3 +10,5 @@ export const TELL_PARENT_INIT = 'CRON_PARENT_INIT';
 export const TELL_CHILD_RESOLVE = 'CRON_CHILD_RESOLVE';
 export const TELL_CHILD_REJECT = 'CRON_CHILD_REJECT';
 export const TELL_PARENT_ENDED = 'TELL_PARENT_ENDED';
+/** 子进程调用了 isAlive 或 isCurrentEpoch，父进程从现在重新计算卡住超时 */
+export const TELL_PARENT_RENEW = 'CRON_PARENT_RENEW';

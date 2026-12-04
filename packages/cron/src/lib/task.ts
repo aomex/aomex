@@ -1,4 +1,5 @@
 import { sleep } from '@aomex/internal-tools';
+import prettyMilliseconds from 'pretty-ms';
 import type { Cron } from './cron';
 import { ChildProcess, spawn } from 'node:child_process';
 import {
@@ -10,9 +11,11 @@ import {
   TELL_CHILD_RESOLVE,
   TELL_CHILD_STOP,
   TELL_PARENT_ENDED,
+  TELL_PARENT_RENEW,
   TELL_PARENT_INIT,
 } from './constant';
 import { randomBytes } from 'node:crypto';
+import { i18n } from '../i18n';
 
 export class Task {
   child: ChildProcess | null = null;
@@ -24,6 +27,25 @@ export class Task {
    * 之所以要设置这么长，是为了防止服务器卡顿时，容易造成任务双跑问题
    */
   protected readonly concurrentExpireDuration: number = 1200_000;
+  /**
+   * 子进程上报结束后仍未退出，超过该时间先发 SIGTERM，再过 {@link stuckKillGrace} 后 SIGKILL。
+   */
+  protected readonly forceKillTimeout: number = 30_000;
+  /**
+   * 调度间隔达到 {@link Cron.minStuckTimeout} 时，在下次触发前提前退出。
+   * `waitingTimeout + 5s` 从 {@link ping} 起算，只保证本轮至少独占这么久；跑到提前退出点时这段时间已经结束。
+   * 10 秒留给进程退出和缓存往返，以便下一次触发拿到槽位。
+   */
+  protected readonly stuckExitLead: number = 10_000;
+  /**
+   * 到达退出时间前先发 SIGTERM，到点仍未退出再 SIGKILL。
+   */
+  protected readonly stuckKillGrace: number = 1_000;
+  /**
+   * 槽位租约续期间隔。过短会频繁打存储，过长则发现抢占更晚。
+   * 60 秒配合 20 分钟租约足够。
+   */
+  protected readonly leaseCheckInterval = 60_000;
 
   constructor(
     readonly cron: Cron,
@@ -81,29 +103,35 @@ export class Task {
     childProcess.on('exit', resolve);
     childProcess.on('error', resolve);
 
-    let timer: NodeJS.Timeout | null = null;
+    let cancelDeadline = this.armStuckDeadline(childProcess, this.getStuckDeadline());
     childProcess.on('message', (message: string) => {
       if (message === TELL_PARENT_INIT) {
         childProcess.send(this.cron.stopping ? TELL_CHILD_REJECT : TELL_CHILD_RESOLVE);
       }
+      if (message === TELL_PARENT_RENEW) {
+        cancelDeadline();
+        cancelDeadline = this.armStuckDeadline(childProcess, this.cron.stuckTimeout);
+      }
       if (message === TELL_PARENT_ENDED) {
-        // 30秒内还没有收到子进程关闭的消息，说明变成僵尸进程了，需要强制关闭。
-        timer = setTimeout(() => {
-          try {
-            childProcess.kill();
-          } finally {
-            resolve(undefined);
-            timer = null;
-          }
-        }, 30_000);
+        // 业务已结束，但进程可能还占着事件循环。改等退出，到点再强制终止。
+        cancelDeadline();
+        cancelDeadline = this.armKillDeadline(
+          childProcess,
+          this.forceKillTimeout + this.stuckKillGrace,
+          () => {
+            this.cron.logger.warn(
+              i18n.t('task_not_exited', {
+                command: this.cron.argv.join(' '),
+              }),
+            );
+          },
+        );
       }
     });
 
     await promise.finally(() => {
       this.child = null;
-      if (timer) {
-        clearTimeout(timer);
-      }
+      cancelDeadline();
     });
   }
 
@@ -128,14 +156,22 @@ export class Task {
     while (true) {
       for (let i = 0; i < maxConcurrent; ++i) {
         if (this.cron.stopping) return 'lose';
+        if (this.getStuckDeadline() <= 0) return 'lose';
         const slot = `${this.concurrentKey}|slot:${i}`;
         const win = await cache.setNX(slot, token, this.concurrentExpireDuration);
-        if (win) return { slot, token };
-        await sleep(5);
+        if (!win) {
+          await sleep(5);
+          continue;
+        }
+        if (this.getStuckDeadline() <= 0) {
+          await this.releaseSlot(slot, token);
+          return 'lose';
+        }
+        return { slot, token };
       }
 
       if (waitingTimeout <= 0) return 'lose';
-      if (startTime + waitingTimeout <= Date.now()) return 'lose';
+      if (Date.now() - startTime >= waitingTimeout) return 'lose';
       await sleep(500);
       continue;
     }
@@ -143,8 +179,6 @@ export class Task {
 
   ping(slot: string, token: string) {
     const cache = this.cron.cache;
-    // 探测间隔：过短会频繁打存储；过长则发现抢占更晚。60s 配合 20 分钟租约足够。
-    const CHECK_INTERVAL = 60_000;
     let isStopped = false;
 
     const checkTask = async () => {
@@ -169,17 +203,22 @@ export class Task {
         await sleep(1_000);
         this.child?.kill();
         shouldContinue = false;
+      } catch (error) {
+        this.cron.logger.warn(
+          error,
+          i18n.t('task_lease_failed', { command: this.cron.argv.join(' ') }),
+        );
       } finally {
         if (shouldContinue && !isStopped) {
-          timer = setTimeout(checkTask, CHECK_INTERVAL);
+          timer = setTimeout(checkTask, this.leaseCheckInterval);
         }
       }
     };
 
-    let timer = setTimeout(checkTask, CHECK_INTERVAL);
+    let timer = setTimeout(checkTask, this.leaseCheckInterval);
 
-    // 任务如果太快完成，会导致同一批拥有waitingTimeout的竞争者在排队期间获得执行权，导致任务重复执行。
-    // 因此必须在排队期间结束后，才能结束任务。
+    // 从现在起至少占槽 waitingTimeout + 5s。结束太快时，同一批还在排队的竞争者会拿到槽，把这一轮再跑一遍。
+    // 多出的 5 秒留给排队循环和存储往返。
     const mustAfterWaitingTimeout = new Promise((resolve) => {
       sleep(this.getWaitingTimeout() + 5_000).then(resolve);
     });
@@ -188,12 +227,100 @@ export class Task {
       isStopped = true;
       clearTimeout(timer);
       await mustAfterWaitingTimeout;
+      await this.releaseSlot(slot, token);
+    };
+  }
 
-      const remoteToken = await cache.get<string>(slot);
-      // 只释放属于自己的slot
-      if (remoteToken === token) {
-        await cache.delete(slot);
+  /** 只释放属于自己的槽位。 */
+  protected async releaseSlot(slot: string, token: string) {
+    const cache = this.cron.cache;
+    const remoteToken = await cache.get<string>(slot);
+    if (remoteToken === token) {
+      await cache.delete(slot);
+    }
+  }
+
+  /**
+   * 返回从现在起还要多久必须退出，单位毫秒。
+   * 设置了 `stuckTimeout` 时就是该时长。
+   * 未设置时：间隔小于 30 分钟则为 30 分钟，否则为距下次触发再提前 10 秒。
+   * 整 30 分钟的调度也提前退出，否则会卡到下一次触发，槽位来不及释放。
+   * 返回值小于等于 0 表示已经到了提前退出点，本轮不应再启动。
+   */
+  protected getStuckDeadline(): number {
+    const configured = this.cron['_stuckTimeout'];
+    if (configured !== undefined) return configured;
+    const interval = this.nextTimestamp - this.currentTimestamp;
+    if (interval < this.cron.stuckTimeout) return this.cron.stuckTimeout;
+    return this.nextTimestamp - this.stuckExitLead - Date.now();
+  }
+
+  /**
+   * 只负责到点终止。`isAlive` / `isCurrentEpoch` 会先取消再按续期重新计时。
+   * 长等待由 {@link scheduleAt} 切片，避免 `setTimeout` 超过约 24.8 天立刻触发。
+   */
+  protected armStuckDeadline(childProcess: ChildProcess, timeout: number): () => void {
+    const timeoutText = prettyMilliseconds(Math.max(0, timeout));
+    return this.armKillDeadline(childProcess, timeout, () => {
+      this.cron.logger.warn(
+        i18n.t('task_stuck_timeout', {
+          command: this.cron.argv.join(' '),
+          timeout: timeoutText,
+        }),
+      );
+    });
+  }
+
+  /**
+   * `timeout` 是距 SIGKILL 的毫秒数，SIGTERM 提前 {@link stuckKillGrace}。
+   * 调用方负责在真正退出前不要把任务标成结束。
+   */
+  protected armKillDeadline(
+    childProcess: ChildProcess,
+    timeout: number,
+    onTerm: () => void,
+  ): () => void {
+    const deadline = Date.now() + timeout;
+    let cancelled = false;
+    const stillRunning = () =>
+      childProcess.exitCode === null && childProcess.signalCode === null;
+    const stopAt = (at: number, signal: NodeJS.Signals, before?: () => void) => {
+      return this.scheduleAt(at, () => {
+        if (cancelled || !stillRunning()) return;
+        before?.();
+        try {
+          childProcess.kill(signal);
+        } catch {
+          // 进程已退出
+        }
+      });
+    };
+
+    const cancelTerm = stopAt(deadline - this.stuckKillGrace, 'SIGTERM', onTerm);
+    const cancelKill = stopAt(deadline, 'SIGKILL');
+    return () => {
+      cancelled = true;
+      cancelTerm();
+      cancelKill();
+    };
+  }
+
+  protected scheduleAt(at: number, fn: () => void): () => void {
+    let timer: NodeJS.Timeout | undefined;
+    let cancelled = false;
+    const tick = () => {
+      if (cancelled) return;
+      const delay = at - Date.now();
+      if (delay <= 0) {
+        fn();
+        return;
       }
+      timer = setTimeout(tick, Math.min(delay, 900_000));
+    };
+    timer = setTimeout(tick, 0);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
     };
   }
 }

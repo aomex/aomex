@@ -528,6 +528,9 @@ importers:
       pidusage:
         specifier: ^4.1.0
         version: 4.1.0
+      pretty-ms:
+        specifier: ^10.0.0
+        version: 10.0.0
     devDependencies:
       '@aomex/common':
         specifier: workspace:*

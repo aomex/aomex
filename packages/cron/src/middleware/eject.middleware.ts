@@ -12,7 +12,7 @@ export const eject = (opts: CronsOptions): ConsoleMiddleware => {
       if (ctx.input.command !== commandName) return next();
 
       ctx.commandMatched = true;
-      const crontab = await collectCrontab(opts);
+      const crontab = await collectCrontab(opts, ctx.logger);
       console.log(crontab.map((cron) => cron.toString()).join('\n'));
     },
     help: {

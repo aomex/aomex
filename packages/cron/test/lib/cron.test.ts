@@ -1,7 +1,9 @@
 import { describe, expect, test, vitest } from 'vitest';
+import { type ConsoleApp } from '@aomex/console';
 import { Cron } from '../../src/lib/cron';
 import type { CronOptions, CronsOptions } from '../../src/lib/type';
 import sleep from 'sleep-promise';
+import { createTestConsoleLogger } from '../../../console/src/testing';
 
 function createCron(
   options: CronOptions &
@@ -11,9 +13,10 @@ function createCron(
       commanders?: CronsOptions['commanders'];
       port?: number;
     },
+  logger: ConsoleApp.Logger = createTestConsoleLogger(),
 ) {
   const { crontab = [], commanders = '', port = 0, ...rest } = options;
-  return new Cron({ ...rest, commanders, port, crontab });
+  return new Cron({ ...rest, commanders, port, crontab }, logger);
 }
 
 test('时间', () => {
@@ -59,37 +62,116 @@ test('时间', () => {
     () =>
       createCron({
         time: '*/2',
-        command: '',
+        command: 'foo:bar',
         commanders: '',
       }).time,
-  ).toThrowErrorMatchingInlineSnapshot(`[Error: 无效的 Cron 表达式：*/2]`);
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: 定时任务 foo:bar 的 Cron 表达式无效：*/2]`,
+  );
 
   expect(
     () =>
       createCron({
         time: '* *',
-        command: '',
+        command: 'foo:bar',
         commanders: '',
       }).time,
-  ).toThrowErrorMatchingInlineSnapshot(`[Error: 无效的 Cron 表达式：* *]`);
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: 定时任务 foo:bar 的 Cron 表达式无效：* *]`,
+  );
 
   expect(
     () =>
       createCron({
         time: 'not-a-cron',
-        command: '',
+        command: 'foo:bar',
         commanders: '',
       }).time,
-  ).toThrowErrorMatchingInlineSnapshot(`[Error: 无效的 Cron 表达式：not-a-cron]`);
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: 定时任务 foo:bar 的 Cron 表达式无效：not-a-cron]`,
+  );
 
   expect(
     () =>
       createCron({
         time: '* * * * * * *',
-        command: '',
+        command: 'foo:bar',
         commanders: '',
       }).time,
-  ).toThrowErrorMatchingInlineSnapshot(`[Error: 无效的 Cron 表达式：* * * * * * *]`);
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[Error: 定时任务 foo:bar 的 Cron 表达式无效：* * * * * * *]`,
+  );
+});
+
+test('stuckTimeout 接受毫秒数和带单位时长，并解析为毫秒', () => {
+  expect(
+    createCron({
+      time: '* * * * *',
+      command: '',
+      commanders: '',
+    }).stuckTimeout,
+  ).toBe(1_800_000);
+  expect(
+    createCron({
+      time: '* * * * *',
+      command: '',
+      commanders: '',
+      stuckTimeout: 1_000,
+    }).stuckTimeout,
+  ).toBe(1_000);
+  expect(
+    createCron({
+      time: '* * * * *',
+      command: '',
+      commanders: '',
+      stuckTimeout: '10m',
+    }).stuckTimeout,
+  ).toBe(600_000);
+  expect(
+    createCron({
+      time: '* * * * *',
+      command: '',
+      commanders: '',
+      stuckTimeout: '1.5s',
+    }).stuckTimeout,
+  ).toBe(1_500);
+
+  expect(() =>
+    createCron({
+      time: '* * * * *',
+      command: 'foo:bar',
+      commanders: '',
+      stuckTimeout: 0,
+    }),
+  ).toThrow('定时任务 foo:bar 的卡住超时无效：0（必须大于 0）');
+  expect(() =>
+    createCron({
+      time: '* * * * *',
+      command: 'foo:bar',
+      commanders: '',
+      stuckTimeout: '0s',
+    }),
+  ).toThrow('定时任务 foo:bar 的卡住超时无效：0s（必须大于 0）');
+
+  for (const stuckTimeout of [-1, Number.NaN, Number.POSITIVE_INFINITY] as const) {
+    expect(() =>
+      createCron({
+        time: '* * * * *',
+        command: '',
+        commanders: '',
+        stuckTimeout,
+      }),
+    ).toThrow(/无效的时长/);
+  }
+  expect(() =>
+    createCron({
+      time: '* * * * *',
+      command: '',
+      commanders: '',
+      // @ts-expect-error 无单位字符串不是 DurationInput，运行时仍拒绝
+      stuckTimeout: '10',
+    }),
+  ).toThrow(/无效的时长/);
 });
 
 test('转换为字符串', async () => {
@@ -150,6 +232,55 @@ describe('执行', () => {
     await promise;
   });
 
+  test('单轮失败写入 logger，调度继续', async () => {
+    const logger = createTestConsoleLogger();
+    const error = vitest.spyOn(logger, 'error').mockImplementation(() => {});
+    const cron = createCron(
+      { commanders: '', command: 'foo:bar', time: '* * * * * *' },
+      logger,
+    );
+    vitest.spyOn(cron.cache, 'setNX').mockRejectedValue(new Error('redis down'));
+    const promise = cron.start();
+    await sleep(2_000);
+    cron.stop();
+    await promise;
+    expect(error.mock.calls.length).toBeGreaterThan(0);
+    expect(error.mock.calls[0]![0]).toEqual(
+      expect.objectContaining({ message: 'redis down' }),
+    );
+    expect(error.mock.calls[0]![1]).toBe('定时任务 foo:bar 本轮执行失败，调度继续');
+  });
+
+  test('delay 到点后结束并清掉句柄', async () => {
+    vitest.useFakeTimers();
+    try {
+      const cron = createCron({ commanders: '', command: '', time: '* * * * *' });
+      const done = vitest.fn();
+      void cron.delay(1_000).then(done);
+      expect(cron.handle).toBeTruthy();
+      await vitest.advanceTimersByTimeAsync(1_000);
+      expect(done).toHaveBeenCalledTimes(1);
+      expect(cron.handle).toBeNull();
+    } finally {
+      vitest.useRealTimers();
+    }
+  });
+
+  test('stop 会提前结束正在等待的 delay', async () => {
+    vitest.useFakeTimers();
+    try {
+      const cron = createCron({ commanders: '', command: '', time: '* * * * *' });
+      const done = vitest.fn();
+      void cron.delay(60_000).then(done);
+      cron.stop();
+      await vitest.advanceTimersByTimeAsync(0);
+      expect(done).toHaveBeenCalledTimes(1);
+      expect(cron.stopping).toBe(true);
+    } finally {
+      vitest.useRealTimers();
+    }
+  });
+
   test('没有下一个任务时自动结束', async () => {
     const cron = createCron({ commanders: '', command: '', time: '* * * * *' });
     vitest.spyOn(cron.cronExpression, 'hasNext').mockImplementation(() => false);
@@ -172,6 +303,43 @@ test('队列等待时间不能超过任务时间间隔', () => {
       waitingTimeout: 40_000,
     }).getWaitingTimeout(60_000),
   ).toBe(40_000);
+  expect(
+    createCron({
+      command: '',
+      commanders: '',
+      waitingTimeout: '30s',
+    }).getWaitingTimeout(60_000),
+  ).toBe(30_000);
+  expect(
+    createCron({
+      command: '',
+      commanders: '',
+      waitingTimeout: '1m',
+    }).getWaitingTimeout(120_000),
+  ).toBe(60_000);
+  expect(
+    createCron({
+      command: '',
+      commanders: '',
+      waitingTimeout: 0,
+    }).getWaitingTimeout(60_000),
+  ).toBe(0);
+
+  expect(() =>
+    createCron({
+      command: '',
+      commanders: '',
+      waitingTimeout: -1,
+    }),
+  ).toThrow(/无效的时长/);
+  expect(() =>
+    createCron({
+      command: '',
+      commanders: '',
+      // @ts-expect-error 无单位字符串不是 DurationInput，运行时仍拒绝
+      waitingTimeout: '10',
+    }),
+  ).toThrow(/无效的时长/);
 });
 
 test('跨cron汇总全局运行与获胜层级', () => {
