@@ -50,8 +50,8 @@
     "formidable": "^3.5.4",
     "fresh": "^3.0.0",
     "mime-types": "^3.0.2",
-    "path-to-regexp": "9.0.0",
     "qs": "^6.17.1",
+    "rou3": "^1.0.0",
     "statuses": "^3.0.0",
     "type-is": "2.1.0",
     "vary": "^2.0.0"

@@ -53,7 +53,7 @@ export const parseFiles = async (
         // 顺序与运行时一致：全局 mount → 路由组 → 接口级
         const builderMiddlewareList = mount
           .concat(groupMiddlewareList)
-          .concat(builder['middlewareList'])
+          .concat(builder.getMiddlewareList())
           .filter((middleware) => middleware instanceof WebMiddleware) as WebMiddleware[];
 
         const uri = builder['uri'];
@@ -149,10 +149,17 @@ export const parseFiles = async (
   return [...new Set(usedTags)];
 };
 
-const normalizePath = (uri: string) => {
-  return uri.replace(/:([a-z0-9_?]+)/gi, (_, $1) => {
-    return `{${$1.replace(/[?]/g, '')}}`;
-  });
+/**
+ * 将 rou3 / URLPattern 风格路径收成 OpenAPI path template。
+ * - `:id` / `:id?` / `:path+` / `:path*` / `:id(\\d+)` → `{id}` / `{path}`
+ * - `**:rest` / `*:name` → `{rest}` / `{name}`
+ * - 无名 `*` / `**` → `{_}`
+ */
+export const normalizePath = (uri: string): string => {
+  return uri
+    .replace(/\*{1,2}:([A-Za-z_][A-Za-z0-9_]*)/g, '{$1}')
+    .replace(/:([A-Za-z_][A-Za-z0-9_]*)(?:\((?:\\.|[^)\\])*\))?[*+?]?/g, '{$1}')
+    .replace(/\*{1,2}/g, '{_}');
 };
 
 const getTagByFilename = (file: string) => {

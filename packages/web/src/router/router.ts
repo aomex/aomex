@@ -27,7 +27,7 @@ export class Router<
   }
 
   /**
-   * 接收Get和Head请求，路径规则请参考：https://www.npmjs.com/package/path-to-regexp
+   * 接收Get和Head请求，路径规则请参考：https://www.npmjs.com/package/rou3
    */
   public get<T extends WebMiddlewareToken[] | []>(
     uri: string | readonly string[],
@@ -37,7 +37,7 @@ export class Router<
   }
 
   /**
-   * 接收Query请求（RFC 10008），路径规则请参考：https://www.npmjs.com/package/path-to-regexp
+   * 接收Query请求（RFC 10008），路径规则请参考：https://www.npmjs.com/package/rou3
    *
    * 用于带请求体的安全、幂等查询；普通读操作请继续使用 `get`
    */
@@ -49,7 +49,7 @@ export class Router<
   }
 
   /**
-   * 接收Post请求，路径规则请参考：https://www.npmjs.com/package/path-to-regexp
+   * 接收Post请求，路径规则请参考：https://www.npmjs.com/package/rou3
    */
   public post<T extends WebMiddlewareToken[] | []>(
     uri: string | readonly string[],
@@ -59,7 +59,7 @@ export class Router<
   }
 
   /**
-   * 接收Put请求，路径规则请参考：https://www.npmjs.com/package/path-to-regexp
+   * 接收Put请求，路径规则请参考：https://www.npmjs.com/package/rou3
    */
   public put<T extends WebMiddlewareToken[] | []>(
     uri: string | readonly string[],
@@ -69,7 +69,7 @@ export class Router<
   }
 
   /**
-   * 接收Patch请求，路径规则请参考：https://www.npmjs.com/package/path-to-regexp
+   * 接收Patch请求，路径规则请参考：https://www.npmjs.com/package/rou3
    */
   public patch<T extends WebMiddlewareToken[] | []>(
     uri: string | readonly string[],
@@ -79,7 +79,7 @@ export class Router<
   }
 
   /**
-   * 接收Delete请求，路径规则请参考：https://www.npmjs.com/package/path-to-regexp
+   * 接收Delete请求，路径规则请参考：https://www.npmjs.com/package/rou3
    */
   public delete<T extends WebMiddlewareToken[] | []>(
     uri: string | readonly string[],
@@ -89,7 +89,7 @@ export class Router<
   }
 
   /**
-   * 接收所有请求方法，路径规则请参考：https://www.npmjs.com/package/path-to-regexp
+   * 接收所有请求方法，路径规则请参考：https://www.npmjs.com/package/rou3
    */
   public all<T extends WebMiddlewareToken[] | []>(
     uri: string | readonly string[],
@@ -99,7 +99,7 @@ export class Router<
   }
 
   /**
-   * 接收指定的请求方法，路径规则请参考：https://www.npmjs.com/package/path-to-regexp
+   * 接收指定的请求方法，路径规则请参考：https://www.npmjs.com/package/rou3
    */
   public customize<T extends WebMiddlewareToken[] | []>(
     methods: (typeof Builder.METHODS)[number][],
@@ -122,32 +122,26 @@ export class Router<
     }
   }
 
-  protected collect() {
-    const collections: Record<
-      (typeof Builder)['METHODS'][number],
-      { uri: string; isPureUri: boolean; match: Builder['match']; route: ComposeFn }[]
-    > = {
-      GET: [],
-      QUERY: [],
-      POST: [],
-      PUT: [],
-      PATCH: [],
-      DELETE: [],
-    };
+  protected collect(): {
+    uri: string;
+    methods: readonly (typeof Builder.METHODS)[number][];
+    route: ComposeFn;
+  }[] {
+    const list: {
+      uri: string;
+      methods: readonly (typeof Builder.METHODS)[number][];
+      route: ComposeFn;
+    }[] = [];
 
     for (let i = 0; i < this.builders.length; ++i) {
       const builder = this.builders[i]!;
-      const handler = {
+      list.push({
         uri: builder.uri,
-        isPureUri: builder.isPureUri(),
-        match: builder.match.bind(builder),
-        route: compose(this.middlewareList.concat(builder['middlewareList'])),
-      };
-      for (const method of builder['methods']) {
-        collections[method].push(handler);
-      }
+        methods: builder['methods'],
+        route: compose(this.middlewareList.concat(builder.getMiddlewareList())),
+      });
     }
 
-    return collections;
+    return list;
   }
 }

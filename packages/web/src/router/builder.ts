@@ -1,6 +1,6 @@
 import { Middleware, middleware, type OpenAPI } from '@aomex/common';
 import type { Union2Intersection } from '@aomex/internal-tools';
-import { match, type MatchFunction, type ParamData } from 'path-to-regexp';
+import { addRoute, createRouter } from 'rou3';
 import type { WebMiddlewareToken } from '../override';
 import type { WebContext } from '../http';
 
@@ -52,7 +52,6 @@ export interface BuilderOptions<
   action: (ctx: Builder.Context<Props, T>) => any;
 }
 
-const pureUriPattern = /^[\/a-z0-9-_]+$/i;
 const duplicatedSlash = /\/{2,}/g;
 const sideSlash = /(^\/|\/$)/g;
 
@@ -65,7 +64,6 @@ export class Builder<
   public readonly uri: string;
   public readonly docs: Builder.Docs;
   protected readonly middlewareList: WebMiddlewareToken[];
-  protected readonly matchFn: MatchFunction<ParamData>;
 
   constructor(
     prefix: string,
@@ -75,21 +73,23 @@ export class Builder<
   ) {
     this.uri =
       '/' + (prefix + uri).replaceAll(duplicatedSlash, '/').replaceAll(sideSlash, '');
+    this.assertUri(this.uri);
     this.docs = { ...options.docs };
     this.docs.showInOpenapi ??= true;
     this.middlewareList = [
       ...(options.mount || []),
-      middleware.web((ctx, _) => options.action(ctx as any)),
+      middleware.web(function action(ctx, _) {
+        return options.action(ctx as any);
+      }),
     ];
-    this.matchFn = match(this.uri);
   }
 
-  public isPureUri() {
-    return pureUriPattern.test(this.uri);
+  getMiddlewareList() {
+    return [...this.middlewareList];
   }
 
-  public match(pathname: string): Record<string, unknown> | false {
-    const matchResult = this.matchFn(pathname);
-    return matchResult ? matchResult.params : false;
+  /** 用 rou3 校验路径语法；非法时抛出原错误 */
+  protected assertUri(uri: string) {
+    addRoute(createRouter(), 'GET', uri);
   }
 }

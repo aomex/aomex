@@ -4,38 +4,13 @@ import {
   type GlobPathOptions,
   getFileValues,
 } from '@aomex/internal-file-import';
+import { addRoute, createRouter, findRoute, type RouterContext } from 'rou3';
 import type { WebMiddleware } from '../override';
-import type { WebRequest } from '../http';
 import { Router } from './router';
-import type { Builder } from './builder';
 
 export const routers = (options: GlobPathOptions | Router[]): WebMiddleware => {
   let initialized: boolean = false;
-  const staticCollections: Record<WebRequest['method'], Record<string, ComposeFn>> = {
-    GET: {},
-    QUERY: {},
-    POST: {},
-    PUT: {},
-    PATCH: {},
-    DELETE: {},
-    OPTIONS: {},
-    HEAD: {},
-  };
-  const dynamicCollections: Record<
-    WebRequest['method'],
-    { match: Builder['match']; route: ComposeFn }[]
-  > = {
-    GET: [],
-    QUERY: [],
-    POST: [],
-    PUT: [],
-    PATCH: [],
-    DELETE: [],
-    OPTIONS: [],
-    HEAD: [],
-  };
-  staticCollections.HEAD = staticCollections.GET;
-  dynamicCollections.HEAD = dynamicCollections.GET;
+  const tree: RouterContext<ComposeFn> = createRouter();
 
   let routers: Router[];
   let promise: Promise<void> = Promise.resolve();
@@ -53,22 +28,14 @@ export const routers = (options: GlobPathOptions | Router[]): WebMiddleware => {
 
   const initialize = () => {
     for (let i = 0; i < routers.length; ++i) {
-      const router = routers[i]!;
-      const subCollections = router['collect']();
-      const methods = Object.keys(
-        subCollections,
-      ) as unknown as (typeof Builder)['METHODS'];
-      methods.forEach((method) => {
-        subCollections[method].forEach((item) => {
-          if (item.isPureUri) {
-            if (!Object.hasOwn(staticCollections[method], item.uri)) {
-              staticCollections[method][item.uri] = item.route;
-            }
-          } else {
-            dynamicCollections[method].push({ match: item.match, route: item.route });
-          }
-        });
-      });
+      const collected = routers[i]!['collect']();
+      for (let j = 0; j < collected.length; ++j) {
+        const item = collected[j]!;
+        for (const method of item.methods) {
+          // 同 method+uri 重复注册时，rou3 查找仍取先注册者
+          addRoute(tree, method, item.uri, item.route);
+        }
+      }
     }
     initialized = true;
   };
@@ -77,26 +44,32 @@ export const routers = (options: GlobPathOptions | Router[]): WebMiddleware => {
     if (!routers) await promise;
     if (!initialized) initialize();
 
-    const { method, pathname } = ctx.request;
+    const rawMethod = ctx.request.method;
+    // HEAD 复用 GET 路由表（与旧实现一致）
+    const method = rawMethod === 'HEAD' ? 'GET' : rawMethod;
+    const hit = findRoute(tree, method, ctx.request.pathname);
+    if (!hit) return next();
 
-    const staticCollection = staticCollections[method] || {};
-    if (Object.hasOwn(staticCollection, pathname)) {
-      return staticCollection[pathname]!(ctx, next);
-    }
-
-    const dynamicCollection = dynamicCollections[method] || [];
-    for (let i = 0, len = dynamicCollection.length; i < len; ++i) {
-      const params = dynamicCollection[i]!.match(pathname);
-      if (params) {
-        ctx.request.params = params;
-        return dynamicCollection[i]!.route(ctx, next);
-      }
-    }
-
-    return next();
+    ctx.request.params = decodeRouteParams(hit.params);
+    return hit.data(ctx, next);
   });
 };
 
 const isRouters = (options: GlobPathOptions | Router[]): options is Router[] => {
   return Array.isArray(options) && options.some((item) => item instanceof Router);
+};
+
+/** rou3 参数做 decodeURIComponent；无参数时用无原型空对象 */
+const decodeRouteParams = (params?: Record<string, string>): Record<string, unknown> => {
+  const out: Record<string, unknown> = Object.create(null);
+  if (!params) return out;
+  for (const key of Object.keys(params)) {
+    const value = params[key]!;
+    try {
+      out[key] = decodeURIComponent(value);
+    } catch {
+      out[key] = value;
+    }
+  }
+  return out;
 };
