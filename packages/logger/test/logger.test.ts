@@ -1,5 +1,7 @@
 import { internalDestroyServices } from '@aomex/common';
+import path from 'node:path';
 import timers from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test, vitest } from 'vitest';
 import { Logger, LOGGER_LEVELS, ConsoleTransport, type LogRecord } from '../src';
 import { MockTransport } from './mocks/mock-transport';
@@ -469,6 +471,9 @@ test('error(err) 序列化 stack，message 默认取 err.message', async () => {
 /** 固定夹具根路径：避免与 `process.cwd()`（如容器 WORKDIR=/app）撞车导致默认 basePath 改写断言 */
 const FIXTURE_ROOT = '/__aomex_logger_fixture__';
 
+/** clean-stack 会把帧内 `\` 统一成 `/`，断言与拼栈都用正斜杠形态 */
+const slashCwd = () => process.cwd().replaceAll('\\', '/');
+
 const sampleDirtyStack = `Error: boom
     at business (${FIXTURE_ROOT}/src/foo.ts:10:5)
     at Object.<anonymous> (${FIXTURE_ROOT}/node_modules/lib/index.js:1:1)
@@ -537,7 +542,7 @@ test('cleanStack.nodeModules: false 保留依赖帧，仍去掉 Node 内核帧',
 });
 
 test('cleanStack.nodeModules: false + 默认 pretty/basePath 相对化 cwd 下路径', async () => {
-  const cwd = process.cwd();
+  const cwd = slashCwd();
   const transport = new MockTransport();
   const logger = new Logger({
     transports: [{ transport }],
@@ -621,7 +626,7 @@ test('cleanStack.exclude 在 nodeModules: false 时仍生效；空串忽略', as
 });
 
 test('cleanStack 单次清洗：cwd 根目录入口帧相对化后仍保留', async () => {
-  const cwd = process.cwd();
+  const cwd = slashCwd();
   const transport = new MockTransport();
   const logger = new Logger({ transports: [{ transport }], cleanStack: true });
   const err = new Error('boom');
@@ -694,7 +699,7 @@ test('cleanStack.basePath 转为相对路径', async () => {
 });
 
 test('cleanStack 默认 basePath 为 process.cwd()', async () => {
-  const cwd = process.cwd();
+  const cwd = slashCwd();
   const transport = new MockTransport();
   const logger = new Logger({ transports: [{ transport }], cleanStack: true });
   const err = new Error('boom');
@@ -709,7 +714,7 @@ test('cleanStack 默认 basePath 为 process.cwd()', async () => {
 });
 
 test('cleanStack.basePath: false 不相对化（并关 pretty 以免收成 ~）', async () => {
-  const cwd = process.cwd();
+  const cwd = slashCwd();
   const transport = new MockTransport();
   const logger = new Logger({
     transports: [{ transport }],
@@ -727,15 +732,18 @@ test('cleanStack.basePath: false 不相对化（并关 pretty 以免收成 ~）'
 });
 
 test('cleanStack 默认 pretty + basePath 缩短项目路径', async () => {
-  const cwd = process.cwd();
+  const cwd = slashCwd();
   const transport = new MockTransport();
   const logger = new Logger({
     transports: [{ transport }],
     cleanStack: true,
   });
+  // Windows 上 `file://${cwd}` 会拼成非法的 `file://D:/...`（少一个 /），
+  // clean-stack 的 basePath 匹配不到；须用 pathToFileURL 得到 `file:///D:/...`。
+  const fileUrl = pathToFileURL(path.join(process.cwd(), 'src', 'foo.ts')).href;
   const err = new Error('boom');
   err.stack = `Error: boom
-    at business (file://${cwd}/src/foo.ts:10:5)
+    at business (${fileUrl}:10:5)
     at Module._compile (node:internal/modules/cjs/loader:1521:14)`;
   logger.error(err);
   await logger.flush();
