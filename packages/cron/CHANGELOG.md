@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.15.0](https://github.com/aomex/aomex/compare/v4.14.0...v4.15.0) (2026-12-04)
+
+### Bug Fixes
+
+* **cron:** 移除 isAlive 未实现的 maxTimeoutMS 参数 ([f4ab1c2](https://github.com/aomex/aomex/commit/f4ab1c21373bf02f2a5518e1da5341c60c654cad))
+
+### Features
+
+* **cron:** 增设卡住超时时间强制终止定时任务 ([9be454f](https://github.com/aomex/aomex/commit/9be454f2ea05144c1cb082b834f3d7c99641d486))
+
+
 # [4.14.0](https://github.com/aomex/aomex/compare/v4.13.0...v4.14.0) (2026-12-03)
 
 **Note:** Version bump only for package @aomex/cron

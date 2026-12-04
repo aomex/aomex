@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.15.0](https://github.com/aomex/aomex/compare/v4.14.0...v4.15.0) (2026-12-04)
+
+### Features
+
+* **cron:** 增设卡住超时时间强制终止定时任务 ([9be454f](https://github.com/aomex/aomex/commit/9be454f2ea05144c1cb082b834f3d7c99641d486))
+
+
 # [4.14.0](https://github.com/aomex/aomex/compare/v4.13.0...v4.14.0) (2026-12-03)
 
 **Note:** Version bump only for package @aomex/console
