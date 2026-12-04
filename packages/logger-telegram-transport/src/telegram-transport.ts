@@ -10,8 +10,8 @@ export type TelegramDedupeBindingKeys = 'all' | readonly string[];
 
 export interface TelegramDedupeOptions {
   /**
-   * 合并间隔（毫秒）。默认 `30_000`。
-   * 间隔内相同指纹只发一条，正文带 `(×N)`。
+   * 合并间隔（毫秒）。默认 `60_000`。
+   * 间隔内相同指纹合并为一条：首条完整正文，第 2 条起在下方追加时间与 bindings。
    */
   interval?: number;
   /**
@@ -19,7 +19,10 @@ export interface TelegramDedupeOptions {
    * 避免业务侧关联字段拆散合并；需要时自行传 `'all'` 或键名白名单。
    */
   bindingKeys?: TelegramDedupeBindingKeys;
-  /** 自定义指纹；默认走 `fingerprintLog` */
+  /**
+   * 自定义合并指纹。不传时按 `level` + `message` + `exception` 生成；
+   * 是否纳入 bindings 由 `bindingKeys` 决定。
+   */
   fingerprint?: (log: LogRecord) => string;
 }
 
@@ -32,11 +35,13 @@ export interface TelegramTransportOptions {
    * 请求总超时（毫秒，含 auto-retry 等待）。默认 `120_000`。
    */
   timeout?: number;
-  /** 自定义消息正文；默认 `formatTelegramMessage` */
+  /**
+   * 自定义消息正文。不传时为：`[level] 时间`、message、可选 bindings / exception。
+   */
   format?: (log: LogRecord) => string;
   /**
-   * 间隔内相同指纹合并为一条后再发送。默认开启（间隔 30s，指纹不含 bindings）。
-   * 传 `false` 则每条立即发送。
+   * 间隔内相同指纹合并为一条后再发送。默认关闭（每条立即发送）。
+   * 传 `true` 时默认间隔 60s，指纹不含 bindings；也可传选项对象细调。
    */
   dedupe?: boolean | TelegramDedupeOptions;
 }
@@ -48,8 +53,7 @@ type TelegramDedupeConfig = {
 };
 
 type DedupeBufferEntry = {
-  log: LogRecord;
-  count: number;
+  logs: LogRecord[];
   timer: ReturnType<typeof setTimeout>;
 };
 
@@ -105,10 +109,10 @@ export class TelegramTransport extends Transport {
   protected resolveDedupe(
     dedupe: boolean | TelegramDedupeOptions | undefined,
   ): TelegramDedupeConfig | false {
-    if (dedupe === false) return false;
-    const opts = dedupe === true || dedupe == null ? {} : dedupe;
+    if (dedupe == null || dedupe === false) return false;
+    const opts = dedupe === true ? {} : dedupe;
     return {
-      interval: opts.interval ?? 30_000,
+      interval: opts.interval ?? 60_000,
       bindingKeys: opts.bindingKeys,
       fingerprint: opts.fingerprint,
     };
@@ -134,13 +138,28 @@ export class TelegramTransport extends Transport {
     return `${text.slice(0, TELEGRAM_MESSAGE_MAX_LENGTH - 1)}…`;
   }
 
-  protected formatBufferedMessage(log: LogRecord, count: number): string {
-    let text = this.formatMessage(log);
-    if (count > 1) {
-      text += `\n(×${count})`;
+  /**
+   * 合并窗口产出的正文：首条走 `formatMessage`；
+   * 其后每条追加一行时间（ISO）与 bindings（若有）。
+   */
+  protected formatBufferedMessage(logs: LogRecord[]): string {
+    const [first, ...rest] = logs;
+    let text = this.formatMessage(first!);
+    if (rest.length > 0) {
+      // 与首条之间空两行
+      text += `\n\n\n${rest.map((log) => this.formatDedupeRepeat(log)).join('\n')}`;
     }
     if (text.length <= TELEGRAM_MESSAGE_MAX_LENGTH) return text;
     return `${text.slice(0, TELEGRAM_MESSAGE_MAX_LENGTH - 1)}…`;
+  }
+
+  /** 合并窗口内第 2 条及之后：`时间` + 可选 `bindings` JSON */
+  protected formatDedupeRepeat(log: LogRecord): string {
+    let line = log.timestamp.toISOString();
+    if (log.bindings) {
+      line += ` ${JSON.stringify(log.bindings)}`;
+    }
+    return line;
   }
 
   /** 解析最终指纹（自定义 `fingerprint` 优先） */
@@ -209,7 +228,7 @@ export class TelegramTransport extends Transport {
     const fp = this.fingerprint(log);
     const existing = this.buffer.get(fp);
     if (existing) {
-      existing.count += 1;
+      existing.logs.push(log);
       return;
     }
 
@@ -220,7 +239,7 @@ export class TelegramTransport extends Transport {
       });
     }, dedupe.interval);
     timer.unref?.();
-    this.buffer.set(fp, { log, count: 1, timer });
+    this.buffer.set(fp, { logs: [log], timer });
   }
 
   protected async flushBuffer(): Promise<void> {
@@ -234,9 +253,7 @@ export class TelegramTransport extends Transport {
     clearTimeout(entry.timer);
     this.buffer.delete(fp);
 
-    const task = this.sendText(
-      this.formatBufferedMessage(entry.log, entry.count),
-    ).finally(() => {
+    const task = this.sendText(this.formatBufferedMessage(entry.logs)).finally(() => {
       this.pending.delete(task);
     });
     this.pending.add(task);

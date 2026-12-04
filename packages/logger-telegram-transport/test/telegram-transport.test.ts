@@ -79,11 +79,11 @@ test('formatTelegramMessage 超长截断', () => {
   expect(text.endsWith('…')).toBe(true);
 });
 
-test('构造时挂上 autoRetry，默认超时 120s，默认开启 dedupe 30s', () => {
+test('构造时挂上 autoRetry，默认超时 120s，默认关闭 dedupe', () => {
   const t = new TelegramTransport({ botToken: TOKEN, chatId: CHAT });
   expect(t['api'].config.installedTransformers().length).toBeGreaterThanOrEqual(1);
   expect(t['timeout']).toBe(120_000);
-  expect(t['dedupe']).toMatchObject({ interval: 30_000 });
+  expect(t['dedupe']).toBe(false);
 });
 
 test('通过 api.sendMessage 发送', async () => {
@@ -268,7 +268,55 @@ test('fingerprintLog 含 exception', () => {
   expect(withEx).not.toBe(without);
 });
 
-test('dedupe 窗口内相同指纹合并为一条并带 ×N', async () => {
+test('formatBufferedMessage：首条完整，其后追加时间与 bindings', () => {
+  const t = new TelegramTransport({ botToken: TOKEN, chatId: CHAT });
+  const text = t['formatBufferedMessage']([
+    baseLog({
+      level: 'error',
+      message: 'boom',
+      timestamp: new Date('2024-10-30T14:03:03.000Z'),
+      bindings: { rid: 'r1' },
+    }),
+    baseLog({
+      level: 'error',
+      message: 'boom',
+      timestamp: new Date('2024-10-30T14:03:05.000Z'),
+      bindings: { rid: 'r2' },
+    }),
+    baseLog({
+      level: 'error',
+      message: 'boom',
+      timestamp: new Date('2024-10-30T14:03:08.000Z'),
+    }),
+  ]);
+  expect(text).toContain('[error] 2024-10-30T14:03:03.000Z');
+  expect(text).toContain('boom');
+  expect(text).toContain('{"rid":"r1"}');
+  expect(text).toContain(
+    '{"rid":"r1"}\n\n\n2024-10-30T14:03:05.000Z {"rid":"r2"}\n2024-10-30T14:03:08.000Z',
+  );
+  expect(text).not.toContain('(×');
+});
+
+test('formatBufferedMessage 超长截断', () => {
+  const t = new TelegramTransport({ botToken: TOKEN, chatId: CHAT });
+  const logs = [
+    baseLog({ level: 'error', message: 'head' }),
+    ...Array.from({ length: 200 }, (_, i) =>
+      baseLog({
+        level: 'error',
+        message: 'head',
+        timestamp: new Date(Date.UTC(2024, 0, 1, 0, 0, i)),
+        bindings: { rid: `r-${i}-${'x'.repeat(40)}` },
+      }),
+    ),
+  ];
+  const text = t['formatBufferedMessage'](logs);
+  expect(text.length).toBe(TELEGRAM_MESSAGE_MAX_LENGTH);
+  expect(text.endsWith('…')).toBe(true);
+});
+
+test('dedupe 窗口内相同指纹合并：其后附时间与 bindings', async () => {
   vitest.useFakeTimers();
   const t = new TelegramTransport({
     botToken: TOKEN,
@@ -281,6 +329,7 @@ test('dedupe 窗口内相同指纹合并为一条并带 ×N', async () => {
     baseLog({
       level: 'error',
       message: 'boom',
+      timestamp: new Date('2024-10-30T14:03:03.000Z'),
       bindings: { rid: 'r1' },
     }),
   );
@@ -288,6 +337,7 @@ test('dedupe 窗口内相同指纹合并为一条并带 ×N', async () => {
     baseLog({
       level: 'error',
       message: 'boom',
+      timestamp: new Date('2024-10-30T14:03:05.000Z'),
       bindings: { rid: 'r2' },
     }),
   );
@@ -295,29 +345,33 @@ test('dedupe 窗口内相同指纹合并为一条并带 ×N', async () => {
 
   await vitest.advanceTimersByTimeAsync(5_000);
   expect(spy).toHaveBeenCalledOnce();
-  expect(String(spy.mock.calls[0]![1])).toContain('(×2)');
-  expect(String(spy.mock.calls[0]![1])).toContain('boom');
+  const body = String(spy.mock.calls[0]![1]);
+  expect(body).toContain('boom');
+  expect(body).toContain('{"rid":"r1"}');
+  expect(body).toContain('2024-10-30T14:03:05.000Z {"rid":"r2"}');
+  expect(body).not.toContain('(×');
 });
 
-test('默认开启 dedupe，间隔 30s', async () => {
+test('dedupe: true 默认间隔 60s', async () => {
   vitest.useFakeTimers();
   const t = new TelegramTransport({
     botToken: TOKEN,
     chatId: CHAT,
+    dedupe: true,
   });
+  expect(t['dedupe']).toMatchObject({ interval: 60_000 });
   const spy = spySendMessage(t);
   await t.consume(baseLog({ level: 'error', message: 'a' }));
-  await vitest.advanceTimersByTimeAsync(29_999);
+  await vitest.advanceTimersByTimeAsync(59_999);
   expect(spy).not.toHaveBeenCalled();
   await vitest.advanceTimersByTimeAsync(1);
   expect(spy).toHaveBeenCalledOnce();
 });
 
-test('dedupe: false 立即发送', async () => {
+test('默认关闭 dedupe，立即发送', async () => {
   const t = new TelegramTransport({
     botToken: TOKEN,
     chatId: CHAT,
-    dedupe: false,
   });
   const spy = spySendMessage(t);
   await t.consume(baseLog({ level: 'error', message: 'a' }));
@@ -350,7 +404,7 @@ test('dedupe flush 提前刷出缓冲', async () => {
   await t.flush();
   expect(spy).toHaveBeenCalledOnce();
   expect(String(spy.mock.calls[0]![1])).toContain('early');
-  expect(String(spy.mock.calls[0]![1])).not.toContain('(×');
+  expect(String(spy.mock.calls[0]![1])).not.toMatch(/\n\d{4}-/);
 });
 
 test('dedupe 自定义 fingerprint', async () => {
@@ -364,11 +418,26 @@ test('dedupe 自定义 fingerprint', async () => {
     },
   });
   const spy = spySendMessage(t);
-  await t.consume(baseLog({ level: 'error', message: 'a' }));
-  await t.consume(baseLog({ level: 'warn', message: 'b' }));
+  await t.consume(
+    baseLog({
+      level: 'error',
+      message: 'a',
+      timestamp: new Date('2024-10-30T14:00:00.000Z'),
+    }),
+  );
+  await t.consume(
+    baseLog({
+      level: 'warn',
+      message: 'b',
+      timestamp: new Date('2024-10-30T14:00:01.000Z'),
+      bindings: { x: 1 },
+    }),
+  );
   await vitest.advanceTimersByTimeAsync(1_000);
   expect(spy).toHaveBeenCalledOnce();
-  expect(String(spy.mock.calls[0]![1])).toContain('(×2)');
+  const body = String(spy.mock.calls[0]![1]);
+  expect(body).toContain('a');
+  expect(body).toContain('2024-10-30T14:00:01.000Z {"x":1}');
 });
 
 test('dedupe 定时刷出失败时 console.error', async () => {

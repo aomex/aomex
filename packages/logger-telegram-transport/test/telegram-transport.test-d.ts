@@ -16,9 +16,14 @@ import {
     chatId: 'x',
     timeout: 1000,
     format: (log) => log.message,
-    dedupe: true,
+    dedupe: false,
   };
   void full;
+  void new TelegramTransport({
+    botToken: '1:a',
+    chatId: 1,
+    dedupe: true,
+  });
   const withDedupe: TelegramTransportOptions = {
     botToken: '1:a',
     chatId: 1,
@@ -80,6 +85,10 @@ import {
   t.api;
   // @ts-expect-error formatTelegramMessage 为 protected
   t.formatTelegramMessage;
+  // @ts-expect-error formatBufferedMessage 为 protected
+  t.formatBufferedMessage;
+  // @ts-expect-error formatDedupeRepeat 为 protected
+  t.formatDedupeRepeat;
   // @ts-expect-error fingerprintLog 为 protected
   t.fingerprintLog;
 }
