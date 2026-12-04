@@ -44,7 +44,7 @@ export interface CropProps {
      * });
      * ```
      */
-    isAlive: (maxTimeoutMS?: number) => boolean;
+    isAlive: () => boolean;
     /**
      * 是否仍处于触发当前任务的时间段，即下一次任务还没出发。判断方式：`nextScheduleTime > now`。
      * 每次调用都把卡住倒计时从现在重新计算，返回值不影响续期。
