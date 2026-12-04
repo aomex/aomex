@@ -12,7 +12,7 @@ declare module '@aomex/common' {
       fn:
         | ConsoleMiddlewareArguments<Middleware.MergeDeps<Props, Deps>>['fn']
         | ConsoleMiddlewareArguments<Middleware.MergeDeps<Props, Deps>>,
-    ) => object extends Deps
+    ) => Middleware.IsBlankObject<Deps> extends true
       ? ConsoleMiddleware<Props>
       : ConsoleMiddleware<Props> & {
           _contextType: Middleware.WithDeps<ConsoleContext, Deps>;

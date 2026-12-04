@@ -10,7 +10,7 @@ declare module './middleware' {
     readonly mixin: {
       <Props extends object = object>(
         fn: (ctx: NonReadonly<Middleware.MergeDeps<Props, Deps>>, next: Next) => any,
-      ): object extends Deps
+      ): Middleware.IsBlankObject<Deps> extends true
         ? MixinMiddleware<Props>
         : MixinMiddleware<Props> & {
             _contextType: Middleware.WithDeps<object, Deps>;

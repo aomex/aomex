@@ -12,7 +12,7 @@ declare module '@aomex/common' {
       fn:
         | SocketMiddlewareArguments<Middleware.MergeDeps<Props, Deps>>['fn']
         | SocketMiddlewareArguments<Middleware.MergeDeps<Props, Deps>>,
-    ) => object extends Deps
+    ) => Middleware.IsBlankObject<Deps> extends true
       ? SocketMiddleware<Props>
       : SocketMiddleware<Props> & {
           _contextType: Middleware.WithDeps<WebsocketContext, Deps>;

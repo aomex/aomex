@@ -11,26 +11,32 @@ export declare namespace Middleware {
           : never
         : never;
 
-  /** 合并依赖；默认 `object` 不参与交叉 */
-  export type MergeDeps<
-    Current extends object,
-    Next extends object,
-  > = object extends Current
-    ? object extends Next
-      ? Current
-      : Next
-    : object extends Next
-      ? Current
-      : Flatten<Current & Next>;
+  /**
+   * 无已知键的空白对象（`object` / `{}`）。
+   * 注意：`{ a?: string }` 全 optional 仍有 keyof，**不是**空白；
+   * 旧写法 `object extends T` 会把全 optional 误判为空并丢掉依赖。
+   */
+  export type IsBlankObject<T extends object> = keyof T extends never ? true : false;
+
+  /** 合并依赖；空白 `object`/`{}` 不参与交叉，全 optional 的 Props 会保留 */
+  export type MergeDeps<Current extends object, Next extends object> =
+    IsBlankObject<Current> extends true
+      ? IsBlankObject<Next> extends true
+        ? Current
+        : Next
+      : IsBlankObject<Next> extends true
+        ? Current
+        : Flatten<Current & Next>;
 
   export type Flatten<T extends object> = { [K in keyof T]: T[K] } & {};
 
   /** 把 Deps 叠到平台上下文上 */
-  export type WithDeps<Ctx extends object, Deps extends object> = object extends Deps
-    ? Ctx
-    : object extends Ctx
-      ? Flatten<Deps>
-      : Ctx & Flatten<Deps>;
+  export type WithDeps<Ctx extends object, Deps extends object> =
+    IsBlankObject<Deps> extends true
+      ? Ctx
+      : IsBlankObject<Ctx> extends true
+        ? Flatten<Deps>
+        : Ctx & Flatten<Deps>;
 
   export type Fn<Ctx = any> = (ctx: Ctx, next: Next) => any;
 

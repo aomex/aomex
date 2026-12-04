@@ -11,7 +11,7 @@ declare module '@aomex/common' {
       fn:
         | WebMiddlewareArguments<Middleware.MergeDeps<Props, Deps>>['fn']
         | WebMiddlewareArguments<Middleware.MergeDeps<Props, Deps>>,
-    ) => object extends Deps
+    ) => Middleware.IsBlankObject<Deps> extends true
       ? WebMiddleware<Props>
       : WebMiddleware<Props> & {
           _contextType: Middleware.WithDeps<WebContext, Deps>;

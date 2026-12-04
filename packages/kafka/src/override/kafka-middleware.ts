@@ -11,7 +11,7 @@ declare module '@aomex/common' {
       fn:
         | KafkaMiddlewareArguments<Middleware.MergeDeps<Props, Deps>>['fn']
         | KafkaMiddlewareArguments<Middleware.MergeDeps<Props, Deps>>,
-    ) => object extends Deps
+    ) => Middleware.IsBlankObject<Deps> extends true
       ? KafkaMiddleware<Props>
       : KafkaMiddleware<Props> & {
           _contextType: Middleware.WithDeps<Kafka.Context, Deps>;

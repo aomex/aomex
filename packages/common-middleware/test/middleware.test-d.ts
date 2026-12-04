@@ -167,14 +167,24 @@ middleware.mixin<{ test1: 'a'; test2: boolean }>((ctx) => {
     expectType<TypeEqual<{ id: number }, typeof ctx>>(true);
   });
 
+  // 全 optional 不得被 `object extends T` 误判为空而丢掉
   const optionalMd = middleware.mixin<{ name?: string }>(() => {});
   middleware.dependsOn(optionalMd).mixin((ctx) => {
-    expectType<{ name?: string }>(ctx);
+    expectType<TypeEqual<{ name?: string }, typeof ctx>>(true);
   });
 
   const emptyMd = middleware.mixin<{}>(() => {});
   middleware.dependsOn(emptyMd).mixin((ctx) => {
     expectType<object>(ctx);
+  });
+}
+
+// dependsOn：unique symbol 可选键也要保留
+{
+  const key: unique symbol = Symbol();
+  const md = middleware.mixin<{ [key]?: () => void; tag?: string }>(() => {});
+  middleware.dependsOn(md).mixin((ctx) => {
+    expectType<TypeEqual<{ [key]?: () => void; tag?: string }, typeof ctx>>(true);
   });
 }
 
