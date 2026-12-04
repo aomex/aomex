@@ -1,15 +1,23 @@
-# aomex
+<p align="center">
+  <img src="./aomex-avatar.jpg" width="128" alt="aomex" />
+</p>
 
-类型安全的 Node.js 框架。同一套中间件，同时写 Web 与 Console。
+<h1 align="center">aomex</h1>
 
-文档：https://aomex.js.org
+<p align="center">类型安全的 Node.js 框架。同一套中间件，同时写 Web 与 Console。</p>
 
-![node version](https://img.shields.io/node/v/%40aomex%2Fcommon?logo=node.js)
-![npm peer typescript version](https://img.shields.io/npm/dependency-version/%40aomex%2Fcommon/peer/typescript?logo=typescript)
-![GitHub Workflow Status (lint)](https://img.shields.io/github/actions/workflow/status/aomex/aomex/lint.yml?branch=main&label=lint&logo=eslint)
-![GitHub Workflow Status (test)](https://img.shields.io/github/actions/workflow/status/aomex/aomex/test.yml?branch=main&label=test&logo=vitest)
-![Codecov](https://img.shields.io/codecov/c/github/aomex/aomex?logo=codecov)
-![License](https://img.shields.io/github/license/aomex/aomex?logo=open-source-initiative)
+<p align="center">
+  <a href="https://aomex.js.org">文档</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/node/v/%40aomex%2Fcommon?logo=node.js" alt="node version" />
+  <img src="https://img.shields.io/npm/dependency-version/%40aomex%2Fcommon/peer/typescript?logo=typescript" alt="npm peer typescript version" />
+  <img src="https://img.shields.io/github/actions/workflow/status/aomex/aomex/lint.yml?branch=main&label=lint&logo=eslint" alt="lint" />
+  <img src="https://img.shields.io/github/actions/workflow/status/aomex/aomex/test.yml?branch=main&label=test&logo=vitest" alt="test" />
+  <img src="https://img.shields.io/codecov/c/github/aomex/aomex?logo=codecov" alt="Codecov" />
+  <img src="https://img.shields.io/github/license/aomex/aomex?logo=open-source-initiative" alt="License" />
+</p>
 
 # 特性
 
