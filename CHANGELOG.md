@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.16.0](https://github.com/aomex/aomex/compare/v4.15.0...v4.16.0) (2026-12-04)
+
+### Features
+
+* **logger-telegram-transport:** 优化 dedupe 合并策略 ([c214e72](https://github.com/aomex/aomex/commit/c214e72d743bae4c58fb4f8a9c6b78ed47eabf47))
+* **logger:** 添加 cleanStack 选项以清洗错误堆栈信息 ([5c72c93](https://github.com/aomex/aomex/commit/5c72c932d31d0ed0072f0973800f8068d5ae4bc5))
+
+
 # [4.15.0](https://github.com/aomex/aomex/compare/v4.14.0...v4.15.0) (2026-12-04)
 
 ### Bug Fixes

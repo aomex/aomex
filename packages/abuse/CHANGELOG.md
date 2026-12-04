@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.16.0](https://github.com/aomex/aomex/compare/v4.15.0...v4.16.0) (2026-12-04)
+
+**Note:** Version bump only for package @aomex/abuse
+
+
+
+
+
 # [4.15.0](https://github.com/aomex/aomex/compare/v4.14.0...v4.15.0) (2026-12-04)
 
 **Note:** Version bump only for package @aomex/abuse
