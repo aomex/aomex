@@ -466,6 +466,340 @@ test('error(err) 序列化 stack，message 默认取 err.message', async () => {
   });
 });
 
+/** 固定夹具根路径：避免与 `process.cwd()`（如容器 WORKDIR=/app）撞车导致默认 basePath 改写断言 */
+const FIXTURE_ROOT = '/__aomex_logger_fixture__';
+
+const sampleDirtyStack = `Error: boom
+    at business (${FIXTURE_ROOT}/src/foo.ts:10:5)
+    at Object.<anonymous> (${FIXTURE_ROOT}/node_modules/lib/index.js:1:1)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)
+    at Object.<anonymous> (${FIXTURE_ROOT}/.pnpm/x@1.0.0/node_modules/x/dist.js:2:3)
+    at Function.Module.runMain (node:internal/modules/run_main:129:12)`;
+
+const sampleCleanBusinessStack = `Error: boom\n    at business (${FIXTURE_ROOT}/src/foo.ts:10:5)`;
+
+test('cleanStack 默认关闭，保留完整 stack', async () => {
+  const transport = new MockTransport();
+  const logger = new Logger({ transports: [{ transport }] });
+  const err = new Error('boom');
+  err.stack = sampleDirtyStack;
+  logger.error(err);
+  await logger.flush();
+  expect(transport.messages[0]!.exception?.stack).toBe(sampleDirtyStack);
+});
+
+test('cleanStack: false 显式关闭', async () => {
+  const transport = new MockTransport();
+  const logger = new Logger({ transports: [{ transport }], cleanStack: false });
+  const err = new Error('boom');
+  err.stack = sampleDirtyStack;
+  logger.error(err);
+  await logger.flush();
+  expect(transport.messages[0]!.exception?.stack).toBe(sampleDirtyStack);
+});
+
+test('cleanStack: true 去掉 node_modules 与 Node 内核帧', async () => {
+  const transport = new MockTransport();
+  const logger = new Logger({ transports: [{ transport }], cleanStack: true });
+  const err = new Error('boom');
+  err.stack = sampleDirtyStack;
+  logger.error(err);
+  await logger.flush();
+  expect(transport.messages[0]!.exception?.stack).toBe(sampleCleanBusinessStack);
+});
+
+test('cleanStack: {} 等同于 true（仅删帧）', async () => {
+  const transport = new MockTransport();
+  const logger = new Logger({ transports: [{ transport }], cleanStack: {} });
+  const err = new Error('boom');
+  err.stack = sampleDirtyStack;
+  logger.error(err);
+  await logger.flush();
+  expect(transport.messages[0]!.exception?.stack).toBe(sampleCleanBusinessStack);
+});
+
+test('cleanStack.nodeModules: false 保留依赖帧，仍去掉 Node 内核帧', async () => {
+  const transport = new MockTransport();
+  const logger = new Logger({
+    transports: [{ transport }],
+    cleanStack: { nodeModules: false },
+  });
+  const err = new Error('boom');
+  err.stack = sampleDirtyStack;
+  logger.error(err);
+  await logger.flush();
+  expect(transport.messages[0]!.exception?.stack).toBe(
+    `Error: boom
+    at business (${FIXTURE_ROOT}/src/foo.ts:10:5)
+    at Object.<anonymous> (${FIXTURE_ROOT}/node_modules/lib/index.js:1:1)
+    at Object.<anonymous> (${FIXTURE_ROOT}/.pnpm/x@1.0.0/node_modules/x/dist.js:2:3)`,
+  );
+});
+
+test('cleanStack.nodeModules: false + 默认 pretty/basePath 相对化 cwd 下路径', async () => {
+  const cwd = process.cwd();
+  const transport = new MockTransport();
+  const logger = new Logger({
+    transports: [{ transport }],
+    cleanStack: { nodeModules: false },
+  });
+  const err = new Error('boom');
+  err.stack = `Error: boom
+    at business (${cwd}/src/foo.ts:10:5)
+    at Object.<anonymous> (${cwd}/node_modules/lib/index.js:1:1)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)`;
+  logger.error(err);
+  await logger.flush();
+  expect(transport.messages[0]!.exception?.stack).toBe(
+    `Error: boom
+    at business (src/foo.ts:10:5)
+    at Object.<anonymous> (node_modules/lib/index.js:1:1)`,
+  );
+});
+
+test('cleanStack.nodeModules: true 显式去掉依赖帧', async () => {
+  const transport = new MockTransport();
+  const logger = new Logger({
+    transports: [{ transport }],
+    cleanStack: { nodeModules: true },
+  });
+  const err = new Error('boom');
+  err.stack = sampleDirtyStack;
+  logger.error(err);
+  await logger.flush();
+  expect(transport.messages[0]!.exception?.stack).toBe(sampleCleanBusinessStack);
+});
+
+test('cleanStack.exclude 按路径关键词丢帧，并与 nodeModules 叠加', async () => {
+  const transport = new MockTransport();
+  const logger = new Logger({
+    transports: [{ transport }],
+    cleanStack: {
+      exclude: ['/generated/', 'webpack'],
+      basePath: false,
+      pretty: false,
+    },
+  });
+  const err = new Error('boom');
+  err.stack = `Error: boom
+    at business (${FIXTURE_ROOT}/src/foo.ts:10:5)
+    at build (${FIXTURE_ROOT}/generated/client.ts:2:1)
+    at bundle (${FIXTURE_ROOT}/.webpack/main.js:3:3)
+    at Object.<anonymous> (${FIXTURE_ROOT}/node_modules/lib/index.js:1:1)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)`;
+  logger.error(err);
+  await logger.flush();
+  expect(transport.messages[0]!.exception?.stack).toBe(
+    `Error: boom\n    at business (${FIXTURE_ROOT}/src/foo.ts:10:5)`,
+  );
+});
+
+test('cleanStack.exclude 在 nodeModules: false 时仍生效；空串忽略', async () => {
+  const transport = new MockTransport();
+  const logger = new Logger({
+    transports: [{ transport }],
+    cleanStack: {
+      nodeModules: false,
+      exclude: ['', '/generated/'],
+      basePath: false,
+      pretty: false,
+    },
+  });
+  const err = new Error('boom');
+  err.stack = `Error: boom
+    at business (${FIXTURE_ROOT}/src/foo.ts:10:5)
+    at build (${FIXTURE_ROOT}/generated/client.ts:2:1)
+    at Object.<anonymous> (${FIXTURE_ROOT}/node_modules/lib/index.js:1:1)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)`;
+  logger.error(err);
+  await logger.flush();
+  expect(transport.messages[0]!.exception?.stack).toBe(
+    `Error: boom
+    at business (${FIXTURE_ROOT}/src/foo.ts:10:5)
+    at Object.<anonymous> (${FIXTURE_ROOT}/node_modules/lib/index.js:1:1)`,
+  );
+});
+
+test('cleanStack 单次清洗：cwd 根目录入口帧相对化后仍保留', async () => {
+  const cwd = process.cwd();
+  const transport = new MockTransport();
+  const logger = new Logger({ transports: [{ transport }], cleanStack: true });
+  const err = new Error('boom');
+  // clean-stack 对「已是」`at fn (index.js:1:1)` 会当旧内核帧丢掉；
+  // 我们只清洗一次，先按绝对路径过滤再 basePath，根入口应保留为相对路径。
+  err.stack = `Error: boom
+    at main (${cwd}/index.js:1:1)
+    at boot (${cwd}/src/boot.ts:2:3)
+    at Module._compile (node:internal/modules/cjs/loader:1:1)`;
+  logger.error(err);
+  await logger.flush();
+  expect(transport.messages[0]!.exception?.stack).toBe(
+    `Error: boom\n    at main (index.js:1:1)\n    at boot (src/boot.ts:2:3)`,
+  );
+});
+
+test('cleanStack 默认 pretty：去掉 file://', async () => {
+  const transport = new MockTransport();
+  const logger = new Logger({
+    transports: [{ transport }],
+    cleanStack: { basePath: false },
+  });
+  const err = new Error('boom');
+  err.stack = `Error: boom
+    at business (file:///tmp/project/src/foo.ts:10:5)
+    at Object.<anonymous> (/tmp/project/node_modules/lib/index.js:1:1)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)`;
+  logger.error(err);
+  await logger.flush();
+  const stack = transport.messages[0]!.exception!.stack!;
+  expect(stack).not.toContain('file://');
+  expect(stack).not.toContain('node_modules');
+  expect(stack).not.toContain('node:internal');
+  expect(stack).toContain('/tmp/project/src/foo.ts:10:5');
+});
+
+test('cleanStack.pretty: false 保留 file://', async () => {
+  const transport = new MockTransport();
+  const logger = new Logger({
+    transports: [{ transport }],
+    cleanStack: { pretty: false, basePath: false },
+  });
+  const err = new Error('boom');
+  err.stack = `Error: boom
+    at business (file:///tmp/project/src/foo.ts:10:5)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)`;
+  logger.error(err);
+  await logger.flush();
+  expect(transport.messages[0]!.exception?.stack).toContain(
+    'file:///tmp/project/src/foo.ts:10:5',
+  );
+});
+
+test('cleanStack.basePath 转为相对路径', async () => {
+  const transport = new MockTransport();
+  const logger = new Logger({
+    transports: [{ transport }],
+    cleanStack: { basePath: '/tmp/project' },
+  });
+  const err = new Error('boom');
+  err.stack = `Error: boom
+    at business (/tmp/project/src/foo.ts:10:5)
+    at Object.<anonymous> (/tmp/project/node_modules/lib/index.js:1:1)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)`;
+  logger.error(err);
+  await logger.flush();
+  expect(transport.messages[0]!.exception?.stack).toBe(
+    `Error: boom\n    at business (src/foo.ts:10:5)`,
+  );
+});
+
+test('cleanStack 默认 basePath 为 process.cwd()', async () => {
+  const cwd = process.cwd();
+  const transport = new MockTransport();
+  const logger = new Logger({ transports: [{ transport }], cleanStack: true });
+  const err = new Error('boom');
+  err.stack = `Error: boom
+    at business (${cwd}/src/foo.ts:10:5)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)`;
+  logger.error(err);
+  await logger.flush();
+  expect(transport.messages[0]!.exception?.stack).toBe(
+    `Error: boom\n    at business (src/foo.ts:10:5)`,
+  );
+});
+
+test('cleanStack.basePath: false 不相对化（并关 pretty 以免收成 ~）', async () => {
+  const cwd = process.cwd();
+  const transport = new MockTransport();
+  const logger = new Logger({
+    transports: [{ transport }],
+    cleanStack: { basePath: false, pretty: false },
+  });
+  const err = new Error('boom');
+  err.stack = `Error: boom
+    at business (${cwd}/src/foo.ts:10:5)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)`;
+  logger.error(err);
+  await logger.flush();
+  expect(transport.messages[0]!.exception?.stack).toBe(
+    `Error: boom\n    at business (${cwd}/src/foo.ts:10:5)`,
+  );
+});
+
+test('cleanStack 默认 pretty + basePath 缩短项目路径', async () => {
+  const cwd = process.cwd();
+  const transport = new MockTransport();
+  const logger = new Logger({
+    transports: [{ transport }],
+    cleanStack: true,
+  });
+  const err = new Error('boom');
+  err.stack = `Error: boom
+    at business (file://${cwd}/src/foo.ts:10:5)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)`;
+  logger.error(err);
+  await logger.flush();
+  const stack = transport.messages[0]!.exception!.stack!;
+  expect(stack).not.toContain('file://');
+  expect(stack).not.toContain(cwd);
+  expect(stack).toContain('at business (src/foo.ts:10:5)');
+});
+
+test('cleanStack: true 同步清洗 cause 链', async () => {
+  const transport = new MockTransport();
+  const logger = new Logger({ transports: [{ transport }], cleanStack: true });
+  const cause = new TypeError('bad');
+  cause.stack = `TypeError: bad
+    at root (${FIXTURE_ROOT}/src/root.ts:1:1)
+    at Object.<anonymous> (${FIXTURE_ROOT}/node_modules/dep/index.js:3:3)
+    at Module._compile (node:internal/modules/cjs/loader:1:1)`;
+  const err = new Error('outer', { cause });
+  err.stack = sampleDirtyStack;
+  logger.error(err);
+  await logger.flush();
+  expect(transport.messages[0]!.exception?.stack).toBe(sampleCleanBusinessStack);
+  expect(transport.messages[0]!.exception?.cause?.stack).toBe(
+    `TypeError: bad\n    at root (${FIXTURE_ROOT}/src/root.ts:1:1)`,
+  );
+});
+
+test('cleanStack: true 仅剩内核/依赖帧时仍保留错误首行', async () => {
+  const transport = new MockTransport();
+  const logger = new Logger({ transports: [{ transport }], cleanStack: true });
+  const err = new Error('empty');
+  err.stack = `Error: empty
+    at Object.<anonymous> (/app/node_modules/lib/index.js:1:1)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)`;
+  logger.error(err);
+  await logger.flush();
+  expect(transport.messages[0]!.exception?.stack).toBe('Error: empty');
+});
+
+test('子类可 override cleanErrorStack', async () => {
+  class CustomCleanLogger extends Logger {
+    protected override cleanErrorStack(stack: string): string {
+      return stack
+        .split('\n')
+        .filter((line) => !line.includes('omit'))
+        .join('\n');
+    }
+  }
+  const transport = new MockTransport();
+  const logger = new CustomCleanLogger({
+    transports: [{ transport }],
+    cleanStack: true,
+  });
+  const err = new Error('x');
+  err.stack = `Error: x
+    at keep (/app/src/a.ts:1:1)
+    at omit (/app/src/b.ts:2:2)`;
+  logger.error(err);
+  await logger.flush();
+  expect(transport.messages[0]!.exception?.stack).toBe(
+    `Error: x\n    at keep (/app/src/a.ts:1:1)`,
+  );
+});
+
 test('error(err, message) 自定义 message，仍带 exception', async () => {
   const transport = new MockTransport();
   const logger = new Logger({ transports: [{ transport }] });

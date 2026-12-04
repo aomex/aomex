@@ -119,6 +119,7 @@ class DemoLogger extends Logger {
 
 {
   const opts: Logger.Options = {
+    cleanStack: true,
     transports: [
       {
         transport: new MockTransport(),
@@ -141,6 +142,43 @@ class DemoLogger extends Logger {
   void new Logger(opts);
   void new Logger();
   void new Logger({});
+  void new Logger({ cleanStack: false });
+  void new Logger({ cleanStack: {} });
+  void new Logger({ cleanStack: { nodeModules: false } });
+  void new Logger({ cleanStack: { exclude: ['generated', 'webpack'] } });
+  void new Logger({ cleanStack: { exclude: [] } });
+  void new Logger({ cleanStack: { pretty: true } });
+  void new Logger({ cleanStack: { basePath: '/app' } });
+  void new Logger({ cleanStack: { basePath: false } });
+  void new Logger({
+    cleanStack: {
+      nodeModules: true,
+      exclude: ['dist'],
+      pretty: true,
+      basePath: '/app',
+    },
+  });
+  const cleanOpts: Logger.CleanStackOptions = {
+    pretty: true,
+    nodeModules: true,
+    exclude: ['generated'],
+    basePath: false,
+  };
+  void cleanOpts;
+  // @ts-expect-error cleanStack 须为 boolean 或选项对象
+  void new Logger({ cleanStack: 'yes' });
+  // @ts-expect-error nodeInternals 已移除
+  void new Logger({ cleanStack: { nodeInternals: false } });
+  // @ts-expect-error nodeModules 须为 boolean
+  void new Logger({ cleanStack: { nodeModules: 'yes' } });
+  // @ts-expect-error exclude 须为 string 数组
+  void new Logger({ cleanStack: { exclude: 'generated' } });
+  // @ts-expect-error exclude 元素须为 string
+  void new Logger({ cleanStack: { exclude: [1] } });
+  // @ts-expect-error pretty 须为 boolean
+  void new Logger({ cleanStack: { pretty: 'yes' } });
+  // @ts-expect-error basePath 须为 string 或 false
+  void new Logger({ cleanStack: { basePath: 1 } });
 
   const entries: Logger.TransportEntry[] = [
     {
@@ -235,4 +273,6 @@ class DemoLogger extends Logger {
   type _RemovedSerializeError = import('../src').serializeError;
   // @ts-expect-error 已收进 Logger protected 方法
   type _RemovedNormalizeLogArgs = import('../src').normalizeLogArgs;
+  // @ts-expect-error 已收进 Logger protected 方法
+  type _RemovedCleanErrorStack = import('../src').cleanErrorStack;
 }

@@ -618,6 +618,10 @@ importers:
         version: link:../logger
 
   packages/logger:
+    dependencies:
+      clean-stack:
+        specifier: ^7.0.0
+        version: 7.0.0
     devDependencies:
       '@aomex/common':
         specifier: workspace:*
@@ -4000,6 +4004,10 @@ packages:
 
   classnames@2.5.1:
     resolution: {integrity: sha512-saHYOzhIQs6wy2sVxTM6bUDsQO4F50V9RQ22qBpEdCW+I+/Wmke2HOl6lS6dTpdxVhb88/I6+Hs+438c3lfUow==}
+
+  clean-stack@7.0.0:
+    resolution: {integrity: sha512-4ZExsm1I3Sn1ME73yN0mvTzxkt5QJrdYeA19Guy5jc4sIAVqSQnZMQ7f7fOY2vS5ZFpvuhPutKzeTmrIu0LwJA==}
+    engines: {node: '>=22.3'}
 
   cli-cursor@3.1.0:
     resolution: {integrity: sha512-I/zHAwsKf9FqGoXM4WWRACob9+SNukZTd94DWF57E4toouRulbCxcUh6RKUEOQlYTHJnzkPMySvPNaaSLNfLZw==}
@@ -7581,6 +7589,10 @@ packages:
 
   urijs@1.19.11:
     resolution: {integrity: sha512-HXgFDgDommxn5/bIv0cnQZsPhHDA90NPHD6+c/v21U5+Sx5hoP8+dP9IZXBU1gIfvdRfhG8cel9QNPeionfcCQ==}
+
+  url-extras@0.1.0:
+    resolution: {integrity: sha512-8tzwTeXFPuX/5PHuCDQE5Dd9Ts4rwoq2t9aIT+HS4iAVpmj5l4Ao7Q+BuuFjvWRqrLswBhQDk8O96ZicgCqQqw==}
+    engines: {node: '>=20'}
 
   url-parse@1.5.10:
     resolution: {integrity: sha512-WypcfiRhfeUP9vvF0j6rw0J3hrWrw6iZv3+22h6iRMJ/8z1Tj6XfLP4DsUix5MhMPnXpiHDoKyoZ/bdCkwBCiQ==}
@@ -11679,6 +11691,11 @@ snapshots:
   ci-info@4.4.0: {}
 
   classnames@2.5.1: {}
+
+  clean-stack@7.0.0:
+    dependencies:
+      escape-string-regexp: 5.0.0
+      url-extras: 0.1.0
 
   cli-cursor@3.1.0:
     dependencies:
@@ -15837,6 +15854,8 @@ snapshots:
   unraw@3.0.0: {}
 
   urijs@1.19.11: {}
+
+  url-extras@0.1.0: {}
 
   url-parse@1.5.10:
     dependencies:

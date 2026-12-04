@@ -1,4 +1,5 @@
 import { registerLifecycle } from '@aomex/common';
+import cleanStack from 'clean-stack';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import timers from 'node:timers/promises';
 import type { Transport } from './transports/transport';
@@ -29,11 +30,43 @@ export namespace Logger {
     disabled?: boolean;
   }
 
+  /**
+   * `cleanStack` 开启后的附加选项（Node 内核帧始终去掉）。
+   */
+  export interface CleanStackOptions {
+    /**
+     * 是否去掉路径含 `node_modules` 的帧。默认 `true`；`false` 则保留依赖栈。
+     */
+    nodeModules?: boolean;
+    /**
+     * 额外路径关键词：帧路径包含任一非空字符串则去掉该帧。与 `nodeModules` 叠加。默认 `[]`。
+     */
+    exclude?: readonly string[];
+    /**
+     * 美化路径：`file://` 转为普通路径，家目录缩为 `~`。默认 `true`。
+     * 与默认的 `basePath`（`process.cwd()`）一起用时，项目内路径会更短、更好读。
+     * 设为 `false` 则不做上述美化（仍可能按 `basePath` 相对化）。
+     */
+    pretty?: boolean;
+    /**
+     * 从帧路径去掉此前缀，转为相对路径。默认 `process.cwd()`（项目根目录），配合 `pretty` 使用。
+     * 设为 `false` 则不相对化，保留绝对路径。
+     */
+    basePath?: string | false;
+  }
+
   export interface Options {
     /**
      * 日志出口。默认 `[]`（静默）。
      */
     transports?: TransportEntry[];
+    /**
+     * 序列化异常时清洗 `stack`：始终去掉 Node 内核帧；默认同时去掉 `node_modules`。
+     * - `true` / `{}`：按默认规则删帧
+     * - `{ nodeModules, exclude, pretty, basePath }`：细调依赖帧、关键词与路径改写
+     * 默认 `false`。
+     */
+    cleanStack?: boolean | CleanStackOptions;
   }
 }
 
@@ -73,11 +106,18 @@ type TransportGate = {
 export class Logger {
   private readonly logs: LogRecord[] = [];
   private readonly transportGates: TransportGate[];
+  private readonly cleanStackOptions: false | Logger.CleanStackOptions;
   private timer?: NodeJS.Timeout;
   private ready?: Promise<void>;
   private readonly bindingsStorage = new AsyncLocalStorage<LoggerBindings>();
 
   constructor(options: Logger.Options = {}) {
+    this.cleanStackOptions =
+      options.cleanStack === true
+        ? {}
+        : options.cleanStack === false || options.cleanStack == null
+          ? false
+          : options.cleanStack;
     this.transportGates = (options.transports ?? []).map(
       ({ transport, level, disabled }) => ({
         transport,
@@ -203,6 +243,7 @@ export class Logger {
 
   /**
    * 将任意抛出值序列化为 `exception` 字段（`Error` 走完整 stack/cause，其它值降级）。
+   * 开启 `cleanStack` 时，会清洗自身与 `cause` 链上的 `stack`。
    */
   protected serializeUnknown(
     value: unknown,
@@ -219,7 +260,9 @@ export class Logger {
         message: value.message,
       };
       if (value.stack) {
-        out.stack = value.stack;
+        out.stack = this.cleanStackOptions
+          ? this.cleanErrorStack(value.stack)
+          : value.stack;
       }
       if (value.cause !== undefined) {
         out.cause = this.serializeUnknown(value.cause, seen);
@@ -270,6 +313,46 @@ export class Logger {
     return {
       message: message ?? exception.message,
       exception,
+    };
+  }
+
+  /**
+   * 清洗单段 stack：去掉 Node 内核帧；默认再去掉 `node_modules`；
+   * 并按 `exclude` / `pretty` / `basePath` 处理。子类可 override 自定义规则。
+   */
+  protected cleanErrorStack(stack: string): string {
+    const opts = this.cleanStackOptions || {};
+    return (
+      cleanStack(stack, {
+        pretty: opts.pretty !== false,
+        basePath: opts.basePath === false ? undefined : (opts.basePath ?? process.cwd()),
+        pathFilter: this.resolveCleanStackPathFilter(opts),
+      }) ?? stack
+    );
+  }
+
+  /**
+   * 组装 `pathFilter`：`nodeModules` 与 `exclude` 关键词任一命中则丢帧。
+   * 两者都未启用时返回 `undefined`（仅走 clean-stack 默认内核过滤）。
+   */
+  protected resolveCleanStackPathFilter(
+    opts: Logger.CleanStackOptions,
+  ): ((filePath: string) => boolean) | undefined {
+    const dropNodeModules = opts.nodeModules !== false;
+    const keywords = (opts.exclude ?? []).filter((kw) => kw !== '');
+    if (!dropNodeModules && keywords.length === 0) {
+      return undefined;
+    }
+    return (filePath) => {
+      if (dropNodeModules && filePath.includes('node_modules')) {
+        return false;
+      }
+      for (const keyword of keywords) {
+        if (filePath.includes(keyword)) {
+          return false;
+        }
+      }
+      return true;
     };
   }
 
