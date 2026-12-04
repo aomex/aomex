@@ -15,8 +15,8 @@ import { FileValidator, type WebMiddleware } from '../override';
 import {
   DEFAULT_MAX_FILES,
   internalEnsureBodyKey,
+  parseBody,
   type EnsureBodyOptions,
-  type ParseBodyProps,
 } from './parse-body';
 
 /**
@@ -196,12 +196,10 @@ export const getFileUploadOptions = (fields: ValidatorToken): EnsureBodyOptions 
 export const body = <T extends ValidatorToken>(
   fields: T,
 ): WebMiddleware<{ readonly body: Validator.Infer<T> }> => {
-  return middleware.web({
+  return middleware.dependsOn(parseBody).web({
     fn: async (ctx, next) => {
       try {
-        await (ctx as typeof ctx & ParseBodyProps)[internalEnsureBodyKey](
-          getFileUploadOptions(fields),
-        );
+        await ctx[internalEnsureBodyKey](getFileUploadOptions(fields));
         ctx.body = await validate(ctx.request.body, fields);
         return next();
       } catch (e) {
