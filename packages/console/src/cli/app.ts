@@ -92,12 +92,11 @@ export class ConsoleApp<
   }
 
   protected bindServicesShutdown() {
+    // 不传 code：只销毁，不改写已有 process.exitCode（避免盖掉用户 exit(1)）
     const destroy = () => {
-      void internalDestroyServices().catch((err) => {
-        void this.logger.error(err);
-      });
+      void this.exit();
     };
-    // beforeExit：异步 onDestroy 会拖住事件循环直至结束
+    // beforeExit：异步 onDestroy 会拖住事件循环直至结束（已销毁时为幂等空操作）
     process.once('beforeExit', destroy);
 
     // 信号：监听后不再走默认退出；销毁完成后若事件循环已空则自然退出。
@@ -111,6 +110,12 @@ export class ConsoleApp<
    * ```typescript
    * app.run('schedule:a')
    * app.run('schedule:a', '-f', '--type', 'all')
+   * ```
+   *
+   * 指令跑完后若仍有 Logger / 连接等句柄，需再调 `exit(code)` 销毁生命周期，进程才能自然退出：
+   * ```typescript
+   * const code = await app.run();
+   * await app.exit(code);
    * ```
    */
   public async run(...commands: string[]): Promise<0 | 1> {
@@ -145,6 +150,32 @@ export class ConsoleApp<
       return 1;
     } finally {
       --this.level;
+    }
+  }
+
+  /**
+   * 销毁已登记的 `combineServices` / `registerLifecycle`，释放句柄以便进程自然退出。
+   *
+   * - 传入 `code` 时写入 `process.exitCode`；未传则不改写（信号 / `beforeExit` 走此路径，避免盖掉已设的失败码）
+   * - 销毁失败：`console.error` 后置码为 `1`（不用 Logger，避免 `onDestroy` 清空 `ready` 后再懒连接占句柄）
+   * - 幂等；不调用 `process.exit`
+   *
+   * ```typescript
+   * const code = await app.run();
+   * await app.exit(code);
+   * ```
+   */
+  public async exit(code?: 0 | 1): Promise<void> {
+    try {
+      await internalDestroyServices();
+    } catch (err) {
+      // Logger 可能已销毁并清空 ready；再走 logger.error 会重新 registerLifecycle
+      console.error(err);
+      process.exitCode = 1;
+      return;
+    }
+    if (code !== undefined) {
+      process.exitCode = code;
     }
   }
 }

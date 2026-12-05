@@ -11,7 +11,7 @@ const destroying = new WeakMap<CombinedServices, Promise<void>>();
  *
  * 触发时机：
  * - `WebApp`：`SIGINT` / `SIGTERM` → `onShutdown` 与 `server.close()` 并行结束后再销毁（随后触发 `exit`，不自动 `process.exit`）；手动关掉最后一个 Server 时也会销毁
- * - `ConsoleApp`：进程 `beforeExit`，以及 `SIGINT` / `SIGTERM`
+ * - `ConsoleApp`：`exit()`；以及进程 `beforeExit` / `SIGINT` / `SIGTERM`
  */
 export const internalDestroyServices = async (): Promise<void> => {
   const bags = [...serviceRegistries.keys()];

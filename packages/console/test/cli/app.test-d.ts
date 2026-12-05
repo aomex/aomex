@@ -89,6 +89,17 @@ new ConsoleApp({});
     expectType<TypeEqual<0 | 1, typeof code>>(true);
   }
 
+  // 关停
+  {
+    const done = app.exit();
+    expectType<TypeEqual<Promise<void>, typeof done>>(true);
+    app.exit(undefined);
+    app.exit(0);
+    app.exit(1);
+    // @ts-expect-error
+    app.exit(2);
+  }
+
   // ctx.logger
   {
     const ctx = null as unknown as ConsoleContext;

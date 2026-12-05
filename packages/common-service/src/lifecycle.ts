@@ -15,7 +15,7 @@ let destroying: Promise<void> | null = null;
  * 注册进程级生命周期钩子（不进入 `services` 袋）。
  *
  * - `onInit`：立即执行；返回的 Promise 在其完成后兑现
- * - `onDestroy`：由 `WebApp` / `ConsoleApp` 关停时经无参 `internalDestroyServices` 触发，并移除登记
+ * - `onDestroy`：由 `WebApp` / `ConsoleApp` 关停时经无参 `internalDestroyServices` 触发，并移除登记（`ConsoleApp` 含显式 `exit()`）
  *
  * 库内自建资源（如 Redis store）应在构造时自动调用；业务侧 Prisma 等也可直接登记。
  *

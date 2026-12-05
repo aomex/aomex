@@ -169,6 +169,28 @@ test('ensureReady 登记 lifecycle：关停时自动销毁', async () => {
   expect(transport.messages[0]!.message).toBe('via-lifecycle');
 });
 
+test('关停后清空 ready，再次写日志可重新 onInit', async () => {
+  const transport = new MockTransport();
+  const onInit = vitest.spyOn(transport, 'onInit');
+  const onDestroy = vitest.spyOn(transport, 'onDestroy');
+  const logger = new Logger({ transports: [{ transport }] });
+
+  logger.info('first');
+  await logger.flush();
+  expect(onInit).toHaveBeenCalledOnce();
+
+  await internalDestroyServices();
+  expect(onDestroy).toHaveBeenCalledOnce();
+
+  logger.info('second');
+  await logger.flush();
+  expect(onInit).toHaveBeenCalledTimes(2);
+  expect(transport.messages.map((m) => m.message)).toEqual(['first', 'second']);
+
+  await internalDestroyServices();
+  expect(onDestroy).toHaveBeenCalledTimes(2);
+});
+
 test('onInit 失败：清空 ready，下次可重试；write 不产生 unhandledRejection', async () => {
   let fail = true;
   let inits = 0;

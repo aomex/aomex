@@ -397,12 +397,17 @@ export class Logger {
         );
       },
       onDestroy: async () => {
-        await this.drainQueue();
-        await Promise.all(
-          this.transportGates
-            .filter((gate) => !gate.disabled)
-            .map(({ transport }) => transport.onDestroy()),
-        );
+        try {
+          await this.drainQueue();
+          await Promise.all(
+            this.transportGates
+              .filter((gate) => !gate.disabled)
+              .map(({ transport }) => transport.onDestroy()),
+          );
+        } finally {
+          // 清空门闩：ConsoleApp 多次 run / 测试复用同一 Logger 时可再次懒连接
+          this.ready = undefined;
+        }
       },
     }).catch((err) => {
       this.ready = undefined;

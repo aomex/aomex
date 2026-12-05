@@ -147,6 +147,77 @@ test('设置语言', async () => {
   await app2.run('foo:bar');
 });
 
+test('exit(code) 销毁 lifecycle、写入 exitCode 且不 process.exit', async () => {
+  let destroyed = 0;
+  const exit = vitest.spyOn(process, 'exit').mockImplementation((() => {}) as never);
+  const prevExitCode = process.exitCode;
+
+  class Demo extends Service {
+    ping() {
+      return 1;
+    }
+    protected override async onDestroy() {
+      destroyed += 1;
+    }
+  }
+
+  const logger = createTestConsoleLogger();
+  const services = await combineServices({ demo: async () => Demo });
+  await services.demo.ping();
+  const app = new ConsoleApp({
+    logger,
+    language: 'zh-CN',
+    mount: [
+      middleware.console((ctx) => {
+        ctx.commandMatched = true;
+      }),
+    ],
+  });
+
+  await expect(app.run('any')).resolves.toBe(0);
+  expect(destroyed).toBe(0);
+  await app.exit(1);
+  expect(destroyed).toBe(1);
+  expect(process.exitCode).toBe(1);
+  await app.exit(); // 幂等销毁；未传 code 不改写 exitCode
+  expect(destroyed).toBe(1);
+  expect(process.exitCode).toBe(1);
+  await app.exit(0); // 显式传入才改写
+  expect(process.exitCode).toBe(0);
+  expect(exit).not.toHaveBeenCalled();
+
+  process.exitCode = prevExitCode;
+  exit.mockRestore();
+});
+
+test('exit(1) 之后 beforeExit 不再把 exitCode 盖成 0', async () => {
+  const handlers = new Map<string | symbol, (...args: any[]) => void>();
+  const once = vitest.spyOn(process, 'once').mockImplementation((event, fn) => {
+    handlers.set(event, fn as (...args: any[]) => void);
+    return process;
+  });
+  const prevExitCode = process.exitCode;
+
+  class Demo extends Service {
+    ping() {
+      return 1;
+    }
+  }
+
+  const logger = createTestConsoleLogger();
+  const services = await combineServices({ demo: async () => Demo });
+  await services.demo.ping();
+  const app = new ConsoleApp({ logger, language: 'zh-CN' });
+
+  await app.exit(1);
+  expect(process.exitCode).toBe(1);
+  await handlers.get('beforeExit')!();
+  expect(process.exitCode).toBe(1);
+
+  process.exitCode = prevExitCode;
+  once.mockRestore();
+});
+
 test('services：信号路径会等 onDestroy 完成且不 process.exit', async () => {
   let destroyed = 0;
   const handlers = new Map<string | symbol, (...args: any[]) => void>();
@@ -182,7 +253,7 @@ test('services：信号路径会等 onDestroy 完成且不 process.exit', async 
   exit.mockRestore();
 });
 
-test('services：信号路径 onDestroy 抛错记日志且不 process.exit', async () => {
+test('services：信号路径 onDestroy 抛错走 console.error 且 exitCode=1', async () => {
   const handlers = new Map<string | symbol, (...args: any[]) => void>();
   const once = vitest.spyOn(process, 'once').mockImplementation((event, fn) => {
     handlers.set(event, fn as (...args: any[]) => void);
@@ -190,16 +261,10 @@ test('services：信号路径 onDestroy 抛错记日志且不 process.exit', asy
   });
   const exit = vitest.spyOn(process, 'exit').mockImplementation((() => {}) as never);
   const logged: unknown[] = [];
-  class CaptureLogger extends Logger {
-    constructor() {
-      super({ transports: [] });
-    }
-    override error(messageOrError: unknown, message?: string): void {
-      logged.push(messageOrError);
-      if (message === undefined) super.error(messageOrError);
-      else super.error(messageOrError, message);
-    }
-  }
+  const consoleError = vitest.spyOn(console, 'error').mockImplementation((err) => {
+    logged.push(err);
+  });
+  const prevExitCode = process.exitCode;
 
   class Demo extends Service {
     ping() {
@@ -210,7 +275,7 @@ test('services：信号路径 onDestroy 抛错记日志且不 process.exit', asy
     }
   }
 
-  const logger = new CaptureLogger();
+  const logger = createTestConsoleLogger();
   const services = await combineServices({ demo: async () => Demo });
   await services.demo.ping();
   new ConsoleApp({ logger, language: 'zh-CN' });
@@ -223,8 +288,11 @@ test('services：信号路径 onDestroy 抛错记日志且不 process.exit', asy
       ),
     ).toBe(true),
   );
+  expect(process.exitCode).toBe(1);
   expect(exit).not.toHaveBeenCalled();
 
+  process.exitCode = prevExitCode;
+  consoleError.mockRestore();
   once.mockRestore();
   exit.mockRestore();
 });
