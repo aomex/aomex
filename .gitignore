@@ -8,3 +8,4 @@ coverage/
 *.log
 .tsbuildinfo
 .nx/
+packages/protobuf/test/fixtures/generated/

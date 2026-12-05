@@ -1,0 +1,78 @@
+{
+  "name": "@aomex/protobuf",
+  "version": "4.16.1",
+  "description": "Protocol Buffers 运行时与生成（Web / Websocket）",
+  "repository": "git@github.com:aomex/aomex.git",
+  "homepage": "https://aomex.js.org",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "scripts": {
+    "prepublishOnly": "tsdown",
+    "gen:fixtures": "tsx scripts/gen-fixtures.mjs"
+  },
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./web": "./src/web/index.ts",
+    "./websocket": "./src/websocket/index.ts",
+    "./generator": "./src/generator/index.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "package.json",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "types": "dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./web": {
+        "types": "./dist/web/index.d.ts",
+        "import": "./dist/web/index.js"
+      },
+      "./websocket": {
+        "types": "./dist/websocket/index.d.ts",
+        "import": "./dist/websocket/index.js"
+      },
+      "./generator": {
+        "types": "./dist/generator/index.d.ts",
+        "import": "./dist/generator/index.js"
+      },
+      "./package.json": "./package.json"
+    },
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@aomex/common": "^4.0.0",
+    "@aomex/console": "^4.0.0",
+    "@aomex/web": "^4.0.0",
+    "@aomex/websocket": "^4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@aomex/console": {
+      "optional": true
+    },
+    "@aomex/web": {
+      "optional": true
+    },
+    "@aomex/websocket": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@aomex/internal-tools": "workspace:*",
+    "protobufjs": "^8.8.1"
+  },
+  "devDependencies": {
+    "@aomex/common": "workspace:*",
+    "@aomex/console": "workspace:*",
+    "@aomex/web": "workspace:*",
+    "@aomex/websocket": "workspace:*"
+  }
+}

@@ -775,6 +775,28 @@ importers:
         specifier: ^7.10.1
         version: 7.10.1(@types/node@26.6.11)(@types/react@19.2.6)(magicast@0.5.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@7.0.2)
 
+  packages/protobuf:
+    dependencies:
+      '@aomex/internal-tools':
+        specifier: workspace:*
+        version: link:../internal-tools
+      protobufjs:
+        specifier: ^8.8.1
+        version: 8.8.1
+    devDependencies:
+      '@aomex/common':
+        specifier: workspace:*
+        version: link:../common
+      '@aomex/console':
+        specifier: workspace:*
+        version: link:../console
+      '@aomex/web':
+        specifier: workspace:*
+        version: link:../web
+      '@aomex/websocket':
+        specifier: workspace:*
+        version: link:../websocket
+
   packages/rate-limit:
     devDependencies:
       '@aomex/common':

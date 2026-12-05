@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package demo.chat;
+
+// 聊天消息：覆盖 oneof、嵌套、enum、map、repeated、引用同文件类型
+enum MessageKind {
+  MESSAGE_KIND_UNSPECIFIED = 0;
+  MESSAGE_KIND_TEXT = 1;
+  MESSAGE_KIND_IMAGE = 2;
+  MESSAGE_KIND_SYSTEM = 3;
+}
+
+message Reaction {
+  string emoji = 1;
+  string user_id = 2;
+  int64 reacted_at_ms = 3;
+}
+
+message ImagePayload {
+  string url = 1;
+  uint32 width = 2;
+  uint32 height = 3;
+  string mime_type = 4;
+  bytes thumbnail = 5;
+}
+
+message SystemPayload {
+  string code = 1;
+  map<string, string> params = 2;
+}
+
+message ChatMessage {
+  string id = 1;
+  string room_id = 2;
+  string from_user_id = 3;
+  MessageKind kind = 4;
+  int64 sent_at_ms = 5;
+  repeated string mention_user_ids = 6;
+  repeated Reaction reactions = 7;
+  map<string, string> extensions = 8;
+  bool edited = 9;
+  optional string reply_to_id = 10;
+
+  oneof body {
+    string text = 11;
+    ImagePayload image = 12;
+    SystemPayload system = 13;
+  }
+}
+
+message ChatHistoryRequest {
+  string room_id = 1;
+  int32 limit = 2;
+  optional string before_message_id = 3;
+}
+
+message ChatHistoryReply {
+  repeated ChatMessage messages = 1;
+  bool has_more = 2;
+  optional string next_before_message_id = 3;
+}
