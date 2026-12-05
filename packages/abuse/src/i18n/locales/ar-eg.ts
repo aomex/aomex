@@ -12,7 +12,7 @@ export default I18n.satisfies(zh).define({
   invalid_window: 'يجب أن تكون window مدة موجبة، المستلم: {{window}}',
   invalid_block_for: 'يجب أن تكون blockFor مدة موجبة، المستلم: {{blockFor}}',
   invalid_ban_for: 'يجب أن تكون banFor مدة موجبة، المستلم: {{banFor}}',
-  empty_honeypot_paths: 'لا يمكن أن تكون paths لاستراتيجية honeypot فارغة',
+  empty_http_honeypot_paths: 'لا يمكن أن تكون paths لاستراتيجية http-honeypot فارغة',
   empty_http_error_status_codes:
     'لا يمكن أن تكون statusCodes لاستراتيجية http-error فارغة',
   empty_socket_events: 'لا يمكن أن تكون events لاستراتيجية socket-events فارغة',

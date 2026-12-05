@@ -13,7 +13,7 @@ export default I18n.satisfies(zh).define({
   invalid_window: 'window мора да биде позитивно времетраење, примено: {{window}}',
   invalid_block_for: 'blockFor мора да биде позитивно времетраење, примено: {{blockFor}}',
   invalid_ban_for: 'banFor мора да биде позитивно времетраење, примено: {{banFor}}',
-  empty_honeypot_paths: 'paths на стратегијата honeypot не смее да биде празен',
+  empty_http_honeypot_paths: 'paths на стратегијата http-honeypot не смее да биде празен',
   empty_http_error_status_codes:
     'statusCodes на стратегијата http-error не смее да биде празен',
   empty_socket_events: 'events на стратегијата socket-events не смее да биде празен',

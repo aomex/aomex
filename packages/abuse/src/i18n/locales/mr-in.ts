@@ -12,7 +12,7 @@ export default I18n.satisfies(zh).define({
   invalid_window: 'window धन कालावधी असणे आवश्यक आहे, मिळाले: {{window}}',
   invalid_block_for: 'blockFor धन कालावधी असणे आवश्यक आहे, मिळाले: {{blockFor}}',
   invalid_ban_for: 'banFor धन कालावधी असणे आवश्यक आहे, मिळाले: {{banFor}}',
-  empty_honeypot_paths: 'honeypot धोरणाचे paths रिकामे असू शकत नाही',
+  empty_http_honeypot_paths: 'http-honeypot धोरणाचे paths रिकामे असू शकत नाही',
   empty_http_error_status_codes: 'http-error धोरणाचे statusCodes रिकामे असू शकत नाही',
   empty_socket_events: 'socket-events धोरणाचे events रिकामे असू शकत नाही',
   blocked: 'प्रवेश नाकारला',

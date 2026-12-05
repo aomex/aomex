@@ -14,7 +14,8 @@ export default I18n.satisfies(zh).define({
   invalid_block_for:
     'blockFor musbat davomiylik boʻlishi kerak, qabul qilindi: {{blockFor}}',
   invalid_ban_for: 'banFor musbat davomiylik boʻlishi kerak, qabul qilindi: {{banFor}}',
-  empty_honeypot_paths: 'honeypot strategiyasining paths boʻsh boʻlishi mumkin emas',
+  empty_http_honeypot_paths:
+    'http-honeypot strategiyasining paths boʻsh boʻlishi mumkin emas',
   empty_http_error_status_codes:
     'http-error strategiyasining statusCodes boʻsh boʻlishi mumkin emas',
   empty_socket_events: 'socket-events strategiyasining events boʻsh boʻlishi mumkin emas',

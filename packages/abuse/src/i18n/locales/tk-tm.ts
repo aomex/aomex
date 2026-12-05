@@ -13,7 +13,7 @@ export default I18n.satisfies(zh).define({
   invalid_window: 'window oňyn dowamlylyk bolmaly, alynan: {{window}}',
   invalid_block_for: 'blockFor oňyn dowamlylyk bolmaly, alynan: {{blockFor}}',
   invalid_ban_for: 'banFor oňyn dowamlylyk bolmaly, alynan: {{banFor}}',
-  empty_honeypot_paths: 'honeypot strategiýasynyň paths boş bolup bilmez',
+  empty_http_honeypot_paths: 'http-honeypot strategiýasynyň paths boş bolup bilmez',
   empty_http_error_status_codes:
     'http-error strategiýasynyň statusCodes boş bolup bilmez',
   empty_socket_events: 'socket-events strategiýasynyň events boş bolup bilmez',

@@ -13,7 +13,7 @@ export default I18n.satisfies(zh).define({
   invalid_window: 'window debe ser una duración positiva, recibido: {{window}}',
   invalid_block_for: 'blockFor debe ser una duración positiva, recibido: {{blockFor}}',
   invalid_ban_for: 'banFor debe ser una duración positiva, recibido: {{banFor}}',
-  empty_honeypot_paths: 'paths de la estrategia honeypot no puede estar vacío',
+  empty_http_honeypot_paths: 'paths de la estrategia http-honeypot no puede estar vacío',
   empty_http_error_status_codes:
     'statusCodes de la estrategia http-error no puede estar vacío',
   empty_socket_events: 'events de la estrategia socket-events no puede estar vacío',

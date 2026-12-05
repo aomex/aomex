@@ -13,7 +13,8 @@ export default I18n.satisfies(zh).define({
   invalid_window: 'Το window πρέπει να είναι θετική διάρκεια, λήφθηκε: {{window}}',
   invalid_block_for: 'Το blockFor πρέπει να είναι θετική διάρκεια, λήφθηκε: {{blockFor}}',
   invalid_ban_for: 'Το banFor πρέπει να είναι θετική διάρκεια, λήφθηκε: {{banFor}}',
-  empty_honeypot_paths: 'Το paths της στρατηγικής honeypot δεν μπορεί να είναι κενό',
+  empty_http_honeypot_paths:
+    'Το paths της στρατηγικής http-honeypot δεν μπορεί να είναι κενό',
   empty_http_error_status_codes:
     'Το statusCodes της στρατηγικής http-error δεν μπορεί να είναι κενό',
   empty_socket_events: 'Το events της στρατηγικής socket-events δεν μπορεί να είναι κενό',

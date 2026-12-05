@@ -18,7 +18,7 @@ export default I18n.satisfies(zh).define({
     'blockFor трябва да бъде положителна продължителност, получено: {{blockFor}}',
   invalid_ban_for:
     'banFor трябва да бъде положителна продължителност, получено: {{banFor}}',
-  empty_honeypot_paths: 'paths на стратегията honeypot не може да бъде празен',
+  empty_http_honeypot_paths: 'paths на стратегията http-honeypot не може да бъде празен',
   empty_http_error_status_codes:
     'statusCodes на стратегията http-error не може да бъде празен',
   empty_socket_events: 'events на стратегията socket-events не може да бъде празен',

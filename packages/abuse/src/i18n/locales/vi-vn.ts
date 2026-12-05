@@ -12,7 +12,7 @@ export default I18n.satisfies(zh).define({
   invalid_window: 'window phải là khoảng thời gian dương, nhận được: {{window}}',
   invalid_block_for: 'blockFor phải là khoảng thời gian dương, nhận được: {{blockFor}}',
   invalid_ban_for: 'banFor phải là khoảng thời gian dương, nhận được: {{banFor}}',
-  empty_honeypot_paths: 'paths của chiến lược honeypot không được để trống',
+  empty_http_honeypot_paths: 'paths của chiến lược http-honeypot không được để trống',
   empty_http_error_status_codes:
     'statusCodes của chiến lược http-error không được để trống',
   empty_socket_events: 'events của chiến lược socket-events không được để trống',

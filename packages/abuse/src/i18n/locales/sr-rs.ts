@@ -13,7 +13,7 @@ export default I18n.satisfies(zh).define({
   invalid_window: 'window mora biti pozitivno trajanje, primljeno: {{window}}',
   invalid_block_for: 'blockFor mora biti pozitivno trajanje, primljeno: {{blockFor}}',
   invalid_ban_for: 'banFor mora biti pozitivno trajanje, primljeno: {{banFor}}',
-  empty_honeypot_paths: 'paths strategije honeypot ne sme biti prazan',
+  empty_http_honeypot_paths: 'paths strategije http-honeypot ne sme biti prazan',
   empty_http_error_status_codes: 'statusCodes strategije http-error ne sme biti prazan',
   empty_socket_events: 'events strategije socket-events ne sme biti prazan',
   blocked: 'Приступ одбијен',

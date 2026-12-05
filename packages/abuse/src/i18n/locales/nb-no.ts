@@ -12,7 +12,7 @@ export default I18n.satisfies(zh).define({
   invalid_window: 'window må være en positiv varighet, mottatt: {{window}}',
   invalid_block_for: 'blockFor må være en positiv varighet, mottatt: {{blockFor}}',
   invalid_ban_for: 'banFor må være en positiv varighet, mottatt: {{banFor}}',
-  empty_honeypot_paths: 'paths for honeypot-strategien kan ikke være tom',
+  empty_http_honeypot_paths: 'paths for http-honeypot-strategien kan ikke være tom',
   empty_http_error_status_codes:
     'statusCodes for http-error-strategien kan ikke være tom',
   empty_socket_events: 'events for socket-events-strategien kan ikke være tom',

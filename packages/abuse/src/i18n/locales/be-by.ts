@@ -12,7 +12,7 @@ export default I18n.satisfies(zh).define({
   invalid_window: 'window павінен быць дадатнай працягласцю, атрымана: {{window}}',
   invalid_block_for: 'blockFor павінен быць дадатнай працягласцю, атрымана: {{blockFor}}',
   invalid_ban_for: 'banFor павінен быць дадатнай працягласцю, атрымана: {{banFor}}',
-  empty_honeypot_paths: 'paths стратэгіі honeypot не можа быць пустым',
+  empty_http_honeypot_paths: 'paths стратэгіі http-honeypot не можа быць пустым',
   empty_http_error_status_codes: 'statusCodes стратэгіі http-error не можа быць пустым',
   empty_socket_events: 'events стратэгіі socket-events не можа быць пустым',
   blocked: 'Доступ забаронены',

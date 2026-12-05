@@ -13,7 +13,7 @@ export default I18n.satisfies(zh).define({
   invalid_window: 'windowin on oltava positiivinen kesto, saatu: {{window}}',
   invalid_block_for: 'blockForin on oltava positiivinen kesto, saatu: {{blockFor}}',
   invalid_ban_for: 'banForin on oltava positiivinen kesto, saatu: {{banFor}}',
-  empty_honeypot_paths: 'honeypot-strategian paths ei voi olla tyhjä',
+  empty_http_honeypot_paths: 'http-honeypot-strategian paths ei voi olla tyhjä',
   empty_http_error_status_codes: 'http-error-strategian statusCodes ei voi olla tyhjä',
   empty_socket_events: 'socket-events-strategian events ei voi olla tyhjä',
   blocked: 'Pääsy estetty',

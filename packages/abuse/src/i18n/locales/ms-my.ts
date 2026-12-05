@@ -12,7 +12,7 @@ export default I18n.satisfies(zh).define({
   invalid_window: 'window mestilah tempoh positif, diterima: {{window}}',
   invalid_block_for: 'blockFor mestilah tempoh positif, diterima: {{blockFor}}',
   invalid_ban_for: 'banFor mestilah tempoh positif, diterima: {{banFor}}',
-  empty_honeypot_paths: 'paths strategi honeypot tidak boleh kosong',
+  empty_http_honeypot_paths: 'paths strategi http-honeypot tidak boleh kosong',
   empty_http_error_status_codes: 'statusCodes strategi http-error tidak boleh kosong',
   empty_socket_events: 'events strategi socket-events tidak boleh kosong',
   blocked: 'Akses ditolak',

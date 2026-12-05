@@ -31,7 +31,7 @@ const md = new Abuse({
   store: cache,
   strategies: [
     {
-      strategy: 'honeypot',
+      strategy: 'http-honeypot',
       paths: ['/.env'],
       limit: 1,
       window: '30m',
@@ -145,7 +145,7 @@ const noAbuse = new Abuse({
   store: cache,
   strategies: [
     {
-      strategy: 'honeypot',
+      strategy: 'http-honeypot',
       paths: ['/.env'],
       limit: 1,
       window: 60_000,
@@ -168,7 +168,7 @@ new Abuse({
   },
 });
 
-expectType<'honeypot' | 'http-error' | 'socket-events' | 'ip-abuse' | 'manual'>(
+expectType<'http-honeypot' | 'http-error' | 'socket-events' | 'ip-abuse' | 'manual'>(
   null as unknown as AbuseBlockStrategy,
 );
 
@@ -204,17 +204,17 @@ new Abuse({
 new Abuse({
   store: cache,
   strategies: [
-    // @ts-expect-error honeypot 缺少 limit
-    { strategy: 'honeypot', paths: ['/.env'], window: 1, blockFor: 1 },
+    // @ts-expect-error http-honeypot 缺少 limit
+    { strategy: 'http-honeypot', paths: ['/.env'], window: 1, blockFor: 1 },
   ],
 });
 
 new Abuse({
   store: cache,
   strategies: [
-    // @ts-expect-error honeypot 须配置 paths
+    // @ts-expect-error http-honeypot 须配置 paths
     {
-      strategy: 'honeypot',
+      strategy: 'http-honeypot',
       methods: ['TRACE'],
       limit: 1,
       window: 1,
@@ -226,9 +226,9 @@ new Abuse({
 new Abuse({
   store: cache,
   strategies: [
-    // @ts-expect-error honeypot 缺少 window
+    // @ts-expect-error http-honeypot 缺少 window
     {
-      strategy: 'honeypot',
+      strategy: 'http-honeypot',
       paths: ['/.env'],
       limit: 1,
       blockFor: 1,
@@ -253,7 +253,7 @@ new Abuse({
   store: cache,
   strategies: [
     {
-      strategy: 'honeypot',
+      strategy: 'http-honeypot',
       paths: ['/.env'],
       limit: 1,
       // @ts-expect-error window 须为 DurationInput
@@ -289,7 +289,7 @@ new Abuse({
   store: cache,
   strategies: [
     {
-      strategy: 'honeypot',
+      strategy: 'http-honeypot',
       paths: ['/.env'],
       limit: 1,
       window: 60_000,
@@ -378,7 +378,7 @@ new Abuse({
   store: cache,
   strategies: [
     {
-      strategy: 'honeypot',
+      strategy: 'http-honeypot',
       paths: ['/.env'],
       limit: 1,
       window: 60_000,
@@ -451,7 +451,7 @@ new Abuse({
   store: cache,
   strategies: [
     {
-      strategy: 'honeypot',
+      strategy: 'http-honeypot',
       paths: ['/.env'],
       limit: 1,
       window: 60_000,

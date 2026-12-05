@@ -12,7 +12,7 @@ export default I18n.satisfies(zh).define({
   invalid_window: 'window pozitif bir süre olmalıdır, alınan: {{window}}',
   invalid_block_for: 'blockFor pozitif bir süre olmalıdır, alınan: {{blockFor}}',
   invalid_ban_for: 'banFor pozitif bir süre olmalıdır, alınan: {{banFor}}',
-  empty_honeypot_paths: 'honeypot stratejisinin paths değeri boş olamaz',
+  empty_http_honeypot_paths: 'http-honeypot stratejisinin paths değeri boş olamaz',
   empty_http_error_status_codes: 'http-error stratejisinin statusCodes değeri boş olamaz',
   empty_socket_events: 'socket-events stratejisinin events değeri boş olamaz',
   blocked: 'Erişim reddedildi',

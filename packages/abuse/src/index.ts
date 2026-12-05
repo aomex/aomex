@@ -3,7 +3,7 @@ export type {
   AbuseApi,
   AbuseBlockDetail,
   AbuseBlockStrategy,
-  AbuseHoneypotStrategy,
+  AbuseHttpHoneypotStrategy,
   AbuseHttpErrorStrategy,
   AbuseId,
   AbuseIpAbuseStrategy,

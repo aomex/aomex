@@ -7,7 +7,7 @@ import type {
   AbuseApi,
   AbuseBlockDetail,
   AbuseBlockStrategy,
-  AbuseHoneypotStrategy,
+  AbuseHttpHoneypotStrategy,
   AbuseHttpErrorStrategy,
   AbuseId,
   AbuseIpAbuseStrategy,
@@ -27,7 +27,7 @@ const abuseKey = CacheKey.key('abuse');
 /**
  * 蜜罐路径 / 错误累计 / 业务滥用计数。
  *
- * - `honeypot` / `http-error`：仅 `.web()` 按请求匹配计数，满额封 IP
+ * - `http-honeypot` / `http-error`：仅 `.web()` 按请求匹配计数，满额封 IP
  * - `socket-events`：仅 `.socket()` 按事件名蜜罐计数，满额封 IP
  * - `ip-abuse`：业务上报 IP 滥用（如 logout token 未命中），满额封 IP
  * - `user-abuse`：业务上报，满额只触发 `onBanUser`（账号封禁由业务写库）
@@ -63,7 +63,7 @@ export class Abuse<
     reason: AbuseBlockStrategy,
     detail: AbuseBlockDetail,
   ) => void | Promise<void>;
-  protected readonly honeypotStrategies: AbuseHoneypotStrategy[];
+  protected readonly httpHoneypotStrategies: AbuseHttpHoneypotStrategy[];
   protected readonly httpErrorStrategies: AbuseHttpErrorStrategy[];
   protected readonly socketEventsStrategies: AbuseSocketEventsStrategy[];
   protected readonly userAbuseStrategies: Map<string, AbuseUserAbuseStrategy>;
@@ -73,8 +73,8 @@ export class Abuse<
     this.onBanUser = options.onBanUser as typeof this.onBanUser;
     this.onBlockIP = options.onBlockIP;
 
-    this.honeypotStrategies = options.strategies.filter(
-      (item): item is AbuseHoneypotStrategy => item.strategy === 'honeypot',
+    this.httpHoneypotStrategies = options.strategies.filter(
+      (item): item is AbuseHttpHoneypotStrategy => item.strategy === 'http-honeypot',
     );
     this.httpErrorStrategies = options.strategies.filter(
       (item): item is AbuseHttpErrorStrategy => item.strategy === 'http-error',
@@ -188,8 +188,8 @@ export class Abuse<
 
       const request = ctx.request;
 
-      for (let i = 0; i < this.honeypotStrategies.length; i += 1) {
-        const strategy = this.honeypotStrategies[i]!;
+      for (let i = 0; i < this.httpHoneypotStrategies.length; i += 1) {
+        const strategy = this.httpHoneypotStrategies[i]!;
         if (
           !this.matchMethod(request.method, strategy.methods) ||
           !this.matchAnyPath(request.pathname, request.search, strategy.paths)
@@ -197,11 +197,11 @@ export class Abuse<
           continue;
         }
 
-        const countKey = abuseKey.key('count', 'honeypot', i, ip);
+        const countKey = abuseKey.key('count', 'http-honeypot', i, ip);
         const count = await this.bumpCount(countKey, parseDuration(strategy.window));
         if (count < strategy.limit) continue;
 
-        await this.ensureBlocked(ip, 'honeypot', {
+        await this.ensureBlocked(ip, 'http-honeypot', {
           count,
           limit: strategy.limit,
           blockFor: parseDuration(strategy.blockFor),
@@ -307,9 +307,9 @@ export class Abuse<
       if (windowMs <= 0) {
         throw new Error(i18n.t('invalid_window', { window: String(item.window) }));
       }
-      if (item.strategy === 'honeypot') {
+      if (item.strategy === 'http-honeypot') {
         if (item.paths.length === 0) {
-          throw new Error(i18n.t('empty_honeypot_paths'));
+          throw new Error(i18n.t('empty_http_honeypot_paths'));
         }
       } else if (item.strategy === 'http-error') {
         if (item.statusCodes.length === 0) {

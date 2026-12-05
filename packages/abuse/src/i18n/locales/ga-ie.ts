@@ -14,7 +14,8 @@ export default I18n.satisfies(zh).define({
   invalid_block_for:
     'Ní mór do blockFor a bheith ina fhad dearfach, faighte: {{blockFor}}',
   invalid_ban_for: 'Ní mór do banFor a bheith ina fhad dearfach, faighte: {{banFor}}',
-  empty_honeypot_paths: 'Ní féidir le paths na straitéise honeypot a bheith folamh',
+  empty_http_honeypot_paths:
+    'Ní féidir le paths na straitéise http-honeypot a bheith folamh',
   empty_http_error_status_codes:
     'Ní féidir le statusCodes na straitéise http-error a bheith folamh',
   empty_socket_events: 'Ní féidir le events na straitéise socket-events a bheith folamh',

@@ -12,7 +12,7 @@ export default I18n.satisfies(zh).define({
   invalid_window: 'window mora biti pozitivno trajanje, prejeto: {{window}}',
   invalid_block_for: 'blockFor mora biti pozitivno trajanje, prejeto: {{blockFor}}',
   invalid_ban_for: 'banFor mora biti pozitivno trajanje, prejeto: {{banFor}}',
-  empty_honeypot_paths: 'paths strategije honeypot ne sme biti prazen',
+  empty_http_honeypot_paths: 'paths strategije http-honeypot ne sme biti prazen',
   empty_http_error_status_codes: 'statusCodes strategije http-error ne sme biti prazen',
   empty_socket_events: 'events strategije socket-events ne sme biti prazen',
   blocked: 'Dostop zavrnjen',

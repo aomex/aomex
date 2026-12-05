@@ -13,7 +13,7 @@ export default I18n.satisfies(zh).define({
   invalid_window: 'window musí být kladná doba, obdrženo: {{window}}',
   invalid_block_for: 'blockFor musí být kladná doba, obdrženo: {{blockFor}}',
   invalid_ban_for: 'banFor musí být kladná doba, obdrženo: {{banFor}}',
-  empty_honeypot_paths: 'paths strategie honeypot nesmí být prázdné',
+  empty_http_honeypot_paths: 'paths strategie http-honeypot nesmí být prázdné',
   empty_http_error_status_codes: 'statusCodes strategie http-error nesmí být prázdné',
   empty_socket_events: 'events strategie socket-events nesmí být prázdné',
   blocked: 'Přístup odepřen',

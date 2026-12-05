@@ -12,8 +12,8 @@ export type AbusePathMatcher = string | RegExp;
 /**
  * HTTP 路径蜜罐：命中后按 IP 计数，满额封 IP。仅 `.web()` 生效。
  */
-export type AbuseHoneypotStrategy = {
-  strategy: 'honeypot';
+export type AbuseHttpHoneypotStrategy = {
+  strategy: 'http-honeypot';
   /**
    * 蜜罐路径（不能为空）。字符串支持 `*` / `**`；正则匹配 `pathname + search`
    */
@@ -135,7 +135,7 @@ export type AbuseIpAbuseStrategy<Reason extends string | number = string | numbe
 };
 
 export type AbuseStrategy =
-  | AbuseHoneypotStrategy
+  | AbuseHttpHoneypotStrategy
   | AbuseHttpErrorStrategy
   | AbuseSocketEventsStrategy
   | AbuseUserAbuseStrategy
@@ -157,7 +157,7 @@ export type InferIpAbuseReasons<S extends readonly AbuseStrategy[]> =
 
 /** `onBlockIP` 的 reason */
 export type AbuseBlockStrategy =
-  'honeypot' | 'http-error' | 'socket-events' | 'ip-abuse' | 'manual';
+  'http-honeypot' | 'http-error' | 'socket-events' | 'ip-abuse' | 'manual';
 
 export type AbuseApi<
   UserAbuseReason extends string | number = string | number,

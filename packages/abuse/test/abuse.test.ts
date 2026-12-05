@@ -11,7 +11,7 @@ afterEach(async () => {
   await internalDestroyServices();
 });
 
-test('honeypot 命中蜜罐路径后封禁 IP', async () => {
+test('http-honeypot 命中蜜罐路径后封禁 IP', async () => {
   const onBlockIP = vitest.fn();
   const app = new TestWebApp({
     mount: [
@@ -19,7 +19,7 @@ test('honeypot 命中蜜罐路径后封禁 IP', async () => {
         store: new Caching(new CacheMemoryAdapter()),
         strategies: [
           {
-            strategy: 'honeypot',
+            strategy: 'http-honeypot',
             paths: ['/.env'],
             limit: 1,
             window: '1 hour',
@@ -35,7 +35,7 @@ test('honeypot 命中蜜罐路径后封禁 IP', async () => {
   });
 
   await supertest(app.listen()).get('/.env').expect(403);
-  expect(onBlockIP).toHaveBeenCalledWith(expect.any(String), 'honeypot', {
+  expect(onBlockIP).toHaveBeenCalledWith(expect.any(String), 'http-honeypot', {
     count: 1,
     limit: 1,
     blockFor: expect.any(Number),
@@ -50,7 +50,7 @@ test('blockedError 可定制', async () => {
         store: new Caching(new CacheMemoryAdapter()),
         strategies: [
           {
-            strategy: 'honeypot',
+            strategy: 'http-honeypot',
             paths: ['/.env'],
             limit: 1,
             window: 60_000,
@@ -76,7 +76,7 @@ test('bypass 跳过探测与封禁检查', async () => {
         store: new Caching(new CacheMemoryAdapter()),
         strategies: [
           {
-            strategy: 'honeypot',
+            strategy: 'http-honeypot',
             paths: ['/.env'],
             limit: 1,
             window: 60_000,
@@ -311,7 +311,7 @@ test('返回值可在 service 中直接 userAbuse，无需 ctx', async () => {
   });
 });
 
-test('honeypot / http-error 未满额不封，满额才 onBlockIP', async () => {
+test('http-honeypot / http-error 未满额不封，满额才 onBlockIP', async () => {
   const onBlockIP = vitest.fn();
   const onBanUser = vitest.fn();
 
@@ -319,7 +319,7 @@ test('honeypot / http-error 未满额不封，满额才 onBlockIP', async () => 
     store: new Caching(new CacheMemoryAdapter()),
     strategies: [
       {
-        strategy: 'honeypot',
+        strategy: 'http-honeypot',
         paths: ['/.env'],
         limit: 2,
         window: 60_000,
@@ -362,7 +362,7 @@ test('honeypot / http-error 未满额不封，满额才 onBlockIP', async () => 
 
   await agent.get('/.env').expect(403);
   expect(onBlockIP).toHaveBeenCalledTimes(1);
-  expect(onBlockIP).toHaveBeenCalledWith(expect.any(String), 'honeypot', {
+  expect(onBlockIP).toHaveBeenCalledWith(expect.any(String), 'http-honeypot', {
     count: 2,
     limit: 2,
     blockFor: expect.any(Number),
@@ -375,7 +375,7 @@ test('honeypot / http-error 未满额不封，满额才 onBlockIP', async () => 
   // 窗口内仍满额、解封后再次命中：重新封禁并触发钩子
   await agent.get('/.env').expect(403);
   expect(onBlockIP).toHaveBeenCalledTimes(1);
-  expect(onBlockIP).toHaveBeenCalledWith(expect.any(String), 'honeypot', {
+  expect(onBlockIP).toHaveBeenCalledWith(expect.any(String), 'http-honeypot', {
     count: 3,
     limit: 2,
     blockFor: expect.any(Number),
@@ -568,14 +568,14 @@ test('并发 blockIP / userAbuse 钩子只触发一次', async () => {
   expect(onBanUser).toHaveBeenCalledTimes(1);
 });
 
-test('honeypot 空 paths / http-error 空 statusCodes 创建即抛错', () => {
+test('http-honeypot 空 paths / http-error 空 statusCodes 创建即抛错', () => {
   expect(
     () =>
       new Abuse({
         store: new Caching(new CacheMemoryAdapter()),
         strategies: [
           {
-            strategy: 'honeypot',
+            strategy: 'http-honeypot',
             paths: [],
             limit: 1,
             window: 60_000,
@@ -658,14 +658,14 @@ test('http-error 可按 methods 过滤', async () => {
   expect(onBlockIP).toHaveBeenCalled();
 });
 
-test('honeypot 配置 methods+paths 时需同时满足', async () => {
+test('http-honeypot 配置 methods+paths 时需同时满足', async () => {
   const app = new TestWebApp({
     mount: [
       new Abuse({
         store: new Caching(new CacheMemoryAdapter()),
         strategies: [
           {
-            strategy: 'honeypot',
+            strategy: 'http-honeypot',
             paths: ['/.env'],
             methods: ['POST'],
             limit: 1,
@@ -776,7 +776,7 @@ test('limit / window / blockFor / banFor <= 0 创建即抛错', () => {
         store: new Caching(new CacheMemoryAdapter()),
         strategies: [
           {
-            strategy: 'honeypot',
+            strategy: 'http-honeypot',
             paths: ['/.env'],
             limit: 0,
             window: 60_000,
@@ -808,7 +808,7 @@ test('limit / window / blockFor / banFor <= 0 创建即抛错', () => {
         store: new Caching(new CacheMemoryAdapter()),
         strategies: [
           {
-            strategy: 'honeypot',
+            strategy: 'http-honeypot',
             paths: ['/.env'],
             limit: 0.5,
             window: 60_000,
@@ -856,7 +856,7 @@ test('limit / window / blockFor / banFor <= 0 创建即抛错', () => {
         store: new Caching(new CacheMemoryAdapter()),
         strategies: [
           {
-            strategy: 'honeypot',
+            strategy: 'http-honeypot',
             paths: ['/.env'],
             limit: 1,
             window: 0,
@@ -872,7 +872,7 @@ test('limit / window / blockFor / banFor <= 0 创建即抛错', () => {
         store: new Caching(new CacheMemoryAdapter()),
         strategies: [
           {
-            strategy: 'honeypot',
+            strategy: 'http-honeypot',
             paths: ['/.env'],
             limit: 1,
             window: 60_000,
@@ -1029,7 +1029,7 @@ test('onBlockIP 抛错时封禁仍生效，蜜罐当次不走 throwBlocked', asy
     store: new Caching(new CacheMemoryAdapter()),
     strategies: [
       {
-        strategy: 'honeypot',
+        strategy: 'http-honeypot',
         paths: ['/.env'],
         limit: 1,
         window: 60_000,

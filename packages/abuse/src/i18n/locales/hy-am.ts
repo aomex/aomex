@@ -13,7 +13,7 @@ export default I18n.satisfies(zh).define({
   invalid_window: 'window-ը պետք է լինի դրական տևողություն, ստացված՝ {{window}}',
   invalid_block_for: 'blockFor-ը պետք է լինի դրական տևողություն, ստացված՝ {{blockFor}}',
   invalid_ban_for: 'banFor-ը պետք է լինի դրական տևողություն, ստացված՝ {{banFor}}',
-  empty_honeypot_paths: 'honeypot ռազմավարության paths-ը չի կարող դատարկ լինել',
+  empty_http_honeypot_paths: 'http-honeypot ռազմավարության paths-ը չի կարող դատարկ լինել',
   empty_http_error_status_codes:
     'http-error ռազմավարության statusCodes-ը չի կարող դատարկ լինել',
   empty_socket_events: 'socket-events ռազմավարության events-ը չի կարող դատարկ լինել',

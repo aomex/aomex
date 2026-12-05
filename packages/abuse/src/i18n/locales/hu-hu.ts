@@ -14,7 +14,7 @@ export default I18n.satisfies(zh).define({
   invalid_block_for:
     'A blockFornak pozitív időtartamnak kell lennie, kapott: {{blockFor}}',
   invalid_ban_for: 'A banFornak pozitív időtartamnak kell lennie, kapott: {{banFor}}',
-  empty_honeypot_paths: 'A honeypot stratégia paths értéke nem lehet üres',
+  empty_http_honeypot_paths: 'A http-honeypot stratégia paths értéke nem lehet üres',
   empty_http_error_status_codes:
     'A http-error stratégia statusCodes értéke nem lehet üres',
   empty_socket_events: 'A socket-events stratégia events értéke nem lehet üres',

@@ -13,7 +13,7 @@ export default I18n.satisfies(zh).define({
   invalid_window: 'window უნდა იყოს დადებითი ხანგრძლივობა, მიღებული: {{window}}',
   invalid_block_for: 'blockFor უნდა იყოს დადებითი ხანგრძლივობა, მიღებული: {{blockFor}}',
   invalid_ban_for: 'banFor უნდა იყოს დადებითი ხანგრძლივობა, მიღებული: {{banFor}}',
-  empty_honeypot_paths: 'honeypot სტრატეგიის paths არ შეიძლება იყოს ცარიელი',
+  empty_http_honeypot_paths: 'http-honeypot სტრატეგიის paths არ შეიძლება იყოს ცარიელი',
   empty_http_error_status_codes:
     'http-error სტრატეგიის statusCodes არ შეიძლება იყოს ცარიელი',
   empty_socket_events: 'socket-events სტრატეგიის events არ შეიძლება იყოს ცარიელი',
