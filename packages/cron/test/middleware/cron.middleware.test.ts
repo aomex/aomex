@@ -36,8 +36,20 @@ async function runCronChild(
   action: (
     ctx: { cron: CronContext },
     emit: (message: string) => void,
+    emitDisconnect: () => void,
   ) => void | Promise<void>,
-  options?: { nextInMs?: number },
+  options?: {
+    nextInMs?: number;
+    /**
+     * 模拟父进程断开后的 `process.send`：返回 false，并经 callback 回传
+     * `ERR_IPC_CHANNEL_CLOSED`（真实 Node 行为；无 callback 时会变成 process `error`）。
+     */
+    closedChannelAfterInit?: boolean;
+    /**
+     * 收到 INIT 后不回 RESOLVE，改为触发 disconnect（握手未完成就断父进程）。
+     */
+    disconnectBeforeInit?: boolean;
+  },
 ) {
   const sent: string[] = [];
   const handlers: Array<(message: string) => void> = [];
@@ -48,12 +60,48 @@ async function runCronChild(
     cronEnvKeys.map((key) => [key, process.env[key]]),
   );
 
-  process.send = ((message: string) => {
+  let channelClosed = false;
+  const closedError = Object.assign(new Error('Channel closed'), {
+    code: 'ERR_IPC_CHANNEL_CLOSED',
+  });
+  const disconnectHandlers: Array<() => void> = [];
+  process.send = ((
+    message: string,
+    sendHandleOrOptionsOrCallback?: unknown,
+    optionsOrCallback?: unknown,
+    maybeCallback?: unknown,
+  ) => {
     sent.push(message);
+    const callback =
+      typeof sendHandleOrOptionsOrCallback === 'function'
+        ? sendHandleOrOptionsOrCallback
+        : typeof optionsOrCallback === 'function'
+          ? optionsOrCallback
+          : typeof maybeCallback === 'function'
+            ? maybeCallback
+            : undefined;
     if (message === TELL_PARENT_INIT) {
       queueMicrotask(() => {
+        if (options?.disconnectBeforeInit) {
+          channelClosed = true;
+          for (const handler of [...disconnectHandlers]) handler();
+          return;
+        }
         for (const handler of handlers) handler(TELL_CHILD_RESOLVE);
       });
+    }
+    if (channelClosed) {
+      if (typeof callback === 'function') {
+        queueMicrotask(() => callback(closedError));
+      } else {
+        queueMicrotask(() => {
+          process.emit('error', closedError);
+        });
+      }
+      return false;
+    }
+    if (typeof callback === 'function') {
+      queueMicrotask(() => callback(null));
     }
     return true;
   }) as NonNullable<typeof process.send>;
@@ -62,6 +110,7 @@ async function runCronChild(
     handler: (...args: unknown[]) => void,
   ) => {
     if (event === 'message') handlers.push(handler as (message: string) => void);
+    else if (event === 'disconnect') disconnectHandlers.push(handler as () => void);
     else originalOn(event, handler);
     return process;
   }) as typeof process.on);
@@ -69,7 +118,15 @@ async function runCronChild(
     event: string,
     handler: (...args: unknown[]) => void,
   ) => {
-    if (event !== 'message') originalRemove(event, handler);
+    if (event === 'message') {
+      const index = handlers.indexOf(handler as (message: string) => void);
+      if (index >= 0) handlers.splice(index, 1);
+    } else if (event === 'disconnect') {
+      const index = disconnectHandlers.indexOf(handler as () => void);
+      if (index >= 0) disconnectHandlers.splice(index, 1);
+    } else {
+      originalRemove(event, handler);
+    }
     return process;
   }) as typeof process.removeListener);
 
@@ -87,8 +144,13 @@ async function runCronChild(
     const emit = (message: string) => {
       for (const handler of handlers) handler(message);
     };
+    const emitDisconnect = () => {
+      channelClosed = true;
+      for (const handler of [...disconnectHandlers]) handler();
+    };
     await middleware['fn'](ctx, async () => {
-      await action(ctx, emit);
+      if (options?.closedChannelAfterInit) emitDisconnect();
+      await action(ctx, emit, emitDisconnect);
     });
     return sent;
   } finally {
@@ -154,6 +216,69 @@ test('isCurrentEpoch 返回 false 时仍然重置倒计时', async () => {
     TELL_PARENT_RENEW,
     TELL_PARENT_RENEW,
   ]);
+});
+
+test('父进程断开后 isAlive 为 false，续期不会因 IPC 关闭而抛错', async () => {
+  const errors: unknown[] = [];
+  const onError = (err: unknown) => {
+    errors.push(err);
+  };
+  process.on('error', onError);
+  try {
+    const sent = await runCronChild(async (ctx, _emit, emitDisconnect) => {
+      expect(ctx.cron.isAlive()).toBe(true);
+      emitDisconnect();
+      expect(ctx.cron.isAlive()).toBe(false);
+      expect(ctx.cron.isCurrentEpoch()).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(errors).toEqual([]);
+    expect(sent.filter((message) => message === TELL_PARENT_RENEW)).toEqual([
+      TELL_PARENT_RENEW,
+      TELL_PARENT_RENEW,
+      TELL_PARENT_RENEW,
+    ]);
+    expect(sent.at(-1)).toBe(TELL_PARENT_ENDED);
+  } finally {
+    process.off('error', onError);
+  }
+});
+
+test('初始化后通道已关闭时续期与收尾仍安全', async () => {
+  const errors: unknown[] = [];
+  const onError = (err: unknown) => {
+    errors.push(err);
+  };
+  process.on('error', onError);
+  try {
+    const sent = await runCronChild(
+      async (ctx) => {
+        expect(ctx.cron.isAlive()).toBe(false);
+        ctx.cron.isAlive();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      },
+      { closedChannelAfterInit: true },
+    );
+    expect(errors).toEqual([]);
+    expect(sent[0]).toBe(TELL_PARENT_INIT);
+    expect(
+      sent.filter((message) => message === TELL_PARENT_RENEW).length,
+    ).toBeGreaterThan(0);
+    expect(sent.at(-1)).toBe(TELL_PARENT_ENDED);
+  } finally {
+    process.off('error', onError);
+  }
+});
+
+test('握手完成前父进程断开时仍结束中间件且 isAlive 为 false', async () => {
+  const sent = await runCronChild(
+    async (ctx) => {
+      expect(ctx.cron.isAlive()).toBe(false);
+    },
+    { disconnectBeforeInit: true },
+  );
+  expect(sent[0]).toBe(TELL_PARENT_INIT);
+  expect(sent.at(-1)).toBe(TELL_PARENT_ENDED);
 });
 
 test('传递对象', () => {

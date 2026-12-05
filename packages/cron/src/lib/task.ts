@@ -106,7 +106,7 @@ export class Task {
     let cancelDeadline = this.armStuckDeadline(childProcess, this.getStuckDeadline());
     childProcess.on('message', (message: string) => {
       if (message === TELL_PARENT_INIT) {
-        childProcess.send(this.cron.stopping ? TELL_CHILD_REJECT : TELL_CHILD_RESOLVE);
+        this.sendToChild(this.cron.stopping ? TELL_CHILD_REJECT : TELL_CHILD_RESOLVE);
       }
       if (message === TELL_PARENT_RENEW) {
         cancelDeadline();
@@ -195,11 +195,7 @@ export class Task {
         if (isStopped) return;
 
         // 任务被抢了，开始清理当前进程，防止双跑
-        try {
-          this.child?.send(TELL_CHILD_STOP);
-        } catch {
-          // Error: Channel closed / ERR_IPC_CHANNEL_CLOSED
-        }
+        this.sendToChild(TELL_CHILD_STOP);
         await sleep(1_000);
         this.child?.kill();
         shouldContinue = false;
@@ -229,6 +225,16 @@ export class Task {
       await mustAfterWaitingTimeout;
       await this.releaseSlot(slot, token);
     };
+  }
+
+  /**
+   * 子进程已退出或 IPC 已关时，无 callback 的 `send` 会异步触发 `error`（`ERR_IPC_CHANNEL_CLOSED`）。
+   * 带空 callback 吞掉该错误，避免冒泡成未处理异常。
+   */
+  sendToChild(message: string) {
+    const child = this.child;
+    if (!child || child.connected === false) return;
+    child.send(message, () => {});
   }
 
   /** 只释放属于自己的槽位。 */

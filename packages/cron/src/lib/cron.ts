@@ -196,7 +196,7 @@ export class Cron {
     // 同时能大概率防止排队中的任务获得执行权。
     setTimeout(() => {
       this._tasks.forEach((task) => {
-        task.child?.send(TELL_CHILD_STOP);
+        task.sendToChild(TELL_CHILD_STOP);
       });
     }, 1_000);
   }

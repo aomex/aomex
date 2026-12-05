@@ -47,6 +47,39 @@ test('抢槽抛错时把错误抛出', async () => {
   expect(task.child).toBeNull();
 });
 
+test('子进程 IPC 已断开时 sendToChild 用 callback 吞掉 Channel closed', async () => {
+  const cron = createCron({ commanders: '', command: 'foo:bar' });
+  const task = new Task(cron, 1, 2);
+  const errors: unknown[] = [];
+  let sendCalls = 0;
+  let sawCallback = false;
+  const child = {
+    connected: true,
+    send(message: string, callback?: (err: Error | null) => void) {
+      sendCalls += 1;
+      expect(message).toBe(TELL_CHILD_STOP);
+      expect(typeof callback).toBe('function');
+      sawCallback = true;
+      const err = Object.assign(new Error('Channel closed'), {
+        code: 'ERR_IPC_CHANNEL_CLOSED',
+      });
+      // 模拟 Node：有 callback 则进 callback，不 emit error
+      queueMicrotask(() => callback!(err));
+      return false;
+    },
+    emit(_event: string, err: Error) {
+      errors.push(err);
+      return false;
+    },
+  } as unknown as ChildProcess;
+  task.child = child;
+  task.sendToChild(TELL_CHILD_STOP);
+  expect(sendCalls).toBe(1);
+  expect(sawCallback).toBe(true);
+  await sleep(20);
+  expect(errors).toEqual([]);
+});
+
 test('续租抛错时写入警告，并继续探测', { timeout: 12_000 }, async () => {
   const cron = createCron({ commanders: '', command: 'foo:bar' });
   const { warn } = attachLogger(cron);
