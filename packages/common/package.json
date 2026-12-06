@@ -1,6 +1,6 @@
 {
   "name": "@aomex/common",
-  "version": "4.16.1",
+  "version": "4.16.2",
   "description": "aomex公共库",
   "scripts": {
     "prepublishOnly": "tsdown"

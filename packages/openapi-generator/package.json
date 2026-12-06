@@ -1,6 +1,6 @@
 {
   "name": "@aomex/openapi-generator",
-  "version": "4.16.1",
+  "version": "4.16.2",
   "description": "OpenAPI 文档生成工具",
   "scripts": {
     "prepublishOnly": "tsdown"
