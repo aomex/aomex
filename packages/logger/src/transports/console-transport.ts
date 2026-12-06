@@ -34,7 +34,7 @@ export class ConsoleTransport extends Transport {
        */
       format?: TransportFormat;
       /**
-       * 是否着色。默认：`text` 且目标流为 TTY 时开启。
+       * 是否着色。默认：`text` 下对齐 Node（`FORCE_COLOR` / `NO_COLOR` / `NODE_DISABLE_COLORS` / TTY）。
        */
       colorize?: boolean;
       /**
@@ -62,7 +62,7 @@ export class ConsoleTransport extends Transport {
     this.stderrLevelSet = new Set(opts.stderrLevels ?? DEFAULT_STDERR_LEVELS);
 
     const primary = this.forcedOutput ?? this.stdout;
-    this.colorize = opts.colorize ?? (this.format === 'text' && primary.isTTY === true);
+    this.colorize = this.resolveColorize(opts.colorize, primary);
   }
 
   override async consume(log: LogRecord): Promise<any> {
@@ -75,6 +75,30 @@ export class ConsoleTransport extends Transport {
     return this.stderrLevelSet.has(level) ? this.stderr : this.stdout;
   }
 
+  /**
+   * 显式配置优先；否则仅 `text` 格式按 Node 着色环境变量与目标流 TTY 决定。
+   */
+  protected resolveColorize(
+    explicit: boolean | undefined,
+    stream: tty.WriteStream,
+  ): boolean {
+    if (explicit != null) return explicit;
+    if (this.format !== 'text') return false;
+
+    const force = process.env['FORCE_COLOR'];
+    if (force !== undefined) {
+      return force !== '0' && force !== 'false';
+    }
+    if (process.env['NO_COLOR'] !== undefined) return false;
+    if (process.env['NODE_DISABLE_COLORS'] !== undefined) return false;
+    return stream.isTTY === true;
+  }
+
+  /** 已决定着色时强制写入 ANSI，避免 `styleText` 再次按 TTY 剥色 */
+  protected paint(style: Style, text: string): string {
+    return styleText(style, text, { validateStream: false });
+  }
+
   protected render(log: LogRecord): string {
     if (this.format === 'json' || !this.colorize) {
       return this.formatLog(log, this.format);
@@ -85,7 +109,7 @@ export class ConsoleTransport extends Transport {
     const level = `[${log.level}]`;
     const bindings = log.bindings != null ? ` ${JSON.stringify(log.bindings)}` : '';
     const head = color
-      ? `${styleText(color, level)} ${styleText(color, time)} ${log.message}${bindings}`
+      ? `${this.paint(color, level)} ${this.paint(color, time)} ${log.message}${bindings}`
       : `${level} ${time} ${log.message}${bindings}`;
 
     if (log.exception?.stack) {
