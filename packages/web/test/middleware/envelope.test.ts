@@ -156,7 +156,7 @@ describe('envelope openapi middleware', () => {
     });
   });
 
-  test('将 2xx 与 default 收成 200 成败 oneOf，保留 3xx 与无内容状态码', () => {
+  test('将 2xx 与 4XX/5XX 收成 200 成败 oneOf，保留 3xx 与无内容状态码', () => {
     const doc = blankDoc();
     const env = envelopeOpenApi({
       description: '统一响应体套壳',
@@ -198,6 +198,8 @@ describe('envelope openapi middleware', () => {
     expect(methodItem.responses['302']).toMatchObject({ description: '跳转' });
     expect(methodItem.responses['204']).toMatchObject({ description: '无内容' });
     expect(methodItem.responses['default']).toBeUndefined();
+    expect(methodItem.responses['4XX']).toBeUndefined();
+    expect(methodItem.responses['5XX']).toBeUndefined();
     expect(Object.keys(methodItem.responses!).sort()).toEqual(['200', '204', '302']);
     expect(methodItem.responses['200']).toMatchObject({
       description: '统一响应体套壳',
@@ -290,6 +292,8 @@ describe('envelope openapi middleware', () => {
     env.postMethod?.(methodItem, opts);
 
     expect(methodItem.responses['default']).toBeUndefined();
+    expect(methodItem.responses['4XX']).toBeUndefined();
+    expect(methodItem.responses['5XX']).toBeUndefined();
     expect(methodItem.responses['200']).toMatchObject({
       content: {
         'application/json': {

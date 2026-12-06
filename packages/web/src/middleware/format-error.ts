@@ -12,10 +12,11 @@ import {
 
 /**
  * OpenAPI 临时约定键前缀。具体键：
- * - `x-response-format-default`：未指定 `statusCodes`（接管全部）
+ * - `x-response-format-default`：未指定 `statusCodes`（接管全部错误）
  * - `x-response-format-400` 等：每个声明的状态码各一个
  * 值为完整 `ResponseObject`，供无 `content` 的 `response` 整份借用后单点覆盖；
- * `postMethod` 清理。
+ * `postMethod` 清理。文档槽不写 `default`（会盖住未声明的 2xx/3xx），
+ * 省略 `statusCodes` 时改为 `4XX`/`5XX`。
  */
 export const X_RESPONSE_FORMAT_PREFIX = 'x-response-format-';
 export const X_RESPONSE_FORMAT_DEFAULT = `${X_RESPONSE_FORMAT_PREFIX}default`;
@@ -58,7 +59,7 @@ export type FormatErrorOptions<
 > = WebResponseMediaOptions<Content> & {
   /**
    * 仅处理这些状态码（运行时 + OpenAPI）。
-   * - 省略：接管全部错误，写 `responses.default` + `x-response-format-default`
+   * - 省略：接管全部错误；文档写 `responses['4XX']`/`['5XX']`，约定键写 `x-response-format-default`
    * - 指定：只有列表内状态进入；每个 code 写 `responses[code]` + `x-response-format-{code}`
    */
   statusCodes?: readonly HttpErrorStatus[];
@@ -123,41 +124,35 @@ export class FormatErrorMiddleware<Content extends ValidatorToken> extends WebMi
         // 显式空列表：不接管任何状态，也不写文档槽
         if (statusCodes && statusCodes.length === 0) return;
 
-        const keys = statusCodes?.length
-          ? statusCodes.map(String)
-          : (['default'] as const);
-
-        let contentMap: OpenAPI.ResponseObject['content'];
+        const template: OpenAPI.ResponseObject = { description };
         if (content) {
-          contentMap = {
+          template.content = {
             [resolveResponseContentType(this.options)]: {
               schema: toDocument(content).schema,
               example,
             },
           };
         }
+        if (headers) {
+          template.headers = Object.fromEntries(
+            Object.entries(headers).map(([name, header]) => [name, toDocument(header)]),
+          );
+        }
 
         const ext = methodItem as Record<string, unknown>;
-        for (const key of keys) {
-          const resItem: OpenAPI.ResponseObject = {
-            description,
-          };
-
-          if (contentMap) {
-            resItem.content = structuredClone(contentMap);
+        // 指定状态：文档槽与约定键一一对应。未指定：文档只写错误范围，约定键仍一份 default 供借用回退
+        if (statusCodes?.length) {
+          for (const code of statusCodes) {
+            methodItem.responses[String(code)] = structuredClone(template);
+            ext[responseFormatKey(code)] = structuredClone(template);
           }
-
-          if (headers) {
-            resItem.headers = Object.fromEntries(
-              Object.entries(headers).map(([name, header]) => [name, toDocument(header)]),
-            );
-          }
-
-          methodItem.responses[key] = resItem;
-          ext[
-            key === 'default' ? X_RESPONSE_FORMAT_DEFAULT : responseFormatKey(Number(key))
-          ] = structuredClone(resItem);
+          return;
         }
+
+        for (const key of ['4XX', '5XX'] as const) {
+          methodItem.responses[key] = structuredClone(template);
+        }
+        ext[X_RESPONSE_FORMAT_DEFAULT] = structuredClone(template);
       },
       postMethod: (methodItem) => {
         const ext = methodItem as Record<string, unknown>;

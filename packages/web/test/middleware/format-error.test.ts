@@ -411,7 +411,7 @@ describe('formatError', () => {
 });
 
 describe('formatError openapi', () => {
-  test('省略 statusCodes 时写入 default', () => {
+  test('省略 statusCodes 时写入 4XX/5XX，约定键仍为 default', () => {
     const doc: OpenAPI.Document = {
       openapi: '',
       info: { title: '', version: '' },
@@ -440,6 +440,7 @@ describe('formatError openapi', () => {
     expect(
       (methodItem as Record<string, unknown>)[X_RESPONSE_FORMAT_DEFAULT],
     ).toBeDefined();
+    expect(methodItem.responses['default']).toBeUndefined();
     md['openapi']().postMethod?.(methodItem, opts);
     expect(
       (methodItem as Record<string, unknown>)[X_RESPONSE_FORMAT_DEFAULT],
@@ -455,7 +456,30 @@ describe('formatError openapi', () => {
           "/": {
             "get": {
               "responses": {
-                "default": {
+                "4XX": {
+                  "content": {
+                    "application/json": {
+                      "example": undefined,
+                      "schema": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                          },
+                          "message": {
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "code",
+                        ],
+                        "type": "object",
+                      },
+                    },
+                  },
+                  "description": "",
+                },
+                "5XX": {
                   "content": {
                     "application/json": {
                       "example": undefined,
@@ -639,7 +663,7 @@ describe('formatError openapi', () => {
     ).toBe('application/*');
   });
 
-  test('无 content 仍可写 default 响应槽', () => {
+  test('无 content 仍可写 4XX/5XX 响应槽', () => {
     const doc: OpenAPI.Document = {
       openapi: '',
       info: { title: '', version: '' },
@@ -661,7 +685,8 @@ describe('formatError openapi', () => {
       methodName: 'get',
     });
     expect(doc.paths['/']!.get!.responses).toEqual({
-      default: { description: '未声明结构' },
+      '4XX': { description: '未声明结构' },
+      '5XX': { description: '未声明结构' },
     });
   });
 
@@ -714,35 +739,34 @@ describe('formatError openapi', () => {
       pathItem: doc.paths['/']!,
       methodName: 'get',
     });
-    expect(doc.paths['/']!.get!.responses['default']).toMatchInlineSnapshot(`
-      {
-        "content": {
-          "application/json": {
-            "example": undefined,
-            "schema": {
-              "additionalProperties": false,
-              "properties": {
-                "code": {
-                  "type": "string",
-                },
+    const errorResponse = {
+      content: {
+        'application/json': {
+          example: undefined,
+          schema: {
+            additionalProperties: false,
+            properties: {
+              code: {
+                type: 'string',
               },
-              "required": [
-                "code",
-              ],
-              "type": "object",
             },
+            required: ['code'],
+            type: 'object',
           },
         },
-        "description": "",
-        "headers": {
-          "x-error-id": {
-            "required": true,
-            "schema": {
-              "type": "string",
-            },
+      },
+      description: '',
+      headers: {
+        'x-error-id': {
+          required: true,
+          schema: {
+            type: 'string',
           },
         },
-      }
-    `);
+      },
+    };
+    expect(doc.paths['/']!.get!.responses['default']).toBeUndefined();
+    expect(doc.paths['/']!.get!.responses['4XX']).toEqual(errorResponse);
+    expect(doc.paths['/']!.get!.responses['5XX']).toEqual(errorResponse);
   });
 });

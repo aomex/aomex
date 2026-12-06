@@ -180,8 +180,17 @@ const mergeSchemas = (
   schemas: OpenAPI.SchemaObject[],
 ): OpenAPI.SchemaObject | undefined => {
   if (schemas.length === 0) return undefined;
-  if (schemas.length === 1) return structuredClone(schemas[0]!);
-  return { oneOf: schemas.map((s) => structuredClone(s)) };
+  // 去重：formatError catch-all 会同时挂 4XX/5XX 同形 schema，避免无意义 oneOf
+  const unique: OpenAPI.SchemaObject[] = [];
+  const seen = new Set<string>();
+  for (const schema of schemas) {
+    const fingerprint = JSON.stringify(schema);
+    if (seen.has(fingerprint)) continue;
+    seen.add(fingerprint);
+    unique.push(schema);
+  }
+  if (unique.length === 1) return structuredClone(unique[0]!);
+  return { oneOf: unique.map((s) => structuredClone(s)) };
 };
 
 /**

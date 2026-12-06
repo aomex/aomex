@@ -237,25 +237,37 @@ test('全局 mount 注入到每个接口', async () => {
   `);
   expect(document.paths['/foo']!.get!.security).toEqual([{ globalAuth: [] }]);
   expect(document.paths['/bar/{id}']!.post!.security).toEqual([{ globalAuth: [] }]);
-  expect(document.paths['/foo']!.get!.responses).toMatchObject({
-    default: {
-      content: {
-        'application/json': {
-          schema: {
-            type: 'object',
-            properties: {
-              code: { type: 'string' },
-              message: { type: 'string' },
-            },
+  const errorBody = {
+    content: {
+      'application/json': {
+        schema: {
+          type: 'object',
+          properties: {
+            code: { type: 'string' },
+            message: { type: 'string' },
           },
         },
       },
     },
+  };
+  expect(document.paths['/foo']!.get!.responses).toMatchObject({
+    '4XX': errorBody,
+    '5XX': errorBody,
   });
-  // /foo 已有 200 响应，formatError 的 default 不应覆盖 200
+  expect(document.paths['/foo']!.get!.responses['default']).toBeUndefined();
+  // /foo 已有 200 响应，formatError 的 4XX/5XX 不应覆盖 200
   expect(document.paths['/foo']!.get!.responses['200']).toBeDefined();
   expect(document.paths['/bar/{id}']!.post!.responses).toMatchObject({
-    default: {
+    '4XX': {
+      content: {
+        'application/json': {
+          schema: {
+            type: 'object',
+          },
+        },
+      },
+    },
+    '5XX': {
       content: {
         'application/json': {
           schema: {
@@ -265,6 +277,7 @@ test('全局 mount 注入到每个接口', async () => {
       },
     },
   });
+  expect(document.paths['/bar/{id}']!.post!.responses['default']).toBeUndefined();
 });
 
 test('全局 mount 先于路由中间件执行', async () => {
