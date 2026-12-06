@@ -1,5 +1,6 @@
 export * from './to-array';
 export * from './sleep';
+export * from './race-with-timeout';
 export * from './type';
 export * from './create-i18n';
 export { bytes, type BytesOptions } from './bytes';
