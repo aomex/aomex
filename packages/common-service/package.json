@@ -1,6 +1,6 @@
 {
   "name": "@aomex/common-service",
-  "version": "4.16.2",
+  "version": "4.16.3",
   "description": "aomex服务层",
   "scripts": {
     "prepublishOnly": "tsdown"
