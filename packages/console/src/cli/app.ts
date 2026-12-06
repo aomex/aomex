@@ -82,13 +82,8 @@ export class ConsoleApp<
   /**
    * 关停收尾完成（`combineServices` / `registerLifecycle` 销毁结束）。
    * `code`：干净结束为传入值或无参时的 `0`；销毁失败为 `1`。
-   * 框架不调用 `process.exit`：由监听方决定退出；若仍有未释放句柄，进程会挂起以便暴露生命周期问题。
-   *
-   * ```ts
-   * app.on('exit', (code) => {
-   *   process.exit(code);
-   * });
-   * ```
+   * 框架写入 `process.exitCode`、不调用 `process.exit`：无残留句柄时自然退出；有残留则挂起。
+   * 同时向 `process` 发送 `aomex:exit`（参数为同一 `code`），供进程级观察者使用。
    */
   exit: [code: 0 | 1];
 }> {
@@ -106,15 +101,15 @@ export class ConsoleApp<
   }
 
   protected bindServicesShutdown() {
-    // 无参 exit：成功 emit 0、失败 emit 1；已 exit 过则幂等（不会二次 emit）
+    // 无参 exit：成功不改写已有 exitCode；失败置 1；已 exit 过则幂等
     const destroy = () => {
       void this.exit();
     };
     // beforeExit：异步 onDestroy 会拖住事件循环直至结束（已销毁时为幂等空操作）
     process.once('beforeExit', destroy);
 
-    // 信号：监听后不再走默认退出；销毁完成后由 exit 事件通知监听方。
-    // 不调用 process.exit：未释放句柄时应挂起，便于暴露生命周期问题。
+    // 信号：监听后不再走默认退出；销毁后写 exitCode / emit，不 process.exit。
+    // 未释放句柄时应挂起，便于暴露生命周期问题。
     process.once('SIGTERM', destroy);
     process.once('SIGINT', destroy);
   }
@@ -126,11 +121,9 @@ export class ConsoleApp<
    * app.run('schedule:a', '-f', '--type', 'all')
    * ```
    *
-   * 指令跑完后若仍有 Logger / 连接等句柄，需监听 `exit` 并调 `exit(code)` 销毁生命周期：
+   * 指令跑完后若仍有 Logger / 连接等句柄，需再调 `exit(code)` 销毁生命周期；
+   * 框架只写 `process.exitCode`，不 `process.exit`（残留句柄会挂起）：
    * ```typescript
-   * app.on('exit', (code) => {
-   *   process.exit(code);
-   * });
    * const code = await app.run();
    * await app.exit(code);
    * ```
@@ -171,16 +164,13 @@ export class ConsoleApp<
   }
 
   /**
-   * 销毁已登记的 `combineServices` / `registerLifecycle`，完成后触发 `exit` 事件。
+   * 销毁已登记的 `combineServices` / `registerLifecycle`，完成后写入 `process.exitCode` 并触发 `exit`。
    *
-   * - 传入 `code` 时成功则 `emit('exit', code)`；未传则成功为 `0`（信号 / `beforeExit`）
-   * - 销毁失败：`console.error` 后 `emit('exit', 1)`（不用 Logger，避免 `onDestroy` 清空 `ready` 后再懒连接占句柄）
-   * - 幂等（只 emit 一次）；不调用 `process.exit` / 不写 `process.exitCode`
+   * - 传入 `code`：成功则写入该码并 `emit('exit', code)`；未传（信号 / `beforeExit`）成功时不改写已有 `exitCode`，仍 `emit('exit', 0)`
+   * - 销毁失败：`console.error` 后置码为 `1` 并 `emit('exit', 1)`（不用 Logger，避免 `onDestroy` 清空 `ready` 后再懒连接占句柄）
+   * - 幂等（只收尾一次）；不调用 `process.exit`。收尾后 `process.emit('aomex:exit', code)`
    *
    * ```typescript
-   * app.on('exit', (code) => {
-   *   process.exit(code);
-   * });
    * const code = await app.run();
    * await app.exit(code);
    * ```
@@ -196,7 +186,12 @@ export class ConsoleApp<
       console.error(err);
       exitCode = 1;
     } finally {
+      // 有参或失败才写 exitCode；无参成功留给信号路径，避免盖掉此前 exit(1)
+      if (code !== undefined || exitCode === 1) {
+        process.exitCode = exitCode;
+      }
       this.emit('exit', exitCode);
+      process.emit('aomex:exit', exitCode);
     }
   }
 }

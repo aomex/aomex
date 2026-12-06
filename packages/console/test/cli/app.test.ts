@@ -147,10 +147,16 @@ test('设置语言', async () => {
   await app2.run('foo:bar');
 });
 
-test('exit(code) 销毁 lifecycle、触发 exit 事件且不 process.exit', async () => {
+test('exit(code) 销毁 lifecycle、写 exitCode、触发 exit 且不 process.exit', async () => {
   let destroyed = 0;
-  const exitCodes: (0 | 1)[] = [];
+  const emitted: (0 | 1)[] = [];
+  const procCodes: number[] = [];
+  const onAomexExit = (exitCode: number) => {
+    procCodes.push(exitCode);
+  };
+  process.on('aomex:exit', onAomexExit);
   const exit = vitest.spyOn(process, 'exit').mockImplementation((() => {}) as never);
+  const prevExitCode = process.exitCode;
 
   class Demo extends Service {
     ping() {
@@ -174,31 +180,40 @@ test('exit(code) 销毁 lifecycle、触发 exit 事件且不 process.exit', asyn
     ],
   });
   app.on('exit', (code) => {
-    exitCodes.push(code);
+    emitted.push(code);
   });
 
   await expect(app.run('any')).resolves.toBe(0);
   expect(destroyed).toBe(0);
   await app.exit(1);
   expect(destroyed).toBe(1);
-  expect(exitCodes).toEqual([1]);
-  await app.exit(); // 幂等：不再二次 destroy / emit
+  expect(process.exitCode).toBe(1);
+  expect(emitted).toEqual([1]);
+  expect(procCodes).toEqual([1]);
+  await app.exit(); // 幂等：不再二次 destroy / emit / 改码
   expect(destroyed).toBe(1);
-  expect(exitCodes).toEqual([1]);
+  expect(process.exitCode).toBe(1);
+  expect(emitted).toEqual([1]);
+  expect(procCodes).toEqual([1]);
   await app.exit(0); // 已 exiting，忽略
-  expect(exitCodes).toEqual([1]);
+  expect(process.exitCode).toBe(1);
+  expect(emitted).toEqual([1]);
+  expect(procCodes).toEqual([1]);
   expect(exit).not.toHaveBeenCalled();
 
+  process.off('aomex:exit', onAomexExit);
+  process.exitCode = prevExitCode;
   exit.mockRestore();
 });
 
-test('exit(1) 之后 beforeExit 不再二次 emit', async () => {
+test('exit(1) 之后 beforeExit 不再二次 emit 或改写 exitCode', async () => {
   const handlers = new Map<string | symbol, (...args: any[]) => void>();
   const once = vitest.spyOn(process, 'once').mockImplementation((event, fn) => {
     handlers.set(event, fn as (...args: any[]) => void);
     return process;
   });
-  const exitCodes: (0 | 1)[] = [];
+  const emitted: (0 | 1)[] = [];
+  const prevExitCode = process.exitCode;
 
   class Demo extends Service {
     ping() {
@@ -211,18 +226,21 @@ test('exit(1) 之后 beforeExit 不再二次 emit', async () => {
   await services.demo.ping();
   const app = new ConsoleApp({ logger, language: 'zh-CN' });
   app.on('exit', (code) => {
-    exitCodes.push(code);
+    emitted.push(code);
   });
 
   await app.exit(1);
-  expect(exitCodes).toEqual([1]);
+  expect(process.exitCode).toBe(1);
+  expect(emitted).toEqual([1]);
   await handlers.get('beforeExit')!();
-  expect(exitCodes).toEqual([1]);
+  expect(process.exitCode).toBe(1);
+  expect(emitted).toEqual([1]);
 
+  process.exitCode = prevExitCode;
   once.mockRestore();
 });
 
-test('services：信号路径会等 onDestroy 完成且 emit exit(0)', async () => {
+test('services：信号路径会等 onDestroy 完成、emit exit(0) 且不 process.exit', async () => {
   let destroyed = 0;
   const handlers = new Map<string | symbol, (...args: any[]) => void>();
   const once = vitest.spyOn(process, 'once').mockImplementation((event, fn) => {
@@ -230,7 +248,9 @@ test('services：信号路径会等 onDestroy 完成且 emit exit(0)', async () 
     return process;
   });
   const exit = vitest.spyOn(process, 'exit').mockImplementation((() => {}) as never);
-  const exitCodes: (0 | 1)[] = [];
+  const emitted: (0 | 1)[] = [];
+  const prevExitCode = process.exitCode;
+  process.exitCode = undefined;
 
   class Demo extends Service {
     ping() {
@@ -247,22 +267,24 @@ test('services：信号路径会等 onDestroy 完成且 emit exit(0)', async () 
   await services.demo.ping();
   const app = new ConsoleApp({ logger, language: 'zh-CN' });
   app.on('exit', (code) => {
-    exitCodes.push(code);
+    emitted.push(code);
   });
 
   expect(handlers.has('SIGTERM')).toBe(true);
   handlers.get('SIGTERM')!();
   expect(destroyed).toBe(0);
-  // services 与 registerLifecycle（含 Logger）并行销毁；完成后 emit exit，不强制 process.exit
+  // 销毁后 emit、不强制 process.exit；无参成功不写 exitCode
   await vitest.waitFor(() => expect(destroyed).toBe(1));
-  expect(exitCodes).toEqual([0]);
+  expect(emitted).toEqual([0]);
+  expect(process.exitCode).toBeUndefined();
   expect(exit).not.toHaveBeenCalled();
 
+  process.exitCode = prevExitCode;
   once.mockRestore();
   exit.mockRestore();
 });
 
-test('services：信号路径 onDestroy 抛错走 console.error 且 emit exit(1)', async () => {
+test('services：信号路径 onDestroy 抛错走 console.error、写 exitCode=1 且 emit', async () => {
   const handlers = new Map<string | symbol, (...args: any[]) => void>();
   const once = vitest.spyOn(process, 'once').mockImplementation((event, fn) => {
     handlers.set(event, fn as (...args: any[]) => void);
@@ -273,7 +295,8 @@ test('services：信号路径 onDestroy 抛错走 console.error 且 emit exit(1)
   const consoleError = vitest.spyOn(console, 'error').mockImplementation((err) => {
     logged.push(err);
   });
-  const exitCodes: (0 | 1)[] = [];
+  const emitted: (0 | 1)[] = [];
+  const prevExitCode = process.exitCode;
 
   class Demo extends Service {
     ping() {
@@ -289,7 +312,7 @@ test('services：信号路径 onDestroy 抛错走 console.error 且 emit exit(1)
   await services.demo.ping();
   const app = new ConsoleApp({ logger, language: 'zh-CN' });
   app.on('exit', (code) => {
-    exitCodes.push(code);
+    emitted.push(code);
   });
 
   handlers.get('SIGTERM')!();
@@ -300,15 +323,17 @@ test('services：信号路径 onDestroy 抛错走 console.error 且 emit exit(1)
       ),
     ).toBe(true),
   );
-  expect(exitCodes).toEqual([1]);
+  expect(process.exitCode).toBe(1);
+  expect(emitted).toEqual([1]);
   expect(exit).not.toHaveBeenCalled();
 
+  process.exitCode = prevExitCode;
   consoleError.mockRestore();
   once.mockRestore();
   exit.mockRestore();
 });
 
-test('services：beforeExit 调度销毁且 emit exit(0)', async () => {
+test('services：beforeExit 调度销毁、emit exit(0) 且不 process.exit', async () => {
   let destroyed = 0;
   const handlers = new Map<string | symbol, (...args: any[]) => void>();
   const once = vitest.spyOn(process, 'once').mockImplementation((event, fn) => {
@@ -316,7 +341,9 @@ test('services：beforeExit 调度销毁且 emit exit(0)', async () => {
     return process;
   });
   const exit = vitest.spyOn(process, 'exit').mockImplementation((() => {}) as never);
-  const exitCodes: (0 | 1)[] = [];
+  const emitted: (0 | 1)[] = [];
+  const prevExitCode = process.exitCode;
+  process.exitCode = undefined;
 
   class Demo extends Service {
     ping() {
@@ -332,14 +359,16 @@ test('services：beforeExit 调度销毁且 emit exit(0)', async () => {
   await services.demo.ping();
   const app = new ConsoleApp({ logger, language: 'zh-CN' });
   app.on('exit', (code) => {
-    exitCodes.push(code);
+    emitted.push(code);
   });
 
   handlers.get('beforeExit')!();
   await vitest.waitFor(() => expect(destroyed).toBe(1));
-  expect(exitCodes).toEqual([0]);
+  expect(emitted).toEqual([0]);
+  expect(process.exitCode).toBeUndefined();
   expect(exit).not.toHaveBeenCalled();
 
+  process.exitCode = prevExitCode;
   once.mockRestore();
   exit.mockRestore();
 });
