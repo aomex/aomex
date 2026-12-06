@@ -83,11 +83,6 @@ export class Task {
       {
         cwd: process.cwd(),
         env: {
-          /**
-           * 支持颜色输出。默认值是 `0` 代表不输出颜色。
-           * @link https://nodejs.org/api/tty.html#writestreamgetcolordepthenv
-           */
-          FORCE_COLOR: '3',
           ...process.env,
           [ENV_CRON]: '1',
           [ENV_CRON_SCHEDULE_TIME]: new Date(this.currentTimestamp).toISOString(),
