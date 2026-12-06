@@ -129,7 +129,7 @@ export class WebHttpResponseMiddleware<
         this.applySkipEnvelopeExt(methodItem);
         const prev = methodItem.responses[statusCode];
 
-        // 无 content：整份借用 formatError 槽，再单点覆盖显式字段
+        // 无 content：4xx/5xx 整份借用 formatError 槽，再单点覆盖显式字段
         if (!content) {
           const borrowed = this.peekResponseFormat(methodItem, statusCode);
           const resItem: OpenAPI.ResponseObject =

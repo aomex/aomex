@@ -54,11 +54,15 @@ export abstract class WebResponseMiddlewareBase<
     );
   }
 
-  /** 优先读对应状态键，再回退 `x-response-format-default` */
+  /**
+   * 仅 4xx/5xx 借用 formatError 槽：优先读对应状态键，再回退 `x-response-format-default`。
+   * 2xx/3xx/空状态码不借用（避免 204 等误挂错误信封）。
+   */
   protected peekResponseFormat(
     methodItem: OpenAPI.OperationObject,
     statusCode: number,
   ): OpenAPI.ResponseObject | undefined {
+    if (statusCode < 400) return undefined;
     const ext = methodItem as Record<string, unknown>;
     const specific = ext[responseFormatKey(statusCode)];
     if (specific) return specific as OpenAPI.ResponseObject;

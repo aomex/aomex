@@ -764,6 +764,82 @@ test('formatError 指定 statusCodes：按 code 借用，未声明的状态不�
   expect(methodItem.responses['default']).toBeUndefined();
 });
 
+test('空状态码与成功/重定向无 content 时不借用 formatError', () => {
+  const doc: OpenAPI.Document = {
+    openapi: '',
+    info: { title: '', version: '' },
+    paths: {
+      '/': { get: { responses: {} } },
+    },
+  };
+  const methodItem = doc.paths['/']!.get!;
+  const opts = {
+    document: doc,
+    pathName: '/',
+    pathItem: doc.paths['/']!,
+    methodName: 'get' as const,
+  };
+
+  const errMd = formatError({
+    content: { code: rule.string(), message: rule.string() },
+    description: '错误信封',
+    handler(err) {
+      return { code: err.code ?? 'HTTP_ERROR', message: err.message };
+    },
+  });
+  const res204 = response({ statusCode: 204 });
+  const res205 = response({ statusCode: 205, description: '重置内容' });
+  const res304 = response({ statusCode: 304 });
+  const res200 = response({ statusCode: 200 });
+  const res302 = response({ statusCode: 302 });
+  const res400 = response({ statusCode: 400, description: '参数错误' });
+
+  errMd['openapi']().onMethod?.(methodItem, opts);
+  res204['openapi']().onMethod?.(methodItem, opts);
+  res205['openapi']().onMethod?.(methodItem, opts);
+  res304['openapi']().onMethod?.(methodItem, opts);
+  res200['openapi']().onMethod?.(methodItem, opts);
+  res302['openapi']().onMethod?.(methodItem, opts);
+  res400['openapi']().onMethod?.(methodItem, opts);
+  errMd['openapi']().postMethod?.(methodItem, opts);
+
+  for (const code of ['204', '205', '304', '200', '302'] as const) {
+    expect(methodItem.responses[code]).not.toHaveProperty('content');
+  }
+  expect(methodItem.responses['204']).toEqual({ description: '' });
+  expect(methodItem.responses['205']).toEqual({ description: '重置内容' });
+  expect(methodItem.responses['304']).toEqual({ description: '' });
+  expect(methodItem.responses['200']).toEqual({ description: '' });
+  expect(methodItem.responses['302']).toEqual({ description: '' });
+
+  expect(methodItem.responses['400']).toMatchObject({
+    description: '参数错误',
+    content: {
+      'application/json': {
+        schema: {
+          properties: {
+            code: { type: 'string' },
+            message: { type: 'string' },
+          },
+        },
+      },
+    },
+  });
+  expect(methodItem.responses['4XX']).toMatchObject({
+    description: '错误信封',
+    content: {
+      'application/json': {
+        schema: {
+          properties: {
+            code: { type: 'string' },
+            message: { type: 'string' },
+          },
+        },
+      },
+    },
+  });
+});
+
 test('SSE：OpenAPI itemSchema；多事件写成 oneOf，event const 与 data 对应', () => {
   const doc: OpenAPI.Document = {
     openapi: '',
