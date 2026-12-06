@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.17.0](https://github.com/aomex/aomex/compare/v4.16.3...v4.17.0) (2026-12-06)
+
+### Bug Fixes
+
+* **web:** formatError OpenAPI 改为 4XX/5XX，避免 default 污染 2xx/3xx ([9b5ae5b](https://github.com/aomex/aomex/commit/9b5ae5b8527edd0b970a12161a6d42e69adf5be9))
+* **web:** 成功状态码借用了formatError()的格式 ([2b805f4](https://github.com/aomex/aomex/commit/2b805f44f33e299a886fc5ba076e908fa0cf957f))
+
+### Features
+
+* **internal-tools:** 新增 raceWithTimeout，sleep 支持 DurationInput 与 AbortSignal ([fe947a1](https://github.com/aomex/aomex/commit/fe947a139a8336877e44560b42909a88e71a2d3b))
+
+
 ## [4.16.3](https://github.com/aomex/aomex/compare/v4.16.2...v4.16.3) (2026-12-06)
 
 ### Bug Fixes

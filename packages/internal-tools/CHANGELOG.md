@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.17.0](https://github.com/aomex/aomex/compare/v4.16.3...v4.17.0) (2026-12-06)
+
+### Features
+
+* **internal-tools:** 新增 raceWithTimeout，sleep 支持 DurationInput 与 AbortSignal ([fe947a1](https://github.com/aomex/aomex/commit/fe947a139a8336877e44560b42909a88e71a2d3b))
+
+
 ## [4.16.3](https://github.com/aomex/aomex/compare/v4.16.2...v4.16.3) (2026-12-06)
 
 **Note:** Version bump only for package @aomex/internal-tools
