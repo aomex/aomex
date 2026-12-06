@@ -79,10 +79,24 @@ export class ConsoleApp<
   T extends ConsoleMiddlewareToken[] | [] = any[],
 > extends EventEmitter<{
   error: [err: ConsoleError, ctx: ConsoleContext & ConsoleApp.Props, level: number];
+  /**
+   * 关停收尾完成（`combineServices` / `registerLifecycle` 销毁结束）。
+   * `code`：干净结束为传入值或无参时的 `0`；销毁失败为 `1`。
+   * 框架不调用 `process.exit`：由监听方决定退出；若仍有未释放句柄，进程会挂起以便暴露生命周期问题。
+   *
+   * ```ts
+   * app.on('exit', (code) => {
+   *   process.exit(code);
+   * });
+   * ```
+   */
+  exit: [code: 0 | 1];
 }> {
   level: number = 0;
   protected readonly middlewareList: Middleware[];
   protected readonly logger: ConsoleApp.Logger;
+  /** 关停进行中：后续 `exit()` 幂等空操作，只 emit 一次 */
+  protected exiting = false;
 
   constructor(protected readonly options: ConsoleApp.Option<T>) {
     super();
@@ -92,14 +106,14 @@ export class ConsoleApp<
   }
 
   protected bindServicesShutdown() {
-    // 不传 code：只销毁，不改写已有 process.exitCode（避免盖掉用户 exit(1)）
+    // 无参 exit：成功 emit 0、失败 emit 1；已 exit 过则幂等（不会二次 emit）
     const destroy = () => {
       void this.exit();
     };
     // beforeExit：异步 onDestroy 会拖住事件循环直至结束（已销毁时为幂等空操作）
     process.once('beforeExit', destroy);
 
-    // 信号：监听后不再走默认退出；销毁完成后若事件循环已空则自然退出。
+    // 信号：监听后不再走默认退出；销毁完成后由 exit 事件通知监听方。
     // 不调用 process.exit：未释放句柄时应挂起，便于暴露生命周期问题。
     process.once('SIGTERM', destroy);
     process.once('SIGINT', destroy);
@@ -112,8 +126,11 @@ export class ConsoleApp<
    * app.run('schedule:a', '-f', '--type', 'all')
    * ```
    *
-   * 指令跑完后若仍有 Logger / 连接等句柄，需再调 `exit(code)` 销毁生命周期，进程才能自然退出：
+   * 指令跑完后若仍有 Logger / 连接等句柄，需监听 `exit` 并调 `exit(code)` 销毁生命周期：
    * ```typescript
+   * app.on('exit', (code) => {
+   *   process.exit(code);
+   * });
    * const code = await app.run();
    * await app.exit(code);
    * ```
@@ -154,28 +171,32 @@ export class ConsoleApp<
   }
 
   /**
-   * 销毁已登记的 `combineServices` / `registerLifecycle`，释放句柄以便进程自然退出。
+   * 销毁已登记的 `combineServices` / `registerLifecycle`，完成后触发 `exit` 事件。
    *
-   * - 传入 `code` 时写入 `process.exitCode`；未传则不改写（信号 / `beforeExit` 走此路径，避免盖掉已设的失败码）
-   * - 销毁失败：`console.error` 后置码为 `1`（不用 Logger，避免 `onDestroy` 清空 `ready` 后再懒连接占句柄）
-   * - 幂等；不调用 `process.exit`
+   * - 传入 `code` 时成功则 `emit('exit', code)`；未传则成功为 `0`（信号 / `beforeExit`）
+   * - 销毁失败：`console.error` 后 `emit('exit', 1)`（不用 Logger，避免 `onDestroy` 清空 `ready` 后再懒连接占句柄）
+   * - 幂等（只 emit 一次）；不调用 `process.exit` / 不写 `process.exitCode`
    *
    * ```typescript
+   * app.on('exit', (code) => {
+   *   process.exit(code);
+   * });
    * const code = await app.run();
    * await app.exit(code);
    * ```
    */
   public async exit(code?: 0 | 1): Promise<void> {
+    if (this.exiting) return;
+    this.exiting = true;
+    let exitCode: 0 | 1 = code ?? 0;
     try {
       await internalDestroyServices();
     } catch (err) {
       // Logger 可能已销毁并清空 ready；再走 logger.error 会重新 registerLifecycle
       console.error(err);
-      process.exitCode = 1;
-      return;
-    }
-    if (code !== undefined) {
-      process.exitCode = code;
+      exitCode = 1;
+    } finally {
+      this.emit('exit', exitCode);
     }
   }
 }

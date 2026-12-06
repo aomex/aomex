@@ -73,6 +73,13 @@ new ConsoleApp({});
 
     // @ts-expect-error 监听器参数类型须匹配 error 事件
     app.on('error', (err: string) => {});
+
+    app.on('exit', (code) => {
+      expectType<TypeEqual<0 | 1, typeof code>>(true);
+    });
+
+    // @ts-expect-error 监听器参数类型须匹配 exit 事件
+    app.on('exit', (code: string) => {});
   }
 
   // 执行
