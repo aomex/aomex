@@ -212,6 +212,75 @@ test('阈值设为0时不压缩', async () => {
     });
 });
 
+test('application/octet-stream达到阈值时压缩', async () => {
+  const app = new TestWebApp({
+    mount: [
+      compress(),
+      middleware.web((ctx) => {
+        ctx.send(Buffer.alloc(1024));
+      }),
+    ],
+  });
+
+  await request(app.listen())
+    .get('/')
+    .expect(200)
+    .expect('content-type', 'application/octet-stream')
+    .expect('transfer-encoding', 'chunked')
+    .expect('content-encoding', 'gzip')
+    .expect('vary', 'Accept-Encoding')
+    .expect((res) => {
+      expect(res.headers).not.toHaveProperty('content-length');
+    });
+});
+
+test('application/octet-stream未达阈值时不压缩', async () => {
+  const app = new TestWebApp({
+    mount: [
+      compress(),
+      middleware.web((ctx) => {
+        ctx.send(Buffer.alloc(1023));
+      }),
+    ],
+  });
+
+  await request(app.listen())
+    .get('/')
+    .expect(200)
+    .expect('content-type', 'application/octet-stream')
+    .expect('content-length', '1023')
+    .expect('vary', 'Accept-Encoding')
+    .expect((res) => {
+      expect(res.headers).not.toHaveProperty('content-encoding');
+      expect(res.headers).not.toHaveProperty('transfer-encoding');
+    });
+});
+
+test('未设置类型的数据流按application/octet-stream压缩', async () => {
+  const app = new TestWebApp({
+    mount: [
+      compress(),
+      middleware.web((ctx) => {
+        const stream = fs.createReadStream(
+          join(dirname(import.meta.dirname), 'package.json'),
+        );
+        ctx.send(stream);
+      }),
+    ],
+  });
+
+  await request(app.listen())
+    .get('/')
+    .expect(200)
+    .expect('content-type', 'application/octet-stream')
+    .expect('transfer-encoding', 'chunked')
+    .expect('content-encoding', 'gzip')
+    .expect('vary', 'Accept-Encoding')
+    .expect((res) => {
+      expect(res.headers).not.toHaveProperty('content-length');
+    });
+});
+
 test('图片不压缩', () => {
   const app = new TestWebApp({
     mount: [

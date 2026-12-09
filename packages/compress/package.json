@@ -36,11 +36,10 @@
   },
   "dependencies": {
     "@aomex/internal-tools": "workspace:*",
-    "compressible": "^2.0.18"
+    "compressible": "^3.0.0"
   },
   "devDependencies": {
     "@aomex/common": "workspace:*",
-    "@aomex/web": "workspace:*",
-    "@types/compressible": "^2.0.3"
+    "@aomex/web": "workspace:*"
   }
 }
