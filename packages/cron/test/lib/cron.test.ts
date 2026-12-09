@@ -110,7 +110,7 @@ test('stuckTimeout 接受毫秒数和带单位时长，并解析为毫秒', () =
       command: '',
       commanders: '',
     }).stuckTimeout,
-  ).toBe(1_800_000);
+  ).toBe(1_200_000);
   expect(
     createCron({
       time: '* * * * *',

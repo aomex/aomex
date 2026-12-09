@@ -27,10 +27,10 @@ export class Cron {
   /** 已解析成毫秒的 `stuckTimeout`。未设置时为 `undefined` */
   protected readonly _stuckTimeout?: number;
   /**
-   * 未设置 `stuckTimeout` 时的下限，30 分钟。
+   * 未设置 `stuckTimeout` 时的下限，20 分钟。
    * 调度间隔更短时从子进程启动起算；`isAlive` / `isCurrentEpoch` 续期时从现在起算。
    */
-  protected readonly minStuckTimeout = 1_800_000;
+  protected readonly minStuckTimeout = 1_200_000;
 
   constructor(
     protected readonly options: CronOptions &
@@ -116,7 +116,7 @@ export class Cron {
     return Math.max(1, concurrent);
   }
 
-  /** 已解析为毫秒。未设置时为 30 分钟 */
+  /** 已解析为毫秒。未设置时为 20 分钟 */
   public get stuckTimeout(): number {
     return this._stuckTimeout ?? this.minStuckTimeout;
   }

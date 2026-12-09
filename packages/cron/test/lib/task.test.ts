@@ -588,20 +588,42 @@ function prepareHangTask(
   }
 }
 
-test('间隔小于 30 分钟时，从启动起算满 30 分钟才到退出点', () => {
+test('间隔小于 20 分钟时，从启动起算满 20 分钟才到退出点', () => {
   const cron = createCron({ commanders: '', command: 'foo:bar' });
   const now = 1_700_000_000_000;
-  const task = new Task(cron, now, now + 29 * 60_000);
-  expect(task['getStuckDeadline']()).toBe(1_800_000);
+  const task = new Task(cron, now, now + 19 * 60_000);
+  expect(task['getStuckDeadline']()).toBe(1_200_000);
 });
 
-test('间隔达到 30 分钟时，退出点在下次触发前 10 秒', () => {
+test('槽位租约固定为 20 分钟，不跟随卡住超时', { timeout: 10_000 }, async () => {
+  const cron = createCron({
+    commanders: '',
+    command: 'foo:bar',
+    stuckTimeout: '5s',
+    waitingTimeout: 0,
+  });
+  // @ts-expect-error
+  cron.minStuckTimeout = 90_000;
+  const setNX = vitest.spyOn(cron.cache, 'setNX');
+  const expire = vitest.spyOn(cron.cache, 'expire');
+  const task = new Task(cron, Date.now(), Date.now() + 60_000);
+  // @ts-expect-error
+  task.leaseCheckInterval = 20;
+  const won = expectWon(await task.win());
+  expect(setNX).toHaveBeenCalledWith(won.slot, won.token, 1_200_000);
+  const release = task.ping(won.slot, won.token);
+  await sleep(50);
+  expect(expire).toHaveBeenCalledWith(won.slot, 1_200_000);
+  await release();
+});
+
+test('间隔达到 20 分钟时，退出点在下次触发前 10 秒', () => {
   const now = 1_700_000_000_000;
   vitest.useFakeTimers();
   vitest.setSystemTime(now);
   try {
     const cron = createCron({ commanders: '', command: 'foo:bar' });
-    for (const interval of [1_800_000, 3_600_000]) {
+    for (const interval of [1_200_000, 1_800_000, 3_600_000]) {
       const task = new Task(cron, now, now + interval);
       expect(task['getStuckDeadline']()).toBe(interval - 10_000);
     }
@@ -730,8 +752,8 @@ test('卡住超时不看 concurrent', () => {
   try {
     for (const concurrent of [2, 'infinity'] as const) {
       const cron = createCron({ commanders: '', command: 'foo:bar', concurrent });
-      const short = new Task(cron, now, now + 29 * 60_000);
-      expect(short['getStuckDeadline']()).toBe(1_800_000);
+      const short = new Task(cron, now, now + 19 * 60_000);
+      expect(short['getStuckDeadline']()).toBe(1_200_000);
       const long = new Task(cron, now, now + 3_600_000);
       expect(long['getStuckDeadline']()).toBe(3_600_000 - 10_000);
     }

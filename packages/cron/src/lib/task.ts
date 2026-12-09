@@ -43,7 +43,7 @@ export class Task {
   protected readonly stuckKillGrace: number = 1_000;
   /**
    * 槽位租约续期间隔。过短会频繁打存储，过长则发现抢占更晚。
-   * 60 秒配合 20 分钟租约足够。
+   * 60 秒配合 {@link concurrentExpireDuration} 足够。
    */
   protected readonly leaseCheckInterval = 60_000;
 
@@ -244,8 +244,8 @@ export class Task {
   /**
    * 返回从现在起还要多久必须退出，单位毫秒。
    * 设置了 `stuckTimeout` 时就是该时长。
-   * 未设置时：间隔小于 30 分钟则为 30 分钟，否则为距下次触发再提前 10 秒。
-   * 整 30 分钟的调度也提前退出，否则会卡到下一次触发，槽位来不及释放。
+   * 未设置时：间隔小于 20 分钟则为 20 分钟，否则为距下次触发再提前 10 秒。
+   * 整 20 分钟的调度也提前退出，否则会卡到下一次触发，槽位来不及释放。
    * 返回值小于等于 0 表示已经到了提前退出点，本轮不应再启动。
    */
   protected getStuckDeadline(): number {
