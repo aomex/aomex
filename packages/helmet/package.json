@@ -35,7 +35,7 @@
     "@aomex/web": "^4.0.0"
   },
   "dependencies": {
-    "helmet": "^8.3.0"
+    "helmet": "^9.0.0"
   },
   "devDependencies": {
     "@aomex/common": "workspace:*",
