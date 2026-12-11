@@ -109,26 +109,39 @@ export class ValidatorSchema<T extends Record<string, Validator<any>>> {
 
   /**
    * 追加或覆盖字段，同名以传入的为准。
-   * 可传入普通字段表，或另一个 schema。
+   * 可传入普通字段表、另一个 schema，或对已有字段做映射改写。
    *
    * ```typescript
    * userSchema.extend({ phone: rule.string() });
    * userSchema.extend(extraSchema);
+   * userSchema.extend('name', (v) => v.trim());
    * ```
    */
+  extend<K extends keyof T & string, R extends Validator>(
+    key: K,
+    map: (validator: T[K]) => R,
+  ): ValidatorSchema<Omit<T, K> & { [P in K]: R }>;
   extend<U extends { [K in keyof U]: ValidatorToken }>(
-    fields: U,
+    fields: U & object,
   ): ValidatorSchema<Omit<T, keyof U> & NormalizeFieldTable<U>>;
   extend<U extends { [K in keyof U]: Validator }>(
     other: ValidatorSchema<U>,
   ): ValidatorSchema<Omit<T, keyof U> & { [K in keyof U]: U[K] }>;
-  extend<U extends { [K in keyof U]: ValidatorToken }>(
-    fieldsOrSchema: U | ValidatorSchema<any>,
+  extend(
+    fieldsOrSchemaOrKey: any,
+    map?: (validator: any) => Validator,
   ): ValidatorSchema<any> {
+    if (typeof fieldsOrSchemaOrKey === 'string') {
+      const key = fieldsOrSchemaOrKey;
+      return new ValidatorSchema({
+        ...this.rules,
+        [key]: map!(this.rules[key]!),
+      });
+    }
     const fields =
-      fieldsOrSchema instanceof ValidatorSchema
-        ? fieldsOrSchema['rules']
-        : normalizeFieldTable(fieldsOrSchema);
+      fieldsOrSchemaOrKey instanceof ValidatorSchema
+        ? fieldsOrSchemaOrKey['rules']
+        : normalizeFieldTable(fieldsOrSchemaOrKey);
     return new ValidatorSchema({
       ...this.rules,
       ...fields,

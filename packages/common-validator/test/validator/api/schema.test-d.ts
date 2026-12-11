@@ -281,6 +281,88 @@ const userSchema = schema({
   >(true);
 }
 
+// extend(key, map)：回调入参保留具体 Validator，Infer 跟随返回值
+{
+  const trimmed = userSchema.extend('name', (v) => {
+    expectType<TypeEqual<StringValidator, typeof v>>(true);
+    return v.trim();
+  });
+  expectType<
+    TypeEqual<
+      {
+        id: number;
+        name: string;
+        email: string;
+        profile: { bio: string };
+      } & {
+        age?: number | undefined;
+      },
+      Validator.Infer<typeof trimmed>
+    >
+  >(true);
+  type TrimmedRules = typeof trimmed extends ValidatorSchema<infer R> ? R : never;
+  expectType<TypeEqual<StringValidator, TrimmedRules['name']>>(true);
+
+  const optionalized = userSchema.extend('name', (v) => v.optional());
+  expectType<
+    TypeEqual<
+      {
+        id: number;
+        email: string;
+        profile: { bio: string };
+      } & {
+        age?: number | undefined;
+        name?: string | undefined;
+      },
+      Validator.Infer<typeof optionalized>
+    >
+  >(true);
+
+  const replaced = userSchema.extend('name', () => rule.int());
+  expectType<
+    TypeEqual<
+      {
+        id: number;
+        name: number;
+        email: string;
+        profile: { bio: string };
+      } & {
+        age?: number | undefined;
+      },
+      Validator.Infer<typeof replaced>
+    >
+  >(true);
+  type ReplacedRules = typeof replaced extends ValidatorSchema<infer R> ? R : never;
+  expectType<TypeEqual<IntValidator, ReplacedRules['name']>>(true);
+
+  const emailMapped = userSchema.extend('email', (v) => {
+    expectType<TypeEqual<EmailValidator, typeof v>>(true);
+    return v.optional();
+  });
+  expectType<
+    TypeEqual<
+      {
+        id: number;
+        name: string;
+        profile: { bio: string };
+      } & {
+        age?: number | undefined;
+        email?: string | undefined;
+      },
+      Validator.Infer<typeof emailMapped>
+    >
+  >(true);
+
+  // @ts-expect-error 只能映射已有字段
+  userSchema.extend('missing', (v) => v);
+  // @ts-expect-error map 必须返回 Validator
+  userSchema.extend('name', () => 'not-a-validator');
+  // @ts-expect-error 字符串字段上的具体方法不可套到 int 字段
+  userSchema.extend('id', (v) => v.trim());
+  // @ts-expect-error 缺 map 时不能只传字段名
+  userSchema.extend('name');
+}
+
 // partial：全部字段
 {
   const patched = userSchema.partial();

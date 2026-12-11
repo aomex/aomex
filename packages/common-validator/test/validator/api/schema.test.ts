@@ -43,6 +43,7 @@ test('派生操作不继承 name', () => {
   expect(named.omit('id')['name']).toBeUndefined();
   expect(named.extend({ tag: rule.string() })['name']).toBeUndefined();
   expect(named.extend(schema({ tag: rule.string() }))['name']).toBeUndefined();
+  expect(named.extend('name', (v) => v.trim())['name']).toBeUndefined();
   expect(named.partial()['name']).toBeUndefined();
   expect(named.partial('name')['name']).toBeUndefined();
   expect(named.required()['name']).toBeUndefined();
@@ -142,6 +143,38 @@ test('extend(schema)：同名键以传入 schema 为准', async () => {
     id: 1,
     email: 'a@b.com',
     role: 'admin',
+    name: undefined,
+    age: undefined,
+  });
+});
+
+test('extend(key, map)：基于已有字段改写', async () => {
+  const trimmed = userSchema.extend('name', (v) => v.trim());
+  await expect(
+    validate({ id: '1', name: '  tom  ', email: 'a@b.com' }, trimmed),
+  ).resolves.toStrictEqual({
+    id: 1,
+    name: 'tom',
+    email: 'a@b.com',
+    age: undefined,
+  });
+
+  const replaced = userSchema.extend('name', () => rule.int());
+  await expect(
+    validate({ id: '1', name: '42', email: 'a@b.com' }, replaced),
+  ).resolves.toStrictEqual({
+    id: 1,
+    name: 42,
+    email: 'a@b.com',
+    age: undefined,
+  });
+
+  const optionalized = userSchema.extend('name', (v) => v.optional());
+  await expect(
+    validate({ id: '1', email: 'a@b.com' }, optionalized),
+  ).resolves.toStrictEqual({
+    id: 1,
+    email: 'a@b.com',
     name: undefined,
     age: undefined,
   });
