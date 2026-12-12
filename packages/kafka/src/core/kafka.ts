@@ -95,6 +95,7 @@ function resolveOptions(options: Kafka.Options<KafkaMiddlewareToken[] | []>): Re
     }
     brokers.push(broker);
   }
+  // 默认开启幂等；协议要求 acks=all（-1），否则无法保证去重与重排
   const idempotent = options.idempotent ?? true;
   const acks = options.acks ?? -1;
   if (idempotent && acks !== -1) {
@@ -460,23 +461,26 @@ class KafkaRuntime extends Service {
     return this.producerReady;
   }
 
-  /**
-   * 幂等开启时补上客户端兼容层不会自动改写的参数：在途请求 5、重试 `(2 ** 31) - 1`、先进先出。
-   * 每次生产都等待回执，不等待攒批。
-   */
+  /** 组装生产者配置。兼容层开启幂等时不会自动改写在途/重试/队列，需在下方显式对齐。 */
   private producerConfig(): KafkaJS.ProducerConstructorConfig {
     const kafkaJS: KafkaJS.ProducerConfig = {
+      // broker 按 PID + 序列号去重，并把乱序重试包重排
       idempotent: this.settings.idempotent,
       allowAutoTopicCreation: this.settings.allowAutoTopicCreation,
+      // 幂等要求 acks=all（-1），否则无法与去重语义对齐
       acks: this.settings.acks,
     };
     const config: KafkaJS.ProducerConstructorConfig = {
       kafkaJS,
+      // 不攒批：调用方 await 单次/批量发送完成后再继续
       'linger.ms': 0,
     };
     if (!this.settings.idempotent) return config;
+    // 对应 max.in.flight.requests.per.connection <= 5，否则乱序重试无法可靠重排
     kafkaJS.maxInFlightRequests = 5;
+    // 可恢复错误持续重试；重复写入由 broker 序列号去重
     kafkaJS.retry = { retries: 2 ** 31 - 1 };
+    // 出站 FIFO，配合序列号单调递增，避免客户端侧先发后到
     config['queuing.strategy'] = 'fifo';
     return config;
   }
