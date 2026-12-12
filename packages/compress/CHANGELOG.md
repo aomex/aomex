@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.18.0](https://github.com/aomex/aomex/compare/v4.17.0...v4.18.0) (2026-12-12)
+
+### Features
+
+* **compress:** 升级 compressible 到 3.0，开始压缩 octet-stream ([f1e0acc](https://github.com/aomex/aomex/commit/f1e0acca36ff927dfce69fc81e90018fc0c243f9))
+
+
 # [4.17.0](https://github.com/aomex/aomex/compare/v4.16.3...v4.17.0) (2026-12-06)
 
 **Note:** Version bump only for package @aomex/compress

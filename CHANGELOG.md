@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.18.0](https://github.com/aomex/aomex/compare/v4.17.0...v4.18.0) (2026-12-12)
+
+### Bug Fixes
+
+* **cron:** 调整默认的卡住时间为 20 分钟 ([5afa574](https://github.com/aomex/aomex/commit/5afa5740b5ac88a77d621f2d93988a4d3261d7eb))
+
+### Features
+
+* **compress:** 升级 compressible 到 3.0，开始压缩 octet-stream ([f1e0acc](https://github.com/aomex/aomex/commit/f1e0acca36ff927dfce69fc81e90018fc0c243f9))
+* **validator:** schema.extend 支持按字段映射改写 ([ecc5b8f](https://github.com/aomex/aomex/commit/ecc5b8f7596f851c29d73b451dad9e19d82d762c))
+
+
 # [4.17.0](https://github.com/aomex/aomex/compare/v4.16.3...v4.17.0) (2026-12-06)
 
 ### Bug Fixes

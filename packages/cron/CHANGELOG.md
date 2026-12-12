@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.18.0](https://github.com/aomex/aomex/compare/v4.17.0...v4.18.0) (2026-12-12)
+
+### Bug Fixes
+
+* **cron:** 调整默认的卡住时间为 20 分钟 ([5afa574](https://github.com/aomex/aomex/commit/5afa5740b5ac88a77d621f2d93988a4d3261d7eb))
+
+
 # [4.17.0](https://github.com/aomex/aomex/compare/v4.16.3...v4.17.0) (2026-12-06)
 
 **Note:** Version bump only for package @aomex/cron
