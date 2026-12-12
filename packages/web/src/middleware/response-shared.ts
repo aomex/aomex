@@ -1,6 +1,6 @@
 import { type ValidatorToken, type OpenAPI, toDocument } from '@aomex/common';
 import { WebMiddleware } from '../override';
-import { responseFormatKey, X_RESPONSE_FORMAT_DEFAULT } from './format-error';
+import { peekResponseFormat } from './format-error';
 import { X_SKIP_ENVELOPE } from '../http/envelope';
 import type { HttpStatus } from './response-media';
 
@@ -54,18 +54,11 @@ export abstract class WebResponseMiddlewareBase<
     );
   }
 
-  /**
-   * 仅 4xx/5xx 借用 formatError 槽：优先读对应状态键，再回退 `x-response-format-default`。
-   * 2xx/3xx/空状态码不借用（避免 204 等误挂错误信封）。
-   */
+  /** 仅 4xx/5xx 借用 formatError 槽（见 {@link peekResponseFormat}） */
   protected peekResponseFormat(
     methodItem: OpenAPI.OperationObject,
     statusCode: number,
   ): OpenAPI.ResponseObject | undefined {
-    if (statusCode < 400) return undefined;
-    const ext = methodItem as Record<string, unknown>;
-    const specific = ext[responseFormatKey(statusCode)];
-    if (specific) return specific as OpenAPI.ResponseObject;
-    return ext[X_RESPONSE_FORMAT_DEFAULT] as OpenAPI.ResponseObject | undefined;
+    return peekResponseFormat(methodItem, statusCode);
   }
 }

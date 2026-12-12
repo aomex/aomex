@@ -11,17 +11,38 @@ import {
 } from './response-media';
 
 /**
- * OpenAPI 临时约定键前缀（仅供 `response` 错误状态借用，不写文档槽）。
+ * OpenAPI 临时约定键前缀（仅供 `response` / auth 等借用，不写文档槽）。
  * - `x-response-format-default`：未指定 `statusCodes`（全部错误格式）
  * - `x-response-format-400` 等：每个声明的状态码各一个
- * 值为完整 `ResponseObject`；无 `content` 的 `response({ statusCode: 4xx/5xx })`
- * 整份借用后再单点覆盖；`postMethod` 清理。错误文档状态码须由 `response()` 显式声明。
+ * 值为完整 `ResponseObject`；挂槽方整份借用后再单点覆盖。
+ * 嵌套 `formatError`：`onMethod` 写入前压栈，`postMethod` 只恢复本层改动（外层键还回）。
  */
 export const X_RESPONSE_FORMAT_PREFIX = 'x-response-format-';
 export const X_RESPONSE_FORMAT_DEFAULT = `${X_RESPONSE_FORMAT_PREFIX}default`;
 
+/** 约定键撤销栈（不在 `X_RESPONSE_FORMAT_PREFIX` 下，避免被误清） */
+export const X_RESPONSE_FORMAT_UNDO = 'x-aomex-response-format-undo';
+
 export const responseFormatKey = (statusCode: number | 'default') =>
   `${X_RESPONSE_FORMAT_PREFIX}${statusCode}`;
+
+type ResponseFormatUndoEntry = { key: string; prev: unknown };
+type ResponseFormatUndoFrame = ResponseFormatUndoEntry[];
+
+/**
+ * 仅 4xx/5xx 可读 formatError 约定键：优先精确状态，再回退 `x-response-format-default`。
+ * 供 `response` / auth 等在挂错误文档槽时整份借用。
+ */
+export const peekResponseFormat = (
+  methodItem: OpenAPI.OperationObject,
+  statusCode: number,
+): OpenAPI.ResponseObject | undefined => {
+  if (statusCode < 400) return undefined;
+  const ext = methodItem as Record<string, unknown>;
+  const specific = ext[responseFormatKey(statusCode)];
+  if (specific) return specific as OpenAPI.ResponseObject;
+  return ext[X_RESPONSE_FORMAT_DEFAULT] as OpenAPI.ResponseObject | undefined;
+};
 
 /**
  * 交给 `formatError.handler` 的公开错误视图。
@@ -120,8 +141,11 @@ export class FormatErrorMiddleware<Content extends ValidatorToken> extends WebMi
       onMethod: (methodItem) => {
         const { content, headers, example, description = '', statusCodes } = this.options;
 
-        // 显式空列表：不接管任何状态，也不挂借用槽
-        if (statusCodes && statusCodes.length === 0) return;
+        // 显式空列表：不挂借用槽，仍压空哨兵帧，避免 postMethod 偷弹外层
+        if (statusCodes && statusCodes.length === 0) {
+          this.commitResponseFormatFrame(methodItem, []);
+          return;
+        }
 
         const template: OpenAPI.ResponseObject = { description };
         if (content) {
@@ -138,30 +162,60 @@ export class FormatErrorMiddleware<Content extends ValidatorToken> extends WebMi
           );
         }
 
-        // 只挂约定键供 response 借用，不写 responses 文档槽
+        // 只挂约定键供借用；写入前压栈，供 postMethod 还给外层
         const ext = methodItem as Record<string, unknown>;
+        const frame: ResponseFormatUndoFrame = [];
         if (statusCodes?.length) {
           for (const code of statusCodes) {
-            ext[responseFormatKey(code)] = structuredClone(template);
+            this.pushResponseFormat(ext, frame, responseFormatKey(code), template);
           }
-          return;
+        } else {
+          this.pushResponseFormat(ext, frame, X_RESPONSE_FORMAT_DEFAULT, template);
         }
-
-        ext[X_RESPONSE_FORMAT_DEFAULT] = structuredClone(template);
+        this.commitResponseFormatFrame(ext, frame);
       },
       postMethod: (methodItem) => {
-        const ext = methodItem as Record<string, unknown>;
-        for (const key of Object.keys(ext)) {
-          if (key.startsWith(X_RESPONSE_FORMAT_PREFIX)) {
-            delete ext[key];
-          }
-        }
+        this.restoreResponseFormatFrame(methodItem as Record<string, unknown>);
       },
     };
   }
 
   protected getContentType(): string {
     return resolveResponseContentType(this.options);
+  }
+
+  /** 记下旧值并写入本层模板 */
+  protected pushResponseFormat(
+    ext: Record<string, unknown>,
+    frame: ResponseFormatUndoFrame,
+    key: string,
+    template: OpenAPI.ResponseObject,
+  ): void {
+    frame.push({ key, prev: ext[key] });
+    ext[key] = structuredClone(template);
+  }
+
+  protected commitResponseFormatFrame(
+    ext: Record<string, unknown>,
+    frame: ResponseFormatUndoFrame,
+  ): void {
+    // 允许空帧作哨兵，保证 onMethod / postMethod 一一配对
+    const stack =
+      (ext[X_RESPONSE_FORMAT_UNDO] as ResponseFormatUndoFrame[] | undefined) ?? [];
+    stack.push(frame);
+    ext[X_RESPONSE_FORMAT_UNDO] = stack;
+  }
+
+  /** 弹出本层 frame，恢复外层约定键 */
+  protected restoreResponseFormatFrame(ext: Record<string, unknown>): void {
+    const stack = ext[X_RESPONSE_FORMAT_UNDO] as ResponseFormatUndoFrame[] | undefined;
+    const frame = stack?.pop();
+    if (!frame) return;
+    for (const { key, prev } of frame) {
+      if (prev === undefined) delete ext[key];
+      else ext[key] = prev;
+    }
+    if (stack!.length === 0) delete ext[X_RESPONSE_FORMAT_UNDO];
   }
 }
 

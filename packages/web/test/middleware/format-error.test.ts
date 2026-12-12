@@ -1,7 +1,13 @@
 import { middleware, OpenAPI, rule } from '@aomex/common';
 import { describe, expect, test } from 'vitest';
 import supertest from 'supertest';
-import { X_RESPONSE_FORMAT_DEFAULT, formatError, responseFormatKey } from '../../src';
+import {
+  X_RESPONSE_FORMAT_DEFAULT,
+  X_RESPONSE_FORMAT_UNDO,
+  formatError,
+  peekResponseFormat,
+  responseFormatKey,
+} from '../../src';
 import { TestWebApp } from '../../src/testing';
 
 describe('formatError', () => {
@@ -462,6 +468,163 @@ describe('formatError openapi', () => {
     expect(methodItem.responses).toEqual({});
   });
 
+  test('嵌套 formatError：内层 postMethod 把约定键还给外层', () => {
+    const doc: OpenAPI.Document = {
+      openapi: '',
+      info: { title: '', version: '' },
+      paths: {
+        '/': { get: { responses: {} } },
+      },
+    };
+    const methodItem = doc.paths['/']!.get!;
+    const opts = {
+      document: doc,
+      pathName: '/',
+      pathItem: doc.paths['/']!,
+      methodName: 'get' as const,
+    };
+    const outer = formatError({
+      description: 'outer',
+      content: { scope: rule.string() },
+      handler() {
+        return { scope: 'outer' };
+      },
+    });
+    const inner = formatError({
+      description: 'inner',
+      content: { scope: rule.string() },
+      handler() {
+        return { scope: 'inner' };
+      },
+    });
+    const ext = methodItem as Record<string, unknown>;
+
+    outer['openapi']().onMethod?.(methodItem, opts);
+    expect((ext[X_RESPONSE_FORMAT_DEFAULT] as OpenAPI.ResponseObject).description).toBe(
+      'outer',
+    );
+
+    inner['openapi']().onMethod?.(methodItem, opts);
+    expect((ext[X_RESPONSE_FORMAT_DEFAULT] as OpenAPI.ResponseObject).description).toBe(
+      'inner',
+    );
+    expect(peekResponseFormat(methodItem, 401)?.description).toBe('inner');
+    expect(ext[X_RESPONSE_FORMAT_UNDO]).toHaveLength(2);
+
+    // 内层先收尾：外层 default 应恢复
+    inner['openapi']().postMethod?.(methodItem, opts);
+    expect((ext[X_RESPONSE_FORMAT_DEFAULT] as OpenAPI.ResponseObject).description).toBe(
+      'outer',
+    );
+    expect(peekResponseFormat(methodItem, 500)?.description).toBe('outer');
+    expect(ext[X_RESPONSE_FORMAT_UNDO]).toHaveLength(1);
+
+    outer['openapi']().postMethod?.(methodItem, opts);
+    expect(ext[X_RESPONSE_FORMAT_DEFAULT]).toBeUndefined();
+    expect(ext[X_RESPONSE_FORMAT_UNDO]).toBeUndefined();
+  });
+
+  test('嵌套 formatError：内层只挂精确码时不误删外层 default', () => {
+    const doc: OpenAPI.Document = {
+      openapi: '',
+      info: { title: '', version: '' },
+      paths: {
+        '/': { get: { responses: {} } },
+      },
+    };
+    const methodItem = doc.paths['/']!.get!;
+    const opts = {
+      document: doc,
+      pathName: '/',
+      pathItem: doc.paths['/']!,
+      methodName: 'get' as const,
+    };
+    const outer = formatError({
+      description: 'outer-default',
+      content: { code: rule.string() },
+      handler(err) {
+        return { code: err.code ?? 'OUTER' };
+      },
+    });
+    const inner = formatError({
+      statusCodes: [400],
+      description: 'inner-400',
+      content: { code: rule.string() },
+      handler(err) {
+        return { code: err.code ?? 'INNER' };
+      },
+    });
+    const ext = methodItem as Record<string, unknown>;
+
+    outer['openapi']().onMethod?.(methodItem, opts);
+    inner['openapi']().onMethod?.(methodItem, opts);
+
+    expect(peekResponseFormat(methodItem, 400)?.description).toBe('inner-400');
+    expect(peekResponseFormat(methodItem, 401)?.description).toBe('outer-default');
+
+    inner['openapi']().postMethod?.(methodItem, opts);
+    expect(ext[responseFormatKey(400)]).toBeUndefined();
+    expect((ext[X_RESPONSE_FORMAT_DEFAULT] as OpenAPI.ResponseObject).description).toBe(
+      'outer-default',
+    );
+    expect(peekResponseFormat(methodItem, 400)?.description).toBe('outer-default');
+
+    outer['openapi']().postMethod?.(methodItem, opts);
+    expect(ext[X_RESPONSE_FORMAT_DEFAULT]).toBeUndefined();
+  });
+
+  test('嵌套 formatError：内层 statusCodes 为空时不偷弹外层 frame', () => {
+    const doc: OpenAPI.Document = {
+      openapi: '',
+      info: { title: '', version: '' },
+      paths: {
+        '/': { get: { responses: {} } },
+      },
+    };
+    const methodItem = doc.paths['/']!.get!;
+    const opts = {
+      document: doc,
+      pathName: '/',
+      pathItem: doc.paths['/']!,
+      methodName: 'get' as const,
+    };
+    const outer = formatError({
+      description: 'outer-default',
+      content: { code: rule.string() },
+      handler(err) {
+        return { code: err.code ?? 'OUTER' };
+      },
+    });
+    const inner = formatError({
+      statusCodes: [],
+      content: { code: rule.string() },
+      handler(err) {
+        return { code: err.code ?? 'INNER' };
+      },
+    });
+    const ext = methodItem as Record<string, unknown>;
+
+    outer['openapi']().onMethod?.(methodItem, opts);
+    inner['openapi']().onMethod?.(methodItem, opts);
+
+    expect(ext[X_RESPONSE_FORMAT_DEFAULT]).toMatchObject({
+      description: 'outer-default',
+    });
+    expect(ext[X_RESPONSE_FORMAT_UNDO]).toHaveLength(2);
+
+    // 内层空哨兵帧：postMethod 只弹本层，外层 default 仍在
+    inner['openapi']().postMethod?.(methodItem, opts);
+    expect((ext[X_RESPONSE_FORMAT_DEFAULT] as OpenAPI.ResponseObject).description).toBe(
+      'outer-default',
+    );
+    expect(peekResponseFormat(methodItem, 401)?.description).toBe('outer-default');
+    expect(ext[X_RESPONSE_FORMAT_UNDO]).toHaveLength(1);
+
+    outer['openapi']().postMethod?.(methodItem, opts);
+    expect(ext[X_RESPONSE_FORMAT_DEFAULT]).toBeUndefined();
+    expect(ext[X_RESPONSE_FORMAT_UNDO]).toBeUndefined();
+  });
+
   test('statusCodes 为每个 code 挂约定键，不写 responses', () => {
     const doc: OpenAPI.Document = {
       openapi: '',
@@ -629,16 +792,20 @@ describe('formatError openapi', () => {
       },
     });
     const methodItem = doc.paths['/']!.get!;
-    md['openapi']().onMethod?.(methodItem, {
+    const opts = {
       document: doc,
       pathName: '/',
       pathItem: doc.paths['/']!,
-      methodName: 'get',
-    });
-    expect(
-      (methodItem as Record<string, unknown>)[X_RESPONSE_FORMAT_DEFAULT],
-    ).toBeUndefined();
+      methodName: 'get' as const,
+    };
+    const ext = methodItem as Record<string, unknown>;
+    md['openapi']().onMethod?.(methodItem, opts);
+    expect(ext[X_RESPONSE_FORMAT_DEFAULT]).toBeUndefined();
+    expect(ext[X_RESPONSE_FORMAT_UNDO]).toHaveLength(1);
+    expect(ext[X_RESPONSE_FORMAT_UNDO]).toEqual([[]]);
     expect(methodItem.responses).toEqual({});
+    md['openapi']().postMethod?.(methodItem, opts);
+    expect(ext[X_RESPONSE_FORMAT_UNDO]).toBeUndefined();
   });
 
   test('允许带报头：约定键含 headers，responses 仍空', () => {
