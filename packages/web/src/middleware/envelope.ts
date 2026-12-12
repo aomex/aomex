@@ -180,7 +180,7 @@ const mergeSchemas = (
   schemas: OpenAPI.SchemaObject[],
 ): OpenAPI.SchemaObject | undefined => {
   if (schemas.length === 0) return undefined;
-  // 去重：formatError catch-all 会同时挂 4XX/5XX 同形 schema，避免无意义 oneOf
+  // 去重：多错误状态借用同一 formatError 模板时避免无意义 oneOf
   const unique: OpenAPI.SchemaObject[] = [];
   const seen = new Set<string>();
   for (const schema of schemas) {

@@ -720,6 +720,8 @@ test('formatError 指定 statusCodes：按 code 借用，未声明的状态不�
     statusCode: 403,
     description: '无权限',
   });
+  // 404 在 formatError.statusCodes 内：无 content 时借用约定键
+  const res404 = response({ statusCode: 404 });
 
   errMd['openapi']().onMethod?.(methodItem, opts);
   const ext = methodItem as Record<string, unknown>;
@@ -729,6 +731,7 @@ test('formatError 指定 statusCodes：按 code 借用，未声明的状态不�
 
   res400['openapi']().onMethod?.(methodItem, opts);
   res403['openapi']().onMethod?.(methodItem, opts);
+  res404['openapi']().onMethod?.(methodItem, opts);
   errMd['openapi']().postMethod?.(methodItem, opts);
 
   expect(ext[responseFormatKey(400)]).toBeUndefined();
@@ -825,19 +828,8 @@ test('空状态码与成功/重定向无 content 时不借用 formatError', () =
       },
     },
   });
-  expect(methodItem.responses['4XX']).toMatchObject({
-    description: '错误信封',
-    content: {
-      'application/json': {
-        schema: {
-          properties: {
-            code: { type: 'string' },
-            message: { type: 'string' },
-          },
-        },
-      },
-    },
-  });
+  expect(methodItem.responses['4XX']).toBeUndefined();
+  expect(methodItem.responses['5XX']).toBeUndefined();
 });
 
 test('SSE：OpenAPI itemSchema；多事件写成 oneOf，event const 与 data 对应', () => {

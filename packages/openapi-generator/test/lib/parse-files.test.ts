@@ -237,47 +237,15 @@ test('全局 mount 注入到每个接口', async () => {
   `);
   expect(document.paths['/foo']!.get!.security).toEqual([{ globalAuth: [] }]);
   expect(document.paths['/bar/{id}']!.post!.security).toEqual([{ globalAuth: [] }]);
-  const errorBody = {
-    content: {
-      'application/json': {
-        schema: {
-          type: 'object',
-          properties: {
-            code: { type: 'string' },
-            message: { type: 'string' },
-          },
-        },
-      },
-    },
-  };
-  expect(document.paths['/foo']!.get!.responses).toMatchObject({
-    '4XX': errorBody,
-    '5XX': errorBody,
-  });
+  // formatError 只挂借用模板，不写 responses；错误状态须由 response() 声明
   expect(document.paths['/foo']!.get!.responses['default']).toBeUndefined();
-  // /foo 已有 200 响应，formatError 的 4XX/5XX 不应覆盖 200
+  expect(document.paths['/foo']!.get!.responses['4XX']).toBeUndefined();
+  expect(document.paths['/foo']!.get!.responses['5XX']).toBeUndefined();
   expect(document.paths['/foo']!.get!.responses['200']).toBeDefined();
-  expect(document.paths['/bar/{id}']!.post!.responses).toMatchObject({
-    '4XX': {
-      content: {
-        'application/json': {
-          schema: {
-            type: 'object',
-          },
-        },
-      },
-    },
-    '5XX': {
-      content: {
-        'application/json': {
-          schema: {
-            type: 'object',
-          },
-        },
-      },
-    },
+  // /bar 未声明 response：生成器回退空 default（与 formatError 无关）
+  expect(document.paths['/bar/{id}']!.post!.responses).toEqual({
+    default: { description: '' },
   });
-  expect(document.paths['/bar/{id}']!.post!.responses['default']).toBeUndefined();
 });
 
 test('全局 mount 先于路由中间件执行', async () => {

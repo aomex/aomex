@@ -156,7 +156,7 @@ describe('envelope openapi middleware', () => {
     });
   });
 
-  test('将 2xx 与 4XX/5XX 收成 200 成败 oneOf，保留 3xx 与无内容状态码', () => {
+  test('将 2xx 与错误 response 收成 200 成败 oneOf，保留 3xx 与无内容状态码', () => {
     const doc = blankDoc();
     const env = envelopeOpenApi({
       description: '统一响应体套壳',
@@ -172,6 +172,8 @@ describe('envelope openapi middleware', () => {
       statusCode: 200,
       content: { id: rule.number() },
     });
+    // 错误文档须由 response 声明；无 content 时借用 formatError
+    const bad = response({ statusCode: 400 });
     const redirect = response({
       statusCode: 302,
       description: '跳转',
@@ -186,11 +188,13 @@ describe('envelope openapi middleware', () => {
 
     err['openapi']().onMethod?.(methodItem, opts);
     ok['openapi']().onMethod?.(methodItem, opts);
+    bad['openapi']().onMethod?.(methodItem, opts);
     redirect['openapi']().onMethod?.(methodItem, opts);
     empty['openapi']().onMethod?.(methodItem, opts);
 
     err['openapi']().postMethod?.(methodItem, opts);
     ok['openapi']().postMethod?.(methodItem, opts);
+    bad['openapi']().postMethod?.(methodItem, opts);
     redirect['openapi']().postMethod?.(methodItem, opts);
     empty['openapi']().postMethod?.(methodItem, opts);
     env.postMethod?.(methodItem, opts);
@@ -198,6 +202,7 @@ describe('envelope openapi middleware', () => {
     expect(methodItem.responses['302']).toMatchObject({ description: '跳转' });
     expect(methodItem.responses['204']).toMatchObject({ description: '无内容' });
     expect(methodItem.responses['default']).toBeUndefined();
+    expect(methodItem.responses['400']).toBeUndefined();
     expect(methodItem.responses['4XX']).toBeUndefined();
     expect(methodItem.responses['5XX']).toBeUndefined();
     expect(Object.keys(methodItem.responses!).sort()).toEqual(['200', '204', '302']);
@@ -284,14 +289,18 @@ describe('envelope openapi middleware', () => {
         return { code: err.code ?? 'ERR' };
       },
     });
+    const bad = response({ statusCode: 400 });
     const methodItem = doc.paths['/']!.get!;
     const opts = optsFor(doc);
 
     err['openapi']().onMethod?.(methodItem, opts);
+    bad['openapi']().onMethod?.(methodItem, opts);
     err['openapi']().postMethod?.(methodItem, opts);
+    bad['openapi']().postMethod?.(methodItem, opts);
     env.postMethod?.(methodItem, opts);
 
     expect(methodItem.responses['default']).toBeUndefined();
+    expect(methodItem.responses['400']).toBeUndefined();
     expect(methodItem.responses['4XX']).toBeUndefined();
     expect(methodItem.responses['5XX']).toBeUndefined();
     expect(methodItem.responses['200']).toMatchObject({
@@ -311,6 +320,37 @@ describe('envelope openapi middleware', () => {
       },
     });
     expect(schema200(methodItem)).not.toHaveProperty('oneOf');
+  });
+
+  test('仅挂 formatError、无错误 response：不产生失败支', () => {
+    const doc = blankDoc();
+    const env = envelopeOpenApi({
+      content: baseEnvelope.content,
+    });
+    const err = formatError({
+      content: { code: rule.string() },
+      handler(e) {
+        return { code: e.code ?? 'ERR' };
+      },
+    });
+    const methodItem = doc.paths['/']!.get!;
+    const opts = optsFor(doc);
+
+    err['openapi']().onMethod?.(methodItem, opts);
+    err['openapi']().postMethod?.(methodItem, opts);
+    env.postMethod?.(methodItem, opts);
+
+    // 与「无任何 responses」相同：骨架支，success 无 enum
+    expect(methodItem.responses['4XX']).toBeUndefined();
+    expect(methodItem.responses['5XX']).toBeUndefined();
+    const schema = schema200(methodItem) as OpenAPI.SchemaObject;
+    expect(schema).toMatchObject({
+      type: 'object',
+      properties: {
+        success: { type: 'boolean' },
+      },
+    });
+    expect(schema.properties!['success']).not.toHaveProperty('enum');
   });
 
   test('无任何 responses：骨架支，success 无 enum', () => {
@@ -413,14 +453,18 @@ describe('envelope openapi middleware', () => {
         return { code: e.code ?? 'ERR', message: e.message };
       },
     });
+    const bad = response({ statusCode: 400 });
     const methodItem = doc.paths['/']!.get!;
     const opts = optsFor(doc);
 
     err['openapi']().onMethod?.(methodItem, opts);
     ok['openapi']().onMethod?.(methodItem, opts);
+    bad['openapi']().onMethod?.(methodItem, opts);
     expect((methodItem as Record<string, unknown>)[X_SKIP_ENVELOPE]).toEqual([200]);
 
     err['openapi']().postMethod?.(methodItem, opts);
+    ok['openapi']().postMethod?.(methodItem, opts);
+    bad['openapi']().postMethod?.(methodItem, opts);
     env.postMethod?.(methodItem, opts);
 
     // 200：裸成功 schema 与套壳错误 schema 的 oneOf
@@ -578,13 +622,18 @@ describe('envelope openapi middleware', () => {
         return { code: e.code ?? 'ERR', message: e.message };
       },
     });
+    const bad = response({ statusCode: 400 });
     const methodItem = doc.paths['/']!.get!;
     const opts = optsFor(doc);
 
     err['openapi']().onMethod?.(methodItem, opts);
     raw200['openapi']().onMethod?.(methodItem, opts);
     created['openapi']().onMethod?.(methodItem, opts);
+    bad['openapi']().onMethod?.(methodItem, opts);
     err['openapi']().postMethod?.(methodItem, opts);
+    raw200['openapi']().postMethod?.(methodItem, opts);
+    created['openapi']().postMethod?.(methodItem, opts);
+    bad['openapi']().postMethod?.(methodItem, opts);
     env.postMethod?.(methodItem, opts);
 
     expect(schema200(methodItem)).toMatchObject({

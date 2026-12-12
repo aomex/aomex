@@ -11,12 +11,11 @@ import {
 } from './response-media';
 
 /**
- * OpenAPI 临时约定键前缀。具体键：
- * - `x-response-format-default`：未指定 `statusCodes`（接管全部错误）
+ * OpenAPI 临时约定键前缀（仅供 `response` 错误状态借用，不写文档槽）。
+ * - `x-response-format-default`：未指定 `statusCodes`（全部错误格式）
  * - `x-response-format-400` 等：每个声明的状态码各一个
- * 值为完整 `ResponseObject`，供无 `content` 的 `response` 整份借用后单点覆盖；
- * `postMethod` 清理。文档槽不写 `default`（会盖住未声明的 2xx/3xx），
- * 省略 `statusCodes` 时改为 `4XX`/`5XX`。
+ * 值为完整 `ResponseObject`；无 `content` 的 `response({ statusCode: 4xx/5xx })`
+ * 整份借用后再单点覆盖；`postMethod` 清理。错误文档状态码须由 `response()` 显式声明。
  */
 export const X_RESPONSE_FORMAT_PREFIX = 'x-response-format-';
 export const X_RESPONSE_FORMAT_DEFAULT = `${X_RESPONSE_FORMAT_PREFIX}default`;
@@ -58,9 +57,10 @@ export type FormatErrorOptions<
   R extends FormatErrorHandlerResult<Content> = FormatErrorHandlerResult<Content>,
 > = WebResponseMediaOptions<Content> & {
   /**
-   * 仅处理这些状态码（运行时 + OpenAPI）。
-   * - 省略：接管全部错误；文档写 `responses['4XX']`/`['5XX']`，约定键写 `x-response-format-default`
-   * - 指定：只有列表内状态进入；每个 code 写 `responses[code]` + `x-response-format-{code}`
+   * 仅处理这些状态码（运行时过滤 + OpenAPI 借用槽范围）。
+   * - 省略：接管全部错误；约定键写 `x-response-format-default`
+   * - 指定：只有列表内状态进入；每个 code 写 `x-response-format-{code}`
+   * 不向 `responses` 写文档槽；错误状态须由 `response()` 声明后才能进 OpenAPI。
    */
   statusCodes?: readonly HttpErrorStatus[];
   /**
@@ -118,10 +118,9 @@ export class FormatErrorMiddleware<Content extends ValidatorToken> extends WebMi
   protected override openapi(): OpenApiInjector {
     return {
       onMethod: (methodItem) => {
-        methodItem.responses ||= {};
         const { content, headers, example, description = '', statusCodes } = this.options;
 
-        // 显式空列表：不接管任何状态，也不写文档槽
+        // 显式空列表：不接管任何状态，也不挂借用槽
         if (statusCodes && statusCodes.length === 0) return;
 
         const template: OpenAPI.ResponseObject = { description };
@@ -139,19 +138,15 @@ export class FormatErrorMiddleware<Content extends ValidatorToken> extends WebMi
           );
         }
 
+        // 只挂约定键供 response 借用，不写 responses 文档槽
         const ext = methodItem as Record<string, unknown>;
-        // 指定状态：文档槽与约定键一一对应。未指定：文档只写错误范围，约定键仍一份 default 供借用回退
         if (statusCodes?.length) {
           for (const code of statusCodes) {
-            methodItem.responses[String(code)] = structuredClone(template);
             ext[responseFormatKey(code)] = structuredClone(template);
           }
           return;
         }
 
-        for (const key of ['4XX', '5XX'] as const) {
-          methodItem.responses[key] = structuredClone(template);
-        }
         ext[X_RESPONSE_FORMAT_DEFAULT] = structuredClone(template);
       },
       postMethod: (methodItem) => {
@@ -174,7 +169,8 @@ export class FormatErrorMiddleware<Content extends ValidatorToken> extends WebMi
  * 错误响应格式化：`handler` 返回 body 后重新抛出，
  * 外侧中间件的 `catch` 仍可执行；已格式化则跳过默认纯文本兜底。
  *
- * `statusCodes` 有运行时语义：指定后只有这些状态会进入本中间件。
+ * OpenAPI：只挂临时约定键，供无 `content` 的 `response({ statusCode: 4xx/5xx })` 借用；
+ * 错误文档状态码须由 `response()` 显式声明。`statusCodes` 同时约束运行时过滤与借用槽范围。
  *
  * ```ts
  * formatError({
