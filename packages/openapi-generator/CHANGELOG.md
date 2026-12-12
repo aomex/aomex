@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.19.0](https://github.com/aomex/aomex/compare/v4.18.0...v4.19.0) (2026-12-12)
+
+### Bug Fixes
+
+* **web:** formatError 不再写 OpenAPI responses，仅供 response 借用 ([06d1d1c](https://github.com/aomex/aomex/commit/06d1d1cb446f3356420c7347a7294acb81ca8c3a))
+
+
 # [4.18.0](https://github.com/aomex/aomex/compare/v4.17.0...v4.18.0) (2026-12-12)
 
 **Note:** Version bump only for package @aomex/openapi-generator

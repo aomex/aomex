@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.19.0](https://github.com/aomex/aomex/compare/v4.18.0...v4.19.0) (2026-12-12)
+
+### Bug Fixes
+
+* **auth:** openapi 未借用 formatError 的格式 ([47a0ddd](https://github.com/aomex/aomex/commit/47a0ddd3a05b245c7adc4090d6de2db0b7b37692))
+* **web:** formatError 不再写 OpenAPI responses，仅供 response 借用 ([06d1d1c](https://github.com/aomex/aomex/commit/06d1d1cb446f3356420c7347a7294acb81ca8c3a))
+* **web:** 嵌套 formatError 时 OpenAPI 约定键按层压栈恢复 ([e23ff3c](https://github.com/aomex/aomex/commit/e23ff3ca3f631b1abdb4ab29bcc9815a4aff09a5))
+
+### Features
+
+* **cors:** 支持 Origin 主机通配符与 allowLocalhost ([d3ffc7a](https://github.com/aomex/aomex/commit/d3ffc7a4d037f7541e5ec8e2ba7e5eb316cbb658))
+
+
 # [4.18.0](https://github.com/aomex/aomex/compare/v4.17.0...v4.18.0) (2026-12-12)
 
 ### Bug Fixes

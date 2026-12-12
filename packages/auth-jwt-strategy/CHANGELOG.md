@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.19.0](https://github.com/aomex/aomex/compare/v4.18.0...v4.19.0) (2026-12-12)
+
+### Bug Fixes
+
+* **auth:** openapi 未借用 formatError 的格式 ([47a0ddd](https://github.com/aomex/aomex/commit/47a0ddd3a05b245c7adc4090d6de2db0b7b37692))
+
+
 # [4.18.0](https://github.com/aomex/aomex/compare/v4.17.0...v4.18.0) (2026-12-12)
 
 **Note:** Version bump only for package @aomex/auth-jwt-strategy

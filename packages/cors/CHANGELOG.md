@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.19.0](https://github.com/aomex/aomex/compare/v4.18.0...v4.19.0) (2026-12-12)
+
+### Features
+
+* **cors:** 支持 Origin 主机通配符与 allowLocalhost ([d3ffc7a](https://github.com/aomex/aomex/commit/d3ffc7a4d037f7541e5ec8e2ba7e5eb316cbb658))
+
+
 # [4.18.0](https://github.com/aomex/aomex/compare/v4.17.0...v4.18.0) (2026-12-12)
 
 **Note:** Version bump only for package @aomex/cors
