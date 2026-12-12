@@ -192,8 +192,8 @@ export namespace WebApp {
          * 场景举例：
          * - `0`：本机直连 / 强制不信代理头
          * - `1`：单层 Nginx/Caddy（`proxy_add_x_forwarded_for` 追加）
-         * - `2`：Cloudflare + Nginx 两层追加（CF 先写，Nginx 再 `proxy_add_x_forwarded_for`）
-         * - `1` + `header: 'cf-connecting-ip'`：Cloudflare + Nginx，且 Nginx 透传
+         * - `2`：Cloudflare橙云 + Nginx 两层追加（CF 先写，Nginx 再 `proxy_add_x_forwarded_for`）
+         * - `1` + `header: 'cf-connecting-ip'`：Cloudflare橙云 + Nginx，且 Nginx 透传
          *   `CF-Connecting-IP`（只信任该头，避免读到节点 IP）
          * - `1` + `header: 'x-real-ip'`：反向代理覆盖写入
          *   （如 `proxy_set_header X-Real-IP $remote_addr`）
