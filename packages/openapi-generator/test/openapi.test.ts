@@ -98,30 +98,15 @@ test('CLI 传入 app 时读取 mount 与 envelope', async () => {
   const doc = JSON.parse(readFileSync(file, 'utf8')) as OpenAPI.Document;
   const method = doc.paths['/foo']!.get!;
   expect(Object.keys(method.responses!).sort()).toEqual(['200']);
+  // formatError 不写 responses；无错误声明时套壳仅成功支
   expect(method.responses!['200']).toMatchObject({
     description: '统一响应体套壳',
     content: {
       'application/json': {
         schema: {
-          oneOf: [
-            {
-              properties: {
-                success: { type: 'boolean', enum: [true] },
-              },
-            },
-            {
-              properties: {
-                success: { type: 'boolean', enum: [false] },
-                data: {
-                  type: 'object',
-                  properties: {
-                    code: { type: 'string' },
-                    message: { type: 'string' },
-                  },
-                },
-              },
-            },
-          ],
+          properties: {
+            success: { type: 'boolean', enum: [true] },
+          },
         },
       },
     },

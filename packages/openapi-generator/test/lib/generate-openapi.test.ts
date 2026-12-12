@@ -162,44 +162,26 @@ test('app.envelope 在文档侧收成 200 套壳', async () => {
 
   const method = result.paths['/foo']!.get!;
   expect(Object.keys(method.responses!).sort()).toEqual(['200']);
+  // formatError 只写约定键、不进 responses；未用 response 声明错误时套壳仅成功支
   expect(method.responses!['200']).toMatchObject({
     description: '统一响应体套壳',
     content: {
       'application/json': {
         schema: {
-          oneOf: [
-            {
+          type: 'object',
+          required: ['success', 'statusCode', 'data'],
+          properties: {
+            success: { type: 'boolean', enum: [true] },
+            statusCode: { type: 'integer' },
+            data: {
               type: 'object',
-              required: ['success', 'statusCode', 'data'],
               properties: {
-                success: { type: 'boolean', enum: [true] },
-                statusCode: { type: 'integer' },
-                data: {
-                  type: 'object',
-                  properties: {
-                    page: { type: 'integer' },
-                    result: { type: 'array' },
-                    total: { type: 'integer' },
-                  },
-                },
+                page: { type: 'integer' },
+                result: { type: 'array' },
+                total: { type: 'integer' },
               },
             },
-            {
-              type: 'object',
-              required: ['success', 'statusCode', 'data'],
-              properties: {
-                success: { type: 'boolean', enum: [false] },
-                statusCode: { type: 'integer' },
-                data: {
-                  type: 'object',
-                  properties: {
-                    code: { type: 'string' },
-                    message: { type: 'string' },
-                  },
-                },
-              },
-            },
-          ],
+          },
         },
       },
     },

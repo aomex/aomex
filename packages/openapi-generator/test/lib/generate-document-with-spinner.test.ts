@@ -107,38 +107,23 @@ test('app.envelope 经 spinner 路径收成 200 套壳', async () => {
   expect(result).not.toBeNull();
   const method = result!.paths['/foo']!.get!;
   expect(Object.keys(method.responses!).sort()).toEqual(['200']);
+  // formatError 不写 responses；无错误声明时套壳仅成功支
   expect(method.responses!['200']).toMatchObject({
     description: '统一响应体套壳',
     content: {
       'application/json': {
         schema: {
-          oneOf: [
-            {
+          properties: {
+            success: { type: 'boolean', enum: [true] },
+            data: {
+              type: 'object',
               properties: {
-                success: { type: 'boolean', enum: [true] },
-                data: {
-                  type: 'object',
-                  properties: {
-                    page: { type: 'integer' },
-                    result: { type: 'array' },
-                    total: { type: 'integer' },
-                  },
-                },
+                page: { type: 'integer' },
+                result: { type: 'array' },
+                total: { type: 'integer' },
               },
             },
-            {
-              properties: {
-                success: { type: 'boolean', enum: [false] },
-                data: {
-                  type: 'object',
-                  properties: {
-                    code: { type: 'string' },
-                    message: { type: 'string' },
-                  },
-                },
-              },
-            },
-          ],
+          },
         },
       },
     },
