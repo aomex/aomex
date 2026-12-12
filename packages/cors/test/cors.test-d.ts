@@ -6,7 +6,10 @@ import { cors, type CorsOptions } from '../src';
   const options: CorsOptions[] = [
     { origin: '*' },
     { origin: 'https://aomex.js.org' },
+    { origin: '*.example.com' },
+    { origin: 'https://*.example.com' },
     { origin: ['https://aomex.js.org', 'https://example.com'] },
+    { origin: ['*.example.com', '*.*.example.com', 'https://*.example.com'] },
     { origin: [] },
     { origin: () => '*' },
     { origin: () => 'https://aomex.js.org' },
@@ -16,9 +19,13 @@ import { cors, type CorsOptions } from '../src';
     {
       origin: (_ctx: WebContext) => 'https://aomex.js.org',
     },
+    { allowLocalhost: true },
+    { origin: ['https://app.example.com'], allowLocalhost: true },
+    { credentials: true, allowLocalhost: true },
   ];
   void options;
   void cors({ origin: ['https://aomex.js.org'] });
+  void cors({ allowLocalhost: true });
 }
 
 // 非法形态
@@ -45,4 +52,8 @@ import { cors, type CorsOptions } from '../src';
   cors({ origin: [1, 'https://aomex.js.org'] });
   // @ts-expect-error 不允许 null
   cors({ origin: null });
+  // @ts-expect-error allowLocalhost 必须是 boolean
+  cors({ allowLocalhost: 1 });
+  // @ts-expect-error allowLocalhost 不允许字符串
+  cors({ allowLocalhost: 'true' });
 }
