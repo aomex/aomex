@@ -203,8 +203,9 @@ export class AuthBearerStrategy<
   }
 
   protected override openapi(): OpenApiInjector {
+    const base = super.openapi();
     return {
-      ...super.openapi(),
+      ...base,
       onDocument(document) {
         document.components ||= {};
         document.components.securitySchemes ||= {};
@@ -213,7 +214,8 @@ export class AuthBearerStrategy<
           scheme: 'bearer',
         };
       },
-      onMethod(methodItem) {
+      onMethod(methodItem, opts) {
+        base.onMethod?.(methodItem, opts);
         methodItem.security ||= [];
         methodItem.security.push({ bearerAuth: [] });
       },

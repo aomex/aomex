@@ -1,5 +1,5 @@
-import type { WebContext, WebMiddleware } from '@aomex/web';
-import { Strategy } from './strategy';
+import type { OpenApiInjector, WebContext, WebMiddleware } from '@aomex/web';
+import { Strategy, ensureAuthErrorResponse } from './strategy';
 import { middleware } from '@aomex/common';
 import { AuthError } from './auth-error';
 
@@ -57,6 +57,11 @@ export class Auth<S extends { [K: string]: Strategy<object | string | number, an
         await this.internalAuthorize(ctx, strategy, payload, args);
         return next();
       },
+      openapi: {
+        onMethod(methodItem) {
+          ensureAuthErrorResponse(methodItem, 403);
+        },
+      },
     });
   }
 
@@ -73,6 +78,7 @@ export class Auth<S extends { [K: string]: Strategy<object | string | number, an
     const strategy = this.strategy(name);
     let withAuthorize = false;
     const authorizeArgs: any[] = [];
+    const strategyOpenapi = strategy['openapi']();
 
     const md = middleware.web<{ readonly auth: Record<any, any> }>({
       fn: async (ctx, next) => {
@@ -99,7 +105,16 @@ export class Auth<S extends { [K: string]: Strategy<object | string | number, an
         ctx.auth[name] = payload;
         return next();
       },
-      openapi: strategy['openapi'](),
+      openapi: {
+        ...strategyOpenapi,
+        onMethod(methodItem, opts) {
+          // Strategy.onMethod 已挂 401（含 formatError 借用）；此处只补授权 403
+          strategyOpenapi.onMethod?.(methodItem, opts);
+          if (withAuthorize) {
+            ensureAuthErrorResponse(methodItem, 403);
+          }
+        },
+      } satisfies OpenApiInjector,
     });
 
     // @ts-expect-error

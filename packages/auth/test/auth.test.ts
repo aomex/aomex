@@ -1,9 +1,23 @@
 import { TestWebApp } from '../../web/src/testing';
-import { middleware, OpenAPI } from '@aomex/common';
+import { middleware, OpenAPI, rule } from '@aomex/common';
 import { expect, test, vitest } from 'vitest';
+import { formatError, response } from '@aomex/web';
 import { Auth, AuthError } from '../src';
 import { MockStrategy } from './mocks/mock-strategy';
 import supertest from 'supertest';
+
+const blankDoc = (): OpenAPI.Document => ({
+  openapi: '',
+  info: { title: '', version: '' },
+  paths: { '/': { get: { responses: {} } } },
+});
+
+const optsFor = (doc: OpenAPI.Document) => ({
+  document: doc,
+  pathName: '/',
+  pathItem: doc.paths['/']!,
+  methodName: 'get' as const,
+});
 test('返回策略实例', () => {
   const strategy = new MockStrategy();
   const auth = new Auth({ strategies: { mock: strategy } });
@@ -207,51 +221,103 @@ test('认证加授权返回403', async () => {
   await supertest(app.listen()).get('/').expect(403);
 });
 
-test('文档', () => {
-  const doc: OpenAPI.Document = {
-    openapi: '',
-    info: { title: '', version: '' },
-    paths: {
-      '/': { get: { responses: {} } },
-    },
-  };
+test('文档：authenticate 在 onMethod 挂 401', () => {
+  const doc = blankDoc();
   const md = new Auth({
     strategies: { mock: new MockStrategy() },
   }).authenticate('mock');
   const openapi = md['openapi']();
-  openapi.onDocument?.(doc);
-  openapi.onMethod?.(doc.paths['/']!.get!, {
-    document: doc,
-    pathName: '/',
-    pathItem: doc.paths['/']!,
-    methodName: 'get',
-  });
-  openapi.postMethod?.(doc.paths['/']!.get!, {
-    document: doc,
-    pathName: '/',
-    pathItem: doc.paths['/']!,
-    methodName: 'get',
-  });
-  openapi.postDocument?.(doc);
+  openapi.onMethod?.(doc.paths['/']!.get!, optsFor(doc));
 
-  expect(doc).toMatchInlineSnapshot(`
-    {
-      "info": {
-        "title": "",
-        "version": "",
-      },
-      "openapi": "",
-      "paths": {
-        "/": {
-          "get": {
-            "responses": {
-              "401": {
-                "description": "Unauthorized",
-              },
-            },
+  expect(doc.paths['/']!.get!.responses).toEqual({
+    '401': { description: 'Unauthorized' },
+  });
+});
+
+test('文档：有 formatError 时 401 借用错误壳', () => {
+  const doc = blankDoc();
+  const methodItem = doc.paths['/']!.get!;
+  const opts = optsFor(doc);
+  const err = formatError({
+    content: { code: rule.string(), message: rule.string() },
+    handler(e) {
+      return { code: e.code ?? 'HTTP_ERROR', message: e.message };
+    },
+  });
+  const md = new Auth({
+    strategies: { mock: new MockStrategy() },
+  }).authenticate('mock');
+
+  err['openapi']().onMethod?.(methodItem, opts);
+  md['openapi']().onMethod?.(methodItem, opts);
+  err['openapi']().postMethod?.(methodItem, opts);
+
+  expect(methodItem.responses['401']).toMatchObject({
+    description: 'Unauthorized',
+    content: {
+      'application/json': {
+        schema: {
+          properties: {
+            code: { type: 'string' },
+            message: { type: 'string' },
           },
         },
       },
-    }
-  `);
+    },
+  });
+});
+
+test('文档：用户已声明 401 时不覆盖', () => {
+  const doc = blankDoc();
+  const methodItem = doc.paths['/']!.get!;
+  const opts = optsFor(doc);
+  const res401 = response({
+    statusCode: 401,
+    description: '请先登录',
+    content: { tip: rule.string() },
+  });
+  const md = new Auth({
+    strategies: { mock: new MockStrategy() },
+  }).authenticate('mock');
+
+  res401['openapi']().onMethod?.(methodItem, opts);
+  md['openapi']().onMethod?.(methodItem, opts);
+
+  expect(methodItem.responses['401']).toMatchObject({
+    description: '请先登录',
+    content: {
+      'application/json': {
+        schema: {
+          properties: { tip: { type: 'string' } },
+        },
+      },
+    },
+  });
+});
+
+test('文档：authenticate().authorize() 同时挂 401 与 403', () => {
+  const doc = blankDoc();
+  const md = new Auth({
+    strategies: { mock: new MockStrategy() },
+  })
+    .authenticate('mock')
+    .authorize();
+  md['openapi']().onMethod?.(doc.paths['/']!.get!, optsFor(doc));
+
+  expect(doc.paths['/']!.get!.responses).toEqual({
+    '401': { description: 'Unauthorized' },
+    '403': { description: 'Forbidden' },
+  });
+});
+
+test('文档：独立 authorize 只挂 403', () => {
+  const doc = blankDoc();
+  const md = new Auth({
+    strategies: { mock: new MockStrategy() },
+  }).authorize('mock');
+  md['openapi']().onMethod?.(doc.paths['/']!.get!, optsFor(doc));
+
+  expect(doc.paths['/']!.get!.responses).toEqual({
+    '403': { description: 'Forbidden' },
+  });
 });

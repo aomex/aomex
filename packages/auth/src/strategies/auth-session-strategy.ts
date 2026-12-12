@@ -260,8 +260,9 @@ export class AuthSessionStrategy<
 
   protected override openapi(): OpenApiInjector {
     const name = this.cookieName;
+    const base = super.openapi();
     return {
-      ...super.openapi(),
+      ...base,
       onDocument(document) {
         document.components ||= {};
         document.components.securitySchemes ||= {};
@@ -271,7 +272,8 @@ export class AuthSessionStrategy<
           name,
         };
       },
-      onMethod(methodItem) {
+      onMethod(methodItem, opts) {
+        base.onMethod?.(methodItem, opts);
         methodItem.security ||= [];
         methodItem.security.push({ sessionCookie: [] });
       },

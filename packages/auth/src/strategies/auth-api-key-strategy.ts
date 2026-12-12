@@ -186,14 +186,16 @@ export class AuthApiKeyStrategy<
       name: primary.key,
     };
 
+    const base = super.openapi();
     return {
-      ...super.openapi(),
+      ...base,
       onDocument(document) {
         document.components ||= {};
         document.components.securitySchemes ||= {};
         document.components.securitySchemes['apiKey'] ||= scheme;
       },
-      onMethod(methodItem) {
+      onMethod(methodItem, opts) {
+        base.onMethod?.(methodItem, opts);
         methodItem.security ||= [];
         methodItem.security.push({ apiKey: [] });
       },

@@ -151,8 +151,9 @@ export class AuthJwtStrategy<
   }
 
   protected override openapi(): OpenApiInjector {
+    const base = super.openapi();
     return {
-      ...super.openapi(),
+      ...base,
       onDocument(document) {
         document.components ||= {};
         document.components.securitySchemes ||= {};
@@ -162,7 +163,8 @@ export class AuthJwtStrategy<
           bearerFormat: 'JWT',
         };
       },
-      onMethod(methodItem) {
+      onMethod(methodItem, opts) {
+        base.onMethod?.(methodItem, opts);
         methodItem.security ||= [];
         methodItem.security.push({ jwt: [] });
       },
