@@ -32,3 +32,6 @@ expectType<TypeEqual<CacheFileAdapter['getValue'], CacheAdapter['getValue']>>(tr
 expectType<
   TypeEqual<CacheFileAdapter['getAndDeleteValue'], CacheAdapter['getAndDeleteValue']>
 >(true);
+expectType<TypeEqual<CacheFileAdapter['setExistValue'], CacheAdapter['setExistValue']>>(
+  true,
+);

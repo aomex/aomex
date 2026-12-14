@@ -38,6 +38,16 @@ export class CacheMemoryAdapter extends CacheAdapter {
     return this.setValueSync(key, value, duration);
   }
 
+  override async setExistValue(
+    key: string,
+    value: string,
+    duration?: number,
+  ): Promise<boolean> {
+    // 与 existsKey 一致：过期视为不存在，不得复活键
+    if (this.getValueSync(key, 'any') === null) return false;
+    return this.setValueSync(key, value, duration);
+  }
+
   override async leftPushValue(key: string, ...values: string[]): Promise<boolean> {
     let result = this.getValueSync(key, 'array');
     if (result === null) result = [];

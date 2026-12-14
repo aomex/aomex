@@ -140,21 +140,55 @@ export class Caching<T extends CacheAdapter = CacheAdapter> {
   }
 
   /**
-   * 设置缓存。如果缓存已经存在，则设置失败，返回`false`
+   * 设置缓存。仅当 key **不存在**时写入（对齐 Redis `SET … NX`）；已存在则失败并返回 `false`。
    *
    * ```typescript
-   * await cache.setNX('foo', 'bar'); // true
-   * await cache.setNX('foo', 'baz'); // false
-   * await cache.setNX('foo', 'bar', '20 seconds');
+   * await cache.setIfNotExists('foo', 'bar'); // true
+   * await cache.setIfNotExists('foo', 'baz'); // false
+   * await cache.setIfNotExists('foo', 'bar', '20 seconds');
    * ```
    */
-  async setNX(
+  async setIfNotExists(
     key: Caching.Key,
     value: Caching.Types,
     duration?: DurationInput,
   ): Promise<boolean> {
     await this.ensureReady();
     return this.adapter.setNotExistValue(
+      this.resolveKey(key),
+      this.encodeValue(value),
+      parseDuration(duration),
+    );
+  }
+
+  /**
+   * @deprecated 请改用 {@link setIfNotExists}
+   */
+  async setNX(
+    key: Caching.Key,
+    value: Caching.Types,
+    duration?: DurationInput,
+  ): Promise<boolean> {
+    return this.setIfNotExists(key, value, duration);
+  }
+
+  /**
+   * 设置缓存。仅当 key **已存在**时写入（对齐 Redis `SET … XX`）；不存在则失败并返回 `false`，不会新建。
+   *
+   * ```typescript
+   * await cache.set('foo', 'bar');
+   * await cache.setIfExists('foo', 'baz'); // true
+   * await cache.setIfExists('missing', 'x'); // false
+   * await cache.setIfExists('foo', 'qux', '20 seconds');
+   * ```
+   */
+  async setIfExists(
+    key: Caching.Key,
+    value: Caching.Types,
+    duration?: DurationInput,
+  ): Promise<boolean> {
+    await this.ensureReady();
+    return this.adapter.setExistValue(
       this.resolveKey(key),
       this.encodeValue(value),
       parseDuration(duration),
@@ -275,7 +309,7 @@ export class Caching<T extends CacheAdapter = CacheAdapter> {
 
     // 读不到结果时最多重新竞争 5 次，避免热自旋死循环
     for (let round = 0; round < 5; round++) {
-      const win = await this.setNX(waitingKey, 1, SINGLE_FLIGHT_LOCK_MS);
+      const win = await this.setIfNotExists(waitingKey, 1, SINGLE_FLIGHT_LOCK_MS);
       if (win) {
         // 清掉上一轮残留结果，避免本轮崩溃未写入时等待方读到旧 payload
         // 允许上一轮读取新一轮的数据

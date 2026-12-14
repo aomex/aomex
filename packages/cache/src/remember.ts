@@ -75,7 +75,7 @@ export function createRemember(cache: Caching): Remember {
         const value = await traceBlock('Remember.get', () => cache.get<Q>(dataKey));
         if (value !== null) return value;
 
-        const win = await cache.setNX(waitingKey, 1, SINGLE_FLIGHT_LOCK_MS);
+        const win = await cache.setIfNotExists(waitingKey, 1, SINGLE_FLIGHT_LOCK_MS);
         if (win) {
           const timer = setInterval(() => {
             cache.expire(waitingKey, SINGLE_FLIGHT_LOCK_MS);

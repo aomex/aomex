@@ -25,6 +25,9 @@ export class MockStore extends CacheAdapter {
   override setNotExistValue(): Promise<boolean> {
     throw new Error('Method not implemented.');
   }
+  override setExistValue(): Promise<boolean> {
+    throw new Error('Method not implemented.');
+  }
   override deleteValue(): Promise<boolean> {
     throw new Error('Method not implemented.');
   }

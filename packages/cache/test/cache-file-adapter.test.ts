@@ -103,6 +103,25 @@ test('不存在才设置', async () => {
   await expect(store.setNotExistValue('foo-1', 'bar')).resolves.toBeTruthy();
 });
 
+test('存在才设置', async () => {
+  const store = createStore();
+  await expect(store.setExistValue('foo', 'bar')).resolves.toBeFalsy();
+  await expect(store.getValue('foo')).resolves.toBeNull();
+
+  await store.setValue('foo', 'old');
+  await expect(store.setExistValue('foo', 'bar')).resolves.toBeTruthy();
+  await expect(store.getValue('foo')).resolves.toBe('bar');
+
+  await expect(store.setExistValue('foo-1', 'bar', 1000)).resolves.toBeFalsy();
+  await store.setValue('foo-1', 'old', 1000);
+  await expect(store.setExistValue('foo-1', 'bar', 1000)).resolves.toBeTruthy();
+  await expect(store.getValue('foo-1')).resolves.toBe('bar');
+
+  await sleep(2000);
+  await expect(store.setExistValue('foo-1', 'again')).resolves.toBeFalsy();
+  await expect(store.getValue('foo-1')).resolves.toBeNull();
+});
+
 test('判断存在', async () => {
   const store = createStore();
   await expect(store.existsKey('foo')).resolves.toBeFalsy();
@@ -334,6 +353,13 @@ test('列表键存在时 NX 失败', async () => {
   await expect(store.setNotExistValue('foo', 'baz')).resolves.toBeFalsy();
 });
 
+test('列表键存在时 XX 可覆盖为 string', async () => {
+  const store = createStore();
+  await store.leftPushValue('foo', 'bar');
+  await expect(store.setExistValue('foo', 'baz')).resolves.toBeTruthy();
+  await expect(store.getValue('foo')).resolves.toBe('baz');
+});
+
 test('删除缓存', async () => {
   const store = createStore();
   await store.setValue('foo', '1');
@@ -402,6 +428,14 @@ test('过期后 NX 可重新写入', async () => {
   await expect(store.getValue('foo')).resolves.toBe('new');
 });
 
+test('过期后 XX 不得复活', async () => {
+  const store = createStore();
+  await store.setValue('foo', 'old', 500);
+  await sleep(1000);
+  await expect(store.setExistValue('foo', 'new')).resolves.toBeFalsy();
+  await expect(store.getValue('foo')).resolves.toBeNull();
+});
+
 test('事务内嵌套读改写复用同一事务', () => {
   const store = createStore();
   store['withImmediateTransaction'](() => {
@@ -443,6 +477,24 @@ describe('对齐 Redis', () => {
     await sleep(1200);
     await expect(store.setNotExistValue('foo', '3')).resolves.toBeTruthy();
     await expect(store.getValue('foo')).resolves.toBe('3');
+  });
+
+  test('SET XX 带 TTL，过期后 XX 失败', async () => {
+    const store = createStore();
+    await store.setValue('foo', '0');
+    await expect(store.setExistValue('foo', '1', 800)).resolves.toBeTruthy();
+    await expect(store.getValue('foo')).resolves.toBe('1');
+    await sleep(1200);
+    await expect(store.setExistValue('foo', '3')).resolves.toBeFalsy();
+    await expect(store.getValue('foo')).resolves.toBeNull();
+  });
+
+  test('SET XX 无 TTL 会清掉原过期时间', async () => {
+    const store = createStore();
+    await store.setValue('foo', 'bar', 5000);
+    await expect(store.setExistValue('foo', 'baz')).resolves.toBeTruthy();
+    await expect(store.ttlKey('foo')).resolves.toBe(-1);
+    await expect(store.getValue('foo')).resolves.toBe('baz');
   });
 
   test('INCR 支持负数与前导零，拒绝小数/空串/正号', async () => {
@@ -596,6 +648,45 @@ describe('多进程原子性', () => {
 
     const reader = createStore(filename);
     await expect(reader.existsKey('nx-key')).resolves.toBeTruthy();
+    await reader.disconnect();
+  }, 60_000);
+
+  test('并发 XX 在键不存在时全部失败且不创建', async () => {
+    const store = createFileStore();
+    const { filename } = store;
+    await store.connect();
+    await store.disconnect();
+
+    const results = (
+      await Promise.all(
+        Array.from({ length: 8 }, () => runMultiProcessOp(filename, 'xx', 1)),
+      )
+    ).flat() as boolean[];
+
+    expect(results.every((item) => item === false)).toBe(true);
+
+    const reader = createStore(filename);
+    await expect(reader.existsKey('xx-key')).resolves.toBeFalsy();
+    await reader.disconnect();
+  }, 60_000);
+
+  test('并发 XX 在键存在时全部成功', async () => {
+    const store = createFileStore();
+    const { filename } = store;
+    await store.setValue('xx-key', 'seed');
+    await store.disconnect();
+
+    const results = (
+      await Promise.all(
+        Array.from({ length: 8 }, () => runMultiProcessOp(filename, 'xx', 1)),
+      )
+    ).flat() as boolean[];
+
+    expect(results.every(Boolean)).toBe(true);
+
+    const reader = createStore(filename);
+    await expect(reader.existsKey('xx-key')).resolves.toBeTruthy();
+    await expect(reader.getValue('xx-key')).resolves.toMatch(/^v-\d+-\d+$/);
     await reader.disconnect();
   }, 60_000);
 

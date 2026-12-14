@@ -20,7 +20,7 @@ beforeEach(async () => {
     return true;
   });
   setNxSpy = vitest
-    .spyOn(cache, 'setNX')
+    .spyOn(cache, 'setIfNotExists')
     .mockResolvedValueOnce(true)
     .mockResolvedValue(false);
 });
@@ -39,11 +39,11 @@ test('不同 Caching 的 remember 互不影响', async () => {
 
   const getA = vitest.spyOn(cacheA, 'get').mockResolvedValue(null);
   const setA = vitest.spyOn(cacheA, 'set').mockResolvedValue(true);
-  const setNxA = vitest.spyOn(cacheA, 'setNX').mockResolvedValue(true);
+  const setNxA = vitest.spyOn(cacheA, 'setIfNotExists').mockResolvedValue(true);
   const deleteA = vitest.spyOn(cacheA, 'delete').mockResolvedValue(true);
   const getB = vitest.spyOn(cacheB, 'get').mockResolvedValue(null);
   const setB = vitest.spyOn(cacheB, 'set').mockResolvedValue(true);
-  const setNxB = vitest.spyOn(cacheB, 'setNX').mockResolvedValue(true);
+  const setNxB = vitest.spyOn(cacheB, 'setIfNotExists').mockResolvedValue(true);
   const deleteB = vitest.spyOn(cacheB, 'delete').mockResolvedValue(true);
 
   class HostA {
@@ -80,7 +80,7 @@ test('没有缓存时请求原始数据', async () => {
   const getSpy = vitest.spyOn(cache, 'get').mockImplementation(async () => null);
   const setSpy = vitest.spyOn(cache, 'set').mockImplementation(async () => true);
   const setNxSpyLocal = vitest
-    .spyOn(cache, 'setNX')
+    .spyOn(cache, 'setIfNotExists')
     .mockResolvedValueOnce(true)
     .mockResolvedValue(false);
 
@@ -272,7 +272,7 @@ test('只传数字等同于 duration', async () => {
   const getSpy = vitest.spyOn(cache, 'get').mockImplementation(async () => null);
   const setSpy = vitest.spyOn(cache, 'set').mockImplementation(async () => true);
   const setNxSpyLocal = vitest
-    .spyOn(cache, 'setNX')
+    .spyOn(cache, 'setIfNotExists')
     .mockResolvedValueOnce(true)
     .mockResolvedValue(false);
 
@@ -295,7 +295,7 @@ test('只传时长字符串等同于 duration，options 亦可传字符串', asy
   const getSpy = vitest.spyOn(cache, 'get').mockImplementation(async () => null);
   const setSpy = vitest.spyOn(cache, 'set').mockImplementation(async () => true);
   const setNxSpyLocal = vitest
-    .spyOn(cache, 'setNX')
+    .spyOn(cache, 'setIfNotExists')
     .mockResolvedValueOnce(true)
     .mockResolvedValueOnce(true)
     .mockResolvedValue(false);
@@ -338,7 +338,7 @@ test('默认键优先使用 displayName', async () => {
 test('返回 null 且无 defaultValue 时不写入缓存', async () => {
   const getSpy = vitest.spyOn(cache, 'get').mockResolvedValue(null);
   const setSpy = vitest.spyOn(cache, 'set').mockResolvedValue(true);
-  const setNxSpyLocal = vitest.spyOn(cache, 'setNX').mockResolvedValue(true);
+  const setNxSpyLocal = vitest.spyOn(cache, 'setIfNotExists').mockResolvedValue(true);
 
   class MyClass {
     @remember({ key: 'key', duration: 1000 })
@@ -357,7 +357,7 @@ test('返回 null 且无 defaultValue 时不写入缓存', async () => {
 test('原方法抛错时仍清理 waiting key', async () => {
   const getSpy = vitest.spyOn(cache, 'get').mockResolvedValue(null);
   const setSpy = vitest.spyOn(cache, 'set').mockResolvedValue(true);
-  const setNxSpyLocal = vitest.spyOn(cache, 'setNX').mockResolvedValue(true);
+  const setNxSpyLocal = vitest.spyOn(cache, 'setIfNotExists').mockResolvedValue(true);
   const deleteSpyLocal = vitest.spyOn(cache, 'delete').mockResolvedValue(true);
 
   class MyClass {

@@ -105,11 +105,37 @@ test('不存在才设置', async () => {
     .spyOn(MockStore.prototype, 'setNotExistValue')
     .mockImplementation(async () => true);
 
+  await expect(cache.setIfNotExists('foo', 'bar')).resolves.toBeTruthy();
+  expect(spy).toHaveBeenLastCalledWith('foo', '"bar"', undefined);
+  await expect(cache.setIfNotExists('foo', 'bar', 200)).resolves.toBeTruthy();
+  expect(spy).toHaveBeenLastCalledWith('foo', '"bar"', 200);
+  await expect(cache.setIfNotExists('foo', 'bar', '20 seconds')).resolves.toBeTruthy();
+  expect(spy).toHaveBeenLastCalledWith('foo', '"bar"', 20_000);
+
+  spy.mockRestore();
+});
+
+test('setNX 仍可用并委托给 setIfNotExists', async () => {
+  const spy = vitest
+    .spyOn(MockStore.prototype, 'setNotExistValue')
+    .mockImplementation(async () => true);
+
   await expect(cache.setNX('foo', 'bar')).resolves.toBeTruthy();
   expect(spy).toHaveBeenLastCalledWith('foo', '"bar"', undefined);
-  await expect(cache.setNX('foo', 'bar', 200)).resolves.toBeTruthy();
+
+  spy.mockRestore();
+});
+
+test('存在才设置', async () => {
+  const spy = vitest
+    .spyOn(MockStore.prototype, 'setExistValue')
+    .mockImplementation(async () => true);
+
+  await expect(cache.setIfExists('foo', 'bar')).resolves.toBeTruthy();
+  expect(spy).toHaveBeenLastCalledWith('foo', '"bar"', undefined);
+  await expect(cache.setIfExists('foo', 'bar', 200)).resolves.toBeTruthy();
   expect(spy).toHaveBeenLastCalledWith('foo', '"bar"', 200);
-  await expect(cache.setNX('foo', 'bar', '20 seconds')).resolves.toBeTruthy();
+  await expect(cache.setIfExists('foo', 'bar', '20 seconds')).resolves.toBeTruthy();
   expect(spy).toHaveBeenLastCalledWith('foo', '"bar"', 20_000);
 
   spy.mockRestore();
@@ -328,7 +354,7 @@ describe('singleFlight', () => {
     const cache = new Caching(new CacheMemoryAdapter());
     const spy = vitest.fn(async () => 'after-retry');
     const setNx = vitest
-      .spyOn(cache, 'setNX')
+      .spyOn(cache, 'setIfNotExists')
       .mockResolvedValueOnce(false)
       .mockResolvedValueOnce(true);
     const exists = vitest.spyOn(cache, 'exists').mockResolvedValueOnce(false);
@@ -348,7 +374,7 @@ describe('singleFlight', () => {
   test('连续读不到结果时抛错，不无限重试', async () => {
     const cache = new Caching(new CacheMemoryAdapter());
     const spy = vitest.fn(async () => 'never');
-    const setNx = vitest.spyOn(cache, 'setNX').mockResolvedValue(false);
+    const setNx = vitest.spyOn(cache, 'setIfNotExists').mockResolvedValue(false);
     const exists = vitest.spyOn(cache, 'exists').mockResolvedValue(false);
     const get = vitest.spyOn(cache, 'get').mockResolvedValue(null);
 

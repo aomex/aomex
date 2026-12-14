@@ -106,6 +106,18 @@ export class CacheFileAdapter extends CacheAdapter {
     });
   }
 
+  override async setExistValue(
+    key: string,
+    value: string,
+    durationMS?: number,
+  ): Promise<boolean> {
+    return this.withImmediateTransaction(() => {
+      if (!this.getRow(key, 'any')) return false;
+      this.write(key, value, 'string', durationMS);
+      return true;
+    });
+  }
+
   override async deleteValue(key: string): Promise<boolean> {
     this.ensureConnected();
     this.stmts!.delete.run(key);

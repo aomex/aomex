@@ -5,7 +5,9 @@ const op = process.argv[3];
 const count = Number(process.argv[4] ?? '1');
 
 if (!filename || !op || !Number.isInteger(count) || count < 1) {
-  console.error('usage: multi-process-op.ts <filename> <incr|nx|lpush|getdel> <count>');
+  console.error(
+    'usage: multi-process-op.ts <filename> <incr|nx|xx|lpush|getdel> <count>',
+  );
   process.exit(1);
 }
 
@@ -19,6 +21,9 @@ for (let i = 0; i < count; i++) {
       break;
     case 'nx':
       results.push(await store.setNotExistValue('nx-key', `v-${process.pid}-${i}`));
+      break;
+    case 'xx':
+      results.push(await store.setExistValue('xx-key', `v-${process.pid}-${i}`));
       break;
     case 'lpush':
       results.push(await store.leftPushValue('list', `${process.pid}:${i}`));

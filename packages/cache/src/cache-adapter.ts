@@ -16,6 +16,15 @@ export abstract class CacheAdapter {
     value: string,
     durationMS?: number,
   ): Promise<boolean>;
+  /**
+   * 仅当 key 已存在时写入（对齐 Redis `SET … XX`）。
+   * 不存在或已过期时不得创建该 key，返回 `false`。
+   */
+  abstract setExistValue(
+    key: string,
+    value: string,
+    durationMS?: number,
+  ): Promise<boolean>;
   abstract deleteValue(key: string): Promise<boolean>;
   abstract deleteAllValues(): Promise<boolean>;
   abstract increaseValue(key: string): Promise<number>;

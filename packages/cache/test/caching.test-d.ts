@@ -68,21 +68,47 @@ const cacheKey = CacheKey.key('foo', 1);
   await cache.set(1, '');
 }
 
-// add
+// setIfNotExists
+{
+  expectType<boolean>(await cache.setIfNotExists('', ''));
+  await cache.setIfNotExists('', 1);
+  await cache.setIfNotExists('', {});
+  await cache.setIfNotExists('', []);
+  await cache.setIfNotExists('', false);
+  await cache.setIfNotExists('', '', 100);
+  await cache.setIfNotExists('', '', '20 seconds');
+  await cache.setIfNotExists(cacheKey, 'v');
+  await cache.setIfNotExists(cacheKey, 'v', '1 minute');
+  // @ts-expect-error
+  await cache.setIfNotExists('', '', '100');
+  // @ts-expect-error
+  await cache.setIfNotExists('', '', false);
+}
+
+// setNX（deprecated 别名，签名与 setIfNotExists 一致）
 {
   expectType<boolean>(await cache.setNX('', ''));
   await cache.setNX('', 1);
-  await cache.setNX('', {});
-  await cache.setNX('', []);
-  await cache.setNX('', false);
-  await cache.setNX('', '', 100);
-  await cache.setNX('', '', '20 seconds');
-  await cache.setNX(cacheKey, 'v');
   await cache.setNX(cacheKey, 'v', '1 minute');
   // @ts-expect-error
   await cache.setNX('', '', '100');
+}
+
+// setIfExists
+{
+  expectType<boolean>(await cache.setIfExists('', ''));
+  await cache.setIfExists('', 1);
+  await cache.setIfExists('', {});
+  await cache.setIfExists('', []);
+  await cache.setIfExists('', false);
+  await cache.setIfExists('', '', 100);
+  await cache.setIfExists('', '', '20 seconds');
+  await cache.setIfExists(cacheKey, 'v');
+  await cache.setIfExists(cacheKey, 'v', '1 minute');
   // @ts-expect-error
-  await cache.setNX('', '', false);
+  await cache.setIfExists('', '', '100');
+  // @ts-expect-error
+  await cache.setIfExists('', '', false);
 }
 
 // delete

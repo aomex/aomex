@@ -49,6 +49,20 @@ export class CacheRedisAdapter extends CacheAdapter {
     return result === 'OK';
   }
 
+  override async setExistValue(
+    key: string,
+    value: string,
+    duration?: number | undefined,
+  ): Promise<boolean> {
+    let result: 'OK' | null;
+    if (duration !== undefined) {
+      result = await this.redis.set(key, value, 'PX', duration, 'XX');
+    } else {
+      result = await this.redis.set(key, value, 'XX');
+    }
+    return result === 'OK';
+  }
+
   async existsKey(key: string): Promise<boolean> {
     const count = await this.redis.exists(key);
     return count === 1;

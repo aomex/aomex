@@ -30,6 +30,33 @@ test('不存在才设置', async () => {
   await expect(store.setNotExistValue('foo-1', 'bar')).resolves.toBeTruthy();
 });
 
+test('存在才设置', async () => {
+  const store = new CacheMemoryAdapter();
+
+  await expect(store.setExistValue('foo', 'bar')).resolves.toBeFalsy();
+  await expect(store.getValue('foo')).resolves.toBeNull();
+
+  await store.setValue('foo', 'old');
+  await expect(store.setExistValue('foo', 'bar')).resolves.toBeTruthy();
+  await expect(store.getValue('foo')).resolves.toBe('bar');
+
+  await expect(store.setExistValue('foo-1', 'bar', 1000)).resolves.toBeFalsy();
+  await store.setValue('foo-1', 'old', 1000);
+  await expect(store.setExistValue('foo-1', 'bar', 1000)).resolves.toBeTruthy();
+  await expect(store.getValue('foo-1')).resolves.toBe('bar');
+
+  await sleep(2000);
+  await expect(store.setExistValue('foo-1', 'again')).resolves.toBeFalsy();
+  await expect(store.getValue('foo-1')).resolves.toBeNull();
+});
+
+test('列表键存在时 XX 可覆盖为 string', async () => {
+  const store = new CacheMemoryAdapter();
+  await store.leftPushValue('foo', 'a');
+  await expect(store.setExistValue('foo', 'bar')).resolves.toBeTruthy();
+  await expect(store.getValue('foo')).resolves.toBe('bar');
+});
+
 test('判断存在', async () => {
   const store = new CacheMemoryAdapter();
 
