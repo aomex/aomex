@@ -734,6 +734,15 @@ importers:
         specifier: ^1.0.0
         version: 1.0.0
 
+  packages/otp-challenge:
+    devDependencies:
+      '@aomex/cache':
+        specifier: workspace:*
+        version: link:../cache
+      '@aomex/common':
+        specifier: workspace:*
+        version: link:../common
+
   packages/pretty-json:
     dependencies:
       streaming-json-stringify:
