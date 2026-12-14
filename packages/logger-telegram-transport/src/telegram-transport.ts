@@ -11,7 +11,7 @@ export type TelegramDedupeBindingKeys = 'all' | readonly string[];
 export interface TelegramDedupeOptions {
   /**
    * 合并间隔（毫秒）。默认 `60_000`。
-   * 间隔内相同指纹合并为一条：首条完整正文，第 2 条起在下方追加时间与 bindings。
+   * 间隔内相同指纹合并为一条：首条完整正文，其后追加「还有 N 次」与各条时间 / bindings。
    */
   interval?: number;
   /**
@@ -140,14 +140,15 @@ export class TelegramTransport extends Transport {
 
   /**
    * 合并窗口产出的正文：首条走 `formatMessage`；
-   * 其后每条追加一行时间（ISO）与 bindings（若有）。
+   * 其后先追加「还有 N 次」计数行，再逐条追加时间（ISO）与 bindings（若有）。
    */
   protected formatBufferedMessage(logs: LogRecord[]): string {
     const [first, ...rest] = logs;
     let text = this.formatMessage(first!);
     if (rest.length > 0) {
-      // 与首条之间空两行
-      text += `\n\n\n${rest.map((log) => this.formatDedupeRepeat(log)).join('\n')}`;
+      // 与首条之间空两行；计数行在时间列表之前，截断时仍可见
+      const header = i18n.t('dedupe_more', { count: String(rest.length) });
+      text += `\n\n\n${header}\n${rest.map((log) => this.formatDedupeRepeat(log)).join('\n')}`;
     }
     if (text.length <= TELEGRAM_MESSAGE_MAX_LENGTH) return text;
     return `${text.slice(0, TELEGRAM_MESSAGE_MAX_LENGTH - 1)}…`;

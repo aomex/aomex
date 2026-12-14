@@ -293,7 +293,7 @@ test('formatBufferedMessage：首条完整，其后追加时间与 bindings', ()
   expect(text).toContain('boom');
   expect(text).toContain('{"rid":"r1"}');
   expect(text).toContain(
-    '{"rid":"r1"}\n\n\n2024-10-30T14:03:05.000Z {"rid":"r2"}\n2024-10-30T14:03:08.000Z',
+    `{"rid":"r1"}\n\n\n${i18n.t('dedupe_more', { count: '2' })}\n2024-10-30T14:03:05.000Z {"rid":"r2"}\n2024-10-30T14:03:08.000Z`,
   );
   expect(text).not.toContain('(×');
 });
@@ -348,6 +348,7 @@ test('dedupe 窗口内相同指纹合并：其后附时间与 bindings', async (
   const body = String(spy.mock.calls[0]![1]);
   expect(body).toContain('boom');
   expect(body).toContain('{"rid":"r1"}');
+  expect(body).toContain(i18n.t('dedupe_more', { count: '1' }));
   expect(body).toContain('2024-10-30T14:03:05.000Z {"rid":"r2"}');
   expect(body).not.toContain('(×');
 });
