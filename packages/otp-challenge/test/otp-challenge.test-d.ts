@@ -157,10 +157,15 @@ async function verifyNarrowing() {
     expectType<'setup-2fa'>(twoFa.payload.action);
   }
 
+  const omitDest = await otp.verify('id', {
+    code: '1',
+    expected: { action: 'register' },
+  });
+  expectType<OtpVerifyResult<{ action: 'register'; password: string }>>(omitDest);
+
   await otp.verify('id', {
     code: '1',
-    // @ts-expect-error destination 必填
-    expected: { action: 'register' },
+    expected: { action: 'register', destination: 'a@b.c' },
   });
 
   await otp.verify('id', {

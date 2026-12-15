@@ -52,7 +52,7 @@ const MAX_CODE_LENGTH = 12;
  * // await sendMail(email, issued.code);
  * const result = await otp.verify(challengeId, {
  *   code,
- *   expected: { action: 'register', destination: email },
+ *   expected: { action: 'register' }, // 可选再传 destination 做二次确认
  * });
  * ```
  */
@@ -274,7 +274,10 @@ export class OtpChallenge<P extends OtpPayloadBase> {
       return { ok: false, reason: 'action_mismatch' };
     }
 
-    if (input.expected.destination !== stored.destination) {
+    if (
+      input.expected.destination !== undefined &&
+      input.expected.destination !== stored.destination
+    ) {
       return { ok: false, reason: 'destination_mismatch' };
     }
 

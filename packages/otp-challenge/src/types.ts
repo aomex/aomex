@@ -60,7 +60,8 @@ export type OtpVerifyReason =
    */
   | 'action_mismatch'
   /**
-   * `expected.destination` 与挑战登记的投递目标不一致。
+   * 传入了 `expected.destination`，且与挑战登记的投递目标不一致。
+   * 省略 `expected.destination` 时不做此项比对。
    */
   | 'destination_mismatch'
   /**
@@ -137,8 +138,11 @@ export type OtpVerifyInput<A extends string> = {
   code: string;
   expected: {
     action: A;
-    /** 须与 `create` 时登记的投递目标一致（由应用规范化后传入） */
-    destination: string;
+    /**
+     * 可选。传入时须与 `create` 时登记的投递目标一致（由应用规范化后传入）；
+     * 省略则跳过比对（以存储为准，成功结果仍返回 `destination`）。
+     */
+    destination?: string;
     ip?: string;
   };
 };

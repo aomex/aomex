@@ -242,14 +242,14 @@ test('destination / action 绑定失败不消耗验证次数', async () => {
   expect(
     await otp.verify(challengeId, {
       code: issued.code,
-      expected: { action: 'ab', destination: 'bind@example.com' },
+      expected: { action: 'ab' },
     }),
   ).toEqual({ ok: false, reason: 'action_mismatch' });
 
   expect(
     await otp.verify(challengeId, {
       code: issued.code,
-      expected: { action: 'login', destination: 'bind@example.com' },
+      expected: { action: 'login' },
     }),
   ).toMatchObject({ ok: true, destination: 'bind@example.com' });
 });

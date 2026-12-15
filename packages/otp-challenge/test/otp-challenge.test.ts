@@ -367,6 +367,35 @@ test('action / destination / ip 绑定失败', async () => {
   });
 });
 
+test('verify 可省略 destination；传入错误则 destination_mismatch', async () => {
+  const { otp } = createOtp();
+  const { challengeId } = await otp.create({
+    destination: 'omit-dest@example.com',
+    ip: null,
+    payload: { action: 'setup-2fa' },
+  });
+  const { code } = await mustIssue(otp, challengeId);
+
+  expect(
+    await otp.verify(challengeId, {
+      code,
+      expected: { action: 'setup-2fa', destination: 'other@example.com' },
+    }),
+  ).toEqual({ ok: false, reason: 'destination_mismatch' });
+
+  expect(
+    await otp.verify(challengeId, {
+      code,
+      expected: { action: 'setup-2fa' },
+    }),
+  ).toEqual({
+    ok: true,
+    destination: 'omit-dest@example.com',
+    ip: null,
+    payload: { action: 'setup-2fa' },
+  });
+});
+
 test('ip 为 null 时传 expected.ip 会 ip_mismatch', async () => {
   const { otp } = createOtp();
   const { challengeId } = await otp.create({
