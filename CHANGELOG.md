@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.20.0](https://github.com/aomex/aomex/compare/v4.19.0...v4.20.0) (2026-12-15)
+
+### Features
+
+* **attempt-limit:** 新增尝试次数限制与撞线冷却 ([c743613](https://github.com/aomex/aomex/commit/c74361311985b5fed5c5485355f7296cb1708278))
+* **cache:** 原子流程支持有序集合，限流改为走 Caching ([068c479](https://github.com/aomex/aomex/commit/068c4799adedf32e304269bae99fad801f71265b))
+* **cache:** 新增 atomic 多键原子流程并对齐各适配器 ([868a848](https://github.com/aomex/aomex/commit/868a84844d0673acf993d926cddca043b4cf31e6))
+* **cache:** 新增方法setIfExists，仅当缓存存在时才成功 ([3c3e4cc](https://github.com/aomex/aomex/commit/3c3e4cc289b5224f16483c4888b05469a9b09219))
+* **common:** parseDuration 支持可选的毫秒取整 ([e5831ca](https://github.com/aomex/aomex/commit/e5831ca90928d515c6b15ba03755b0ad29d19a5b))
+* **logger:** telegram日志去重合并消息追加计数行并补充多语言翻译 ([95cb9af](https://github.com/aomex/aomex/commit/95cb9af61ada6725d92c6f1d145f262e0fb2f9a6))
+* **otp-challenge:** 新增一次性验证码挑战包 ([aaf6415](https://github.com/aomex/aomex/commit/aaf6415f4ba71fb3e422835c1195296db8f1744c))
+
+
 # [4.19.0](https://github.com/aomex/aomex/compare/v4.18.0...v4.19.0) (2026-12-12)
 
 ### Bug Fixes

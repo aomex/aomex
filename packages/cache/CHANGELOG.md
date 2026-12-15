@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.20.0](https://github.com/aomex/aomex/compare/v4.19.0...v4.20.0) (2026-12-15)
+
+### Features
+
+* **cache:** 原子流程支持有序集合，限流改为走 Caching ([068c479](https://github.com/aomex/aomex/commit/068c4799adedf32e304269bae99fad801f71265b))
+* **cache:** 新增 atomic 多键原子流程并对齐各适配器 ([868a848](https://github.com/aomex/aomex/commit/868a84844d0673acf993d926cddca043b4cf31e6))
+* **cache:** 新增方法setIfExists，仅当缓存存在时才成功 ([3c3e4cc](https://github.com/aomex/aomex/commit/3c3e4cc289b5224f16483c4888b05469a9b09219))
+
+
 # [4.19.0](https://github.com/aomex/aomex/compare/v4.18.0...v4.19.0) (2026-12-12)
 
 **Note:** Version bump only for package @aomex/cache

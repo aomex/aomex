@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.20.0](https://github.com/aomex/aomex/compare/v4.19.0...v4.20.0) (2026-12-15)
+
+### Features
+
+* **logger:** telegram日志去重合并消息追加计数行并补充多语言翻译 ([95cb9af](https://github.com/aomex/aomex/commit/95cb9af61ada6725d92c6f1d145f262e0fb2f9a6))
+
+
 # [4.19.0](https://github.com/aomex/aomex/compare/v4.18.0...v4.19.0) (2026-12-12)
 
 **Note:** Version bump only for package @aomex/logger-telegram-transport
