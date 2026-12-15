@@ -51,37 +51,53 @@ export type DurationString = `${number}${DurationUnit}` | `${number} ${DurationU
  */
 export type DurationInput = number | DurationString;
 
+/**
+ * 毫秒取整。`false` 保持精确值，`'ceil'` 向上，`'floor'` 向下，`'round'` 四舍五入。
+ */
+export type DurationRounding = 'ceil' | 'floor' | 'round' | false;
+
 const DURATION_RE =
   /^(\d+(?:\.\d+)?)\s*(ms|s|m|h|d|w|month|y|sec|secs|second|seconds|min|mins|minute|minutes|hr|hrs|hour|hours|day|days|week|weeks|months|year|years)$/i;
 
 /**
  * 将毫秒数或人类可读时长解析为毫秒。
  * `month` 按 30 天、`year` 按 365 天计。
- * 传入 `undefined` 时原样返回 `undefined`。
+ * 传入 `undefined` 时原样返回 `undefined`，不看 `rounding`。
+ * `rounding` 默认 `false`：不取整。`'ceil'` 向上、`'floor'` 向下、`'round'` 四舍五入到整数毫秒。
  */
-export function parseDuration(value: DurationInput): number;
-export function parseDuration(value?: DurationInput): number | undefined;
-export function parseDuration(value?: DurationInput): number | undefined {
+export function parseDuration(value: DurationInput, rounding?: DurationRounding): number;
+export function parseDuration(
+  value?: DurationInput,
+  rounding?: DurationRounding,
+): number | undefined;
+export function parseDuration(
+  value?: DurationInput,
+  rounding: DurationRounding = false,
+): number | undefined {
   if (value === undefined) return undefined;
 
+  let ms: number;
   if (typeof value === 'number') {
     if (!Number.isFinite(value) || value < 0) {
       throw new RangeError(i18n.t('invalid_duration', { value: String(value) }));
     }
-    return value;
+    ms = value;
+  } else {
+    const matched = value.trim().match(DURATION_RE);
+    if (!matched) {
+      throw new TypeError(i18n.t('invalid_duration', { value }));
+    }
+    const amount = Number(matched[1]);
+    const rawUnit = matched[2]!.toLowerCase();
+    ms = amount * UNIT_MS[normalizeUnit(rawUnit)];
+    if (!Number.isFinite(ms)) {
+      throw new RangeError(i18n.t('invalid_duration', { value }));
+    }
   }
 
-  const matched = value.trim().match(DURATION_RE);
-  if (!matched) {
-    throw new TypeError(i18n.t('invalid_duration', { value }));
-  }
-
-  const amount = Number(matched[1]);
-  const rawUnit = matched[2]!.toLowerCase();
-  const ms = amount * UNIT_MS[normalizeUnit(rawUnit)];
-  if (!Number.isFinite(ms)) {
-    throw new RangeError(i18n.t('invalid_duration', { value }));
-  }
+  if (rounding === 'ceil') return Math.ceil(ms);
+  if (rounding === 'floor') return Math.floor(ms);
+  if (rounding === 'round') return Math.round(ms);
   return ms;
 }
 

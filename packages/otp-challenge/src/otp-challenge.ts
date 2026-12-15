@@ -88,12 +88,12 @@ export class OtpChallenge<P extends OtpPayloadBase> {
     }
     this.verifyPeppers = verifyPeppers;
 
-    this.ttlMs = this.durationMs(options.ttl ?? DEFAULT_TTL);
+    this.ttlMs = parseDuration(options.ttl ?? DEFAULT_TTL, 'ceil');
     if (this.ttlMs <= 0) {
       throw new Error(i18n.t('invalid_ttl', { ttl: String(options.ttl) }));
     }
 
-    this.cooldownMs = this.durationMs(options.cooldown ?? DEFAULT_COOLDOWN);
+    this.cooldownMs = parseDuration(options.cooldown ?? DEFAULT_COOLDOWN, 'ceil');
     if (this.cooldownMs <= 0) {
       throw new Error(i18n.t('invalid_cooldown', { cooldown: String(options.cooldown) }));
     }
@@ -136,7 +136,7 @@ export class OtpChallenge<P extends OtpPayloadBase> {
     const destination = input.destination;
     this.assertNonEmptyDestination(destination);
 
-    const ttlMs = input.ttl === undefined ? this.ttlMs : this.durationMs(input.ttl);
+    const ttlMs = input.ttl === undefined ? this.ttlMs : parseDuration(input.ttl, 'ceil');
     if (ttlMs <= 0) {
       throw new Error(i18n.t('invalid_ttl', { ttl: String(input.ttl) }));
     }
@@ -323,14 +323,6 @@ export class OtpChallenge<P extends OtpPayloadBase> {
 
   protected async load(challengeId: string): Promise<OtpStoredChallenge<P> | null> {
     return this.cache.get<OtpStoredChallenge<P>>(this.challengeKey(challengeId));
-  }
-
-  /**
-   * 解析为毫秒并向上取整。
-   * 原子流程的过期时间只接受正整数；`1.5`、`1.5ms` 不能原样写入。
-   */
-  protected durationMs(input: DurationInput): number {
-    return Math.ceil(parseDuration(input));
   }
 
   /** `create` / `touchCooldown` 写入路径：拒绝空或纯空白投递目标 */

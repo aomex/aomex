@@ -16,6 +16,7 @@ export {
   I18N_LANGUAGES,
   type I18nLanguage,
   type DurationInput,
+  type DurationRounding,
   type DurationString,
   type DurationUnit,
 } from '@aomex/internal-tools';

@@ -7,6 +7,7 @@ export { bytes, type BytesOptions } from './bytes';
 export {
   parseDuration,
   type DurationInput,
+  type DurationRounding,
   type DurationString,
   type DurationUnit,
 } from './duration';

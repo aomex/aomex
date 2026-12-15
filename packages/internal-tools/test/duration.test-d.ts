@@ -1,5 +1,10 @@
 import { expectType } from 'ts-expect';
-import type { DurationInput, DurationString, DurationUnit } from '../src/duration';
+import type {
+  DurationInput,
+  DurationRounding,
+  DurationString,
+  DurationUnit,
+} from '../src/duration';
 import { parseDuration } from '../src/duration';
 
 expectType<DurationInput>(1000);
@@ -9,6 +14,10 @@ expectType<DurationInput>('1.5 hours');
 expectType<DurationInput>('2 months');
 expectType<DurationString>('1 week');
 expectType<DurationUnit>('day');
+expectType<DurationRounding>('ceil');
+expectType<DurationRounding>('floor');
+expectType<DurationRounding>('round');
+expectType<DurationRounding>(false);
 
 parseDuration('1 day');
 parseDuration(60_000);
@@ -31,7 +40,34 @@ parseDuration('500ms');
   const definite: DurationInput = '1 minute';
   const fromDefinite = parseDuration(definite);
   expectType<number>(fromDefinite);
+
+  const exact = parseDuration('1.5ms', false);
+  expectType<number>(exact);
+  const up = parseDuration(1.5, 'ceil');
+  expectType<number>(up);
+  const down = parseDuration('1.5 hours', 'floor');
+  expectType<number>(down);
+  const nearest = parseDuration('1.5ms', 'round');
+  expectType<number>(nearest);
+  expectType<number | undefined>(parseDuration(undefined, 'round'));
+
+  const mode: DurationRounding = 'ceil';
+  expectType<number>(parseDuration(definite, mode));
+  expectType<number | undefined>(parseDuration(maybe, mode));
+  expectType<number | undefined>(parseDuration(undefined, 'floor'));
+  expectType<number | undefined>(parseDuration(undefined, false));
 }
+
+// @ts-expect-error 没有 nearest
+parseDuration(1000, 'nearest');
+// @ts-expect-error true 不是取整方式
+parseDuration(1000, true);
+// @ts-expect-error 方向名用 ceil / floor
+parseDuration('1ms', 'up');
+// @ts-expect-error 不允许 null
+parseDuration(1000, null);
+// @ts-expect-error 0 不是 false
+parseDuration(1000, 0);
 
 // @ts-expect-error 非法单位
 parseDuration('1 lightyear');
@@ -49,3 +85,6 @@ expectType<'month'>(unit);
 // @ts-expect-error 非法单位字面量
 const badUnit: DurationUnit = 'fortnight';
 void badUnit;
+// @ts-expect-error 取整方式只有 ceil、floor、round、false
+const badRounding: DurationRounding = 'nearest';
+void badRounding;
