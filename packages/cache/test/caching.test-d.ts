@@ -1,5 +1,5 @@
 import { type TypeEqual, expectType } from 'ts-expect';
-import { CacheKey, Caching } from '../src';
+import { CacheKey, Caching, defineAtomicFlow, type AtomicFlow } from '../src';
 
 let cache!: Caching;
 const cacheKey = CacheKey.key('foo', 1);
@@ -225,4 +225,93 @@ const cacheKey = CacheKey.key('foo', 1);
   cache.keyHash(false);
   // @ts-expect-error ensureReady 为 protected
   cache.ensureReady;
+}
+
+// atomic
+{
+  const flow = defineAtomicFlow({
+    keys: ['count', 'lockout'],
+    steps: (step) => [
+      step.incr('count', 'n'),
+      step.del('lockout'),
+      step.return({ n: step.ref('n') }),
+    ],
+  });
+  expectType<
+    TypeEqual<AtomicFlow<readonly ['count', 'lockout'], readonly []>, typeof flow>
+  >(true);
+  expectType<string>(await cache.atomic(flow, { count: 'a', lockout: 'b' }));
+  const withArgv = defineAtomicFlow({
+    keys: ['count', 'lockout'],
+    argv: ['limit', 'windowMs'],
+    steps: (step) => [
+      step.pexpire('count', step.argv('windowMs')),
+      // @ts-expect-error 未声明的参数名
+      step.pexpire('lockout', step.argv('nope')),
+      step.return('1'),
+    ],
+  });
+  expectType<
+    TypeEqual<
+      AtomicFlow<readonly ['count', 'lockout'], readonly ['limit', 'windowMs']>,
+      typeof withArgv
+    >
+  >(true);
+  expectType<string>(
+    await cache.atomic(
+      withArgv,
+      { count: cacheKey, lockout: 'b' },
+      { limit: 1, windowMs: 'x' },
+    ),
+  );
+  defineAtomicFlow({
+    keys: ['count'],
+    steps: (step) => [
+      // @ts-expect-error 未声明的键名
+      step.del('lockout'),
+      step.return('1'),
+    ],
+  });
+  defineAtomicFlow({
+    // @ts-expect-error 键名重复
+    keys: ['count', 'count'],
+    steps: (step) => [step.return('1')],
+  });
+  defineAtomicFlow({
+    // @ts-expect-error 键名不能为空
+    keys: [''],
+    steps: (step) => [step.return('1')],
+  });
+  defineAtomicFlow({
+    keys: ['count'],
+    // @ts-expect-error 参数名重复
+    argv: ['limit', 'limit'],
+    steps: (step) => [step.return('1')],
+  });
+  defineAtomicFlow({
+    keys: ['count'],
+    // @ts-expect-error 参数名不能为空
+    argv: [''],
+    steps: (step) => [step.return('1')],
+  });
+  // @ts-expect-error 缺少 lockout
+  await cache.atomic(flow, { count: 'a' });
+  // @ts-expect-error 多余键名
+  await cache.atomic(flow, { count: 'a', lockout: 'b', extra: 'c' });
+  // @ts-expect-error 值须为 Caching.Key
+  await cache.atomic(flow, { count: true, lockout: 'b' });
+  // @ts-expect-error 无参数的流程不能再传 argv
+  await cache.atomic(flow, { count: 'a', lockout: 'b' }, { limit: 1 });
+  // @ts-expect-error 缺少 windowMs
+  await cache.atomic(withArgv, { count: 'a', lockout: 'b' }, { limit: 1 });
+  await cache.atomic(
+    withArgv,
+    { count: 'a', lockout: 'b' },
+    // @ts-expect-error 多余参数名
+    { limit: 1, windowMs: 2, extra: 3 },
+  );
+  // @ts-expect-error 参数值仅 string | number
+  await cache.atomic(withArgv, { count: 'a', lockout: 'b' }, { limit: {}, windowMs: 2 });
+  // @ts-expect-error 缺少 keys
+  await cache.atomic(flow);
 }

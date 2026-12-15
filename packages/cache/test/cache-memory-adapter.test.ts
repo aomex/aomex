@@ -82,6 +82,41 @@ describe('自增', async () => {
     await expect(store.increaseValue('foo')).resolves.toBe(31);
   });
 
+  test('INCR 支持负数与前导零，拒绝小数、空串、正号、科学计数和十六进制', async () => {
+    const store = new CacheMemoryAdapter();
+    await store.setValue('neg', '-2');
+    await expect(store.increaseValue('neg')).resolves.toBe(-1);
+
+    await store.setValue('zero', '030');
+    await expect(store.increaseValue('zero')).resolves.toBe(31);
+    await expect(store.getValue('zero')).resolves.toBe('31');
+
+    for (const raw of ['1.5', '1.0', '1e2', '0x10', '', '+1']) {
+      await store.setValue('bad', raw);
+      await expect(store.increaseValue('bad')).rejects.toThrowErrorMatchingInlineSnapshot(
+        `[Error: 值不是整数]`,
+      );
+      await expect(store.decreaseValue('bad')).rejects.toThrowErrorMatchingInlineSnapshot(
+        `[Error: 值不是整数]`,
+      );
+      await expect(store.getValue('bad')).resolves.toBe(raw);
+    }
+  });
+
+  test('INCR 拒绝超出 JS 数字范围的纯数字', async () => {
+    const store = new CacheMemoryAdapter();
+    for (const raw of ['9'.repeat(400), `-${'9'.repeat(400)}`]) {
+      await store.setValue('bad', raw);
+      await expect(store.increaseValue('bad')).rejects.toThrowErrorMatchingInlineSnapshot(
+        `[Error: 值不是整数]`,
+      );
+      await expect(store.decreaseValue('bad')).rejects.toThrowErrorMatchingInlineSnapshot(
+        `[Error: 值不是整数]`,
+      );
+      await expect(store.getValue('bad')).resolves.toBe(raw);
+    }
+  });
+
   test('并发', async () => {
     const store = new CacheMemoryAdapter();
 

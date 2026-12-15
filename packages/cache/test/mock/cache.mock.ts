@@ -43,4 +43,7 @@ export class MockStore extends CacheAdapter {
   override expireKey(): Promise<boolean> {
     throw new Error('Method not implemented.');
   }
+  override runAtomicScript(): Promise<string> {
+    throw new Error('Method not implemented.');
+  }
 }

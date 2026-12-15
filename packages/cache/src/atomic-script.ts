@@ -1,0 +1,122 @@
+import { i18n } from './i18n';
+
+/**
+ * 原子脚本内的同步存储视图（对齐 Redis 字符串键常用原语）。
+ * 仅可操作调用方传入的 `KEYS`；访问未声明键会抛错。
+ *
+ * 值均为适配器原始字符串（与 `increment` 一致，**不**走 `Caching` 的 JSON 编码）。
+ */
+export type AtomicLocal = {
+  get(key: string): string | null;
+  /** 写入；`px` 为过期毫秒，省略则永不过期（覆盖已有 TTL） */
+  set(key: string, value: string, px?: number): void;
+  setNx(key: string, value: string, px?: number): boolean;
+  setXx(key: string, value: string, px?: number): boolean;
+  del(key: string): void;
+  /** 原子获取并删除 */
+  getDel(key: string): string | null;
+  incr(key: string): number;
+  decr(key: string): number;
+  /**
+   * 当前值严格等于 `expect`（原始字符串）时写入 `value`。
+   * 键不存在仅当 `expect === null` 时视为匹配并可创建。
+   */
+  compareAndSet(key: string, expect: string | null, value: string, px?: number): boolean;
+  /** 当前值严格等于 `expect` 时删除；键不存在仅当 `expect === null` */
+  compareAndDel(key: string, expect: string | null): boolean;
+  /** `-2` 不存在，`-1` 无 TTL，否则剩余毫秒 */
+  pttl(key: string): number;
+  pexpire(key: string, px: number): boolean;
+};
+
+/** 调用前校验 `numKeys` 与键数量 */
+export function assertAtomicInvocation(
+  script: { readonly numKeys: number },
+  keys: readonly string[],
+): void {
+  assertAtomicNumKeys(script.numKeys);
+  if (keys.length !== script.numKeys) {
+    throw new Error(
+      i18n.t('atomic_keys_mismatch', {
+        expected: String(script.numKeys),
+        actual: String(keys.length),
+      }),
+    );
+  }
+}
+
+export function assertAtomicNumKeys(numKeys: number): void {
+  if (!Number.isInteger(numKeys) || numKeys < 0) {
+    throw new Error(i18n.t('atomic_num_keys_invalid', { numKeys: String(numKeys) }));
+  }
+}
+
+export function normalizeAtomicResult(result: unknown): string {
+  if (typeof result === 'string') return result;
+  throw new Error(i18n.t('atomic_result_invalid'));
+}
+
+/**
+ * 为 `AtomicLocal` 加上 KEYS 白名单；未声明键一律拒绝。
+ */
+export function guardAtomicLocal(
+  allowedKeys: readonly string[],
+  impl: AtomicLocal,
+): AtomicLocal {
+  const allowed = new Set(allowedKeys);
+  const check = (key: string): void => {
+    if (!allowed.has(key)) {
+      throw new Error(i18n.t('atomic_key_not_allowed', { key }));
+    }
+  };
+  return {
+    get(key) {
+      check(key);
+      return impl.get(key);
+    },
+    set(key, value, px) {
+      check(key);
+      impl.set(key, value, px);
+    },
+    setNx(key, value, px) {
+      check(key);
+      return impl.setNx(key, value, px);
+    },
+    setXx(key, value, px) {
+      check(key);
+      return impl.setXx(key, value, px);
+    },
+    del(key) {
+      check(key);
+      impl.del(key);
+    },
+    getDel(key) {
+      check(key);
+      return impl.getDel(key);
+    },
+    incr(key) {
+      check(key);
+      return impl.incr(key);
+    },
+    decr(key) {
+      check(key);
+      return impl.decr(key);
+    },
+    compareAndSet(key, expect, value, px) {
+      check(key);
+      return impl.compareAndSet(key, expect, value, px);
+    },
+    compareAndDel(key, expect) {
+      check(key);
+      return impl.compareAndDel(key, expect);
+    },
+    pttl(key) {
+      check(key);
+      return impl.pttl(key);
+    },
+    pexpire(key, px) {
+      check(key);
+      return impl.pexpire(key, px);
+    },
+  };
+}

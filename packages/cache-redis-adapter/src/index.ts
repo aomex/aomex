@@ -1,11 +1,19 @@
-import { CacheAdapter } from '@aomex/cache';
+import {
+  assertAtomicInvocation,
+  CacheAdapter,
+  normalizeAtomicResult,
+  type AtomicFlow,
+} from '@aomex/cache';
 import { Redis, type RedisOptions } from 'ioredis';
+import { compileFlowLua } from './compile-flow-lua';
 
 export type { RedisOptions };
 
 export class CacheRedisAdapter extends CacheAdapter {
   public readonly redis: Redis;
   protected version?: string;
+  /** `EVALSHA` 缓存：lua 源码 → sha1 */
+  protected readonly atomicScriptShas = new Map<string, string>();
 
   constructor(config: RedisOptions) {
     super();
@@ -125,5 +133,41 @@ end
     const { status } = this.redis;
     if (status === 'end' || status === 'close') return;
     this.redis.disconnect();
+  }
+
+  /**
+   * 把流程编译成 Lua，再用 `EVAL` / `EVALSHA` 执行。
+   * 脚本先快照 KEYS，失败时写回，避免留下半截写入。
+   */
+  override async runAtomicScript(
+    flow: AtomicFlow,
+    keys: string[],
+    argv: string[],
+  ): Promise<string> {
+    assertAtomicInvocation(flow, keys);
+    const result = await this.evalAtomic(compileFlowLua(flow), keys, argv);
+    return normalizeAtomicResult(result);
+  }
+
+  protected async evalAtomic(
+    lua: string,
+    keys: string[],
+    argv: string[],
+  ): Promise<unknown> {
+    const { redis } = this;
+    let sha = this.atomicScriptShas.get(lua);
+    if (!sha) {
+      sha = (await redis.script('LOAD', lua)) as string;
+      this.atomicScriptShas.set(lua, sha);
+    }
+    try {
+      return await redis.evalsha(sha, keys.length, ...keys, ...argv);
+    } catch (error) {
+      const message = Error.isError(error) ? error.message : String(error);
+      if (!message.includes('NOSCRIPT')) throw error;
+      sha = (await redis.script('LOAD', lua)) as string;
+      this.atomicScriptShas.set(lua, sha);
+      return redis.evalsha(sha, keys.length, ...keys, ...argv);
+    }
   }
 }

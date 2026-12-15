@@ -1,6 +1,13 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
+import { executeAtomicFlow, type AtomicFlow } from '../atomic-flow';
+import type { AtomicLocal } from '../atomic-script';
+import {
+  assertAtomicInvocation,
+  guardAtomicLocal,
+  normalizeAtomicResult,
+} from '../atomic-script';
 import { CacheAdapter } from '../cache-adapter';
 import { i18n } from '../i18n';
 
@@ -304,5 +311,98 @@ export class CacheFileAdapter extends CacheAdapter {
       throw new Error(i18n.t('wrong_type'));
     }
     return parsed;
+  }
+
+  /**
+   * 在 `BEGIN IMMEDIATE` 事务内解释流程，抛错回滚（多进程共库安全）。
+   */
+  override async runAtomicScript(
+    flow: AtomicFlow,
+    keys: string[],
+    argv: string[],
+  ): Promise<string> {
+    assertAtomicInvocation(flow, keys);
+    return this.withImmediateTransaction(() => {
+      const store = guardAtomicLocal(keys, this.createAtomicLocal());
+      return normalizeAtomicResult(executeAtomicFlow(flow, store, keys, argv));
+    });
+  }
+
+  protected createAtomicLocal(): AtomicLocal {
+    return {
+      get: (key) => this.getRow(key, 'string')?.value ?? null,
+      set: (key, value, px) => {
+        this.write(key, value, 'string', px);
+      },
+      setNx: (key, value, px) => {
+        if (this.getRow(key, 'any')) return false;
+        this.write(key, value, 'string', px);
+        return true;
+      },
+      setXx: (key, value, px) => {
+        if (!this.getRow(key, 'any')) return false;
+        this.write(key, value, 'string', px);
+        return true;
+      },
+      del: (key) => {
+        this.ensureConnected();
+        this.stmts!.delete.run(key);
+      },
+      getDel: (key) => {
+        const row = this.getRow(key, 'string');
+        if (!row) return null;
+        this.stmts!.delete.run(key);
+        return row.value;
+      },
+      incr: (key) => {
+        const row = this.getRow(key, 'string');
+        if (row) {
+          if (!/^-?\d+$/.test(row.value)) {
+            throw new Error(i18n.t('not_integer'));
+          }
+          const updated = this.stmts!.incr.get(1, key) as { value: string };
+          return Number(updated.value);
+        }
+        this.write(key, '1', 'string');
+        return 1;
+      },
+      decr: (key) => {
+        const row = this.getRow(key, 'string');
+        if (row) {
+          if (!/^-?\d+$/.test(row.value)) {
+            throw new Error(i18n.t('not_integer'));
+          }
+          const updated = this.stmts!.incr.get(-1, key) as { value: string };
+          return Number(updated.value);
+        }
+        this.write(key, '-1', 'string');
+        return -1;
+      },
+      compareAndSet: (key, expect, value, px) => {
+        const current = this.getRow(key, 'string')?.value ?? null;
+        if (current !== expect) return false;
+        this.write(key, value, 'string', px);
+        return true;
+      },
+      compareAndDel: (key, expect) => {
+        const current = this.getRow(key, 'string')?.value ?? null;
+        if (current !== expect) return false;
+        if (current === null) return true;
+        this.stmts!.delete.run(key);
+        return true;
+      },
+      pttl: (key) => {
+        const row = this.getRow(key, 'any');
+        if (!row) return -2;
+        if (row.expires == null) return -1;
+        return row.expires - Date.now();
+      },
+      pexpire: (key, px) => {
+        this.ensureConnected();
+        const now = Date.now();
+        const { changes } = this.stmts!.expire.run(now + px, key, now);
+        return changes === 1;
+      },
+    };
   }
 }

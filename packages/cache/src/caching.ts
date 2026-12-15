@@ -4,6 +4,7 @@ import {
   sleep,
   type DurationInput,
 } from '@aomex/common';
+import type { AtomicFlow } from './atomic-flow';
 import { CacheAdapter } from './cache-adapter';
 import { CacheKey } from './cache-key';
 import { i18n } from './i18n';
@@ -289,6 +290,55 @@ export class Caching<T extends CacheAdapter = CacheAdapter> {
   async deleteAll(): Promise<boolean> {
     await this.ensureReady();
     return this.adapter.deleteAllValues();
+  }
+
+  /**
+   * 执行多键原子流程（一次往返）。整段成功才提交，抛错则回滚。
+   *
+   * `keys` / `argv` 必须带上流程声明的每个名字。参数里的数字按十进制转成字符串。
+   * 读写的是原始字符串（与 `increment` 一致），**不**经过本门面的 JSON 编解码。
+   *
+   * ```typescript
+   * const out = await cache.atomic(
+   *   flow,
+   *   { count: countKey, lock: lockKey },
+   *   { limit: 5, windowMs: 60_000 },
+   * );
+   * ```
+   */
+  async atomic<Names extends readonly string[]>(
+    flow: AtomicFlow<Names, readonly []>,
+    keys: { readonly [K in Names[number]]: Caching.Key },
+  ): Promise<string>;
+  async atomic<
+    Names extends readonly string[],
+    ArgNames extends readonly [string, ...string[]],
+  >(
+    flow: AtomicFlow<Names, ArgNames>,
+    keys: { readonly [K in Names[number]]: Caching.Key },
+    argv: { readonly [K in ArgNames[number]]: string | number },
+  ): Promise<string>;
+  async atomic<Names extends readonly string[], ArgNames extends readonly string[]>(
+    flow: AtomicFlow<Names, ArgNames>,
+    keys: { readonly [K in Names[number]]: Caching.Key },
+    argv?: { readonly [K in ArgNames[number]]: string | number },
+  ): Promise<string> {
+    await this.ensureReady();
+    const orderedKeys = flow.keyNames.map((name) => {
+      const keyName = name as Names[number];
+      if (!Object.hasOwn(keys, keyName)) {
+        throw new Error(i18n.t('atomic_key_missing', { name: keyName }));
+      }
+      return this.resolveKey(keys[keyName]);
+    });
+    const orderedArgv = flow.argvNames.map((name) => {
+      const argName = name as ArgNames[number];
+      if (argv === undefined || !Object.hasOwn(argv, argName)) {
+        throw new Error(i18n.t('atomic_argv_missing', { name: argName }));
+      }
+      return String(argv[argName]);
+    });
+    return this.adapter.runAtomicScript(flow, orderedKeys, orderedArgv);
   }
 
   /**

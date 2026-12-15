@@ -1,3 +1,5 @@
+import type { AtomicFlow } from './atomic-flow';
+
 export abstract class CacheAdapter {
   async connect() {}
 
@@ -33,4 +35,13 @@ export abstract class CacheAdapter {
   abstract ttlKey(key: string): Promise<number>;
   abstract leftPushValue(key: string, ...values: string[]): Promise<boolean>;
   abstract rightPopValue(key: string): Promise<string | null>;
+  /**
+   * 执行多键原子流程：整段成功提交，抛错则回滚（Redis Lua / SQLite 事务 / 内存快照）。
+   * `keys.length` 必须等于 `flow.numKeys`；返回文本结果。
+   */
+  abstract runAtomicScript(
+    flow: AtomicFlow,
+    keys: string[],
+    argv: string[],
+  ): Promise<string>;
 }
