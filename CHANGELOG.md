@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [4.20.1](https://github.com/aomex/aomex/compare/v4.20.0...v4.20.1) (2026-12-15)
+
+### Bug Fixes
+
+* **attempt-limit:** 移除公共 `check` 方法，防止业务用错 ([01b6edc](https://github.com/aomex/aomex/commit/01b6edcdfa6fdb0a165b1be51fae05042fc17842))
+* **otp-challenge:** verify 时 `expected.destination` 改为可选，传入收益小 ([1c67760](https://github.com/aomex/aomex/commit/1c6776089ff3086e7e4e0456389bb431f9b5bdc2))
+* **otp-challenge:** 验证码前导0可能导致路由校验丢失数字 ([3293dda](https://github.com/aomex/aomex/commit/3293dda0ab2f6143154a18ea01b34979e02435f9))
+
+
 # [4.20.0](https://github.com/aomex/aomex/compare/v4.19.0...v4.20.0) (2026-12-15)
 
 ### Features
