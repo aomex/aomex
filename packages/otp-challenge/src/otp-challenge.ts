@@ -32,6 +32,7 @@ const DEFAULT_TTL: DurationInput = '10m';
 const DEFAULT_COOLDOWN: DurationInput = '90s';
 const DEFAULT_MAX_ATTEMPTS = 5;
 const DEFAULT_CODE_LENGTH = 6;
+const DEFAULT_LEADING_ZERO = false;
 const DEFAULT_KEY_PREFIX = 'otp-challenge';
 const MIN_CODE_LENGTH = 4;
 const MAX_CODE_LENGTH = 12;
@@ -68,6 +69,7 @@ export class OtpChallenge<P extends OtpPayloadBase> {
   protected readonly cooldownMs: number;
   protected readonly maxAttempts: number;
   protected readonly codeLength: number;
+  protected readonly leadingZero: boolean;
   protected readonly rootKey: CacheKey;
 
   constructor(options: OtpChallengeOptions) {
@@ -115,6 +117,8 @@ export class OtpChallenge<P extends OtpPayloadBase> {
         i18n.t('invalid_code_length', { codeLength: String(options.codeLength) }),
       );
     }
+
+    this.leadingZero = options.leadingZero ?? DEFAULT_LEADING_ZERO;
 
     this.rootKey = CacheKey.key(options.keyPrefix ?? DEFAULT_KEY_PREFIX);
   }
@@ -332,10 +336,18 @@ export class OtpChallenge<P extends OtpPayloadBase> {
     }
   }
 
-  /** 生成定长数字码（含前导零），均匀分布在 `0 … 10^n - 1` */
+  /**
+   * 生成定长数字码。
+   * - `leadingZero`：均匀 `0 … 10^n - 1`，左补零
+   * - 默认：均匀 `10^(n-1) … 10^n - 1`，无前导零
+   */
   protected generateCode(): string {
     const max = 10 ** this.codeLength;
-    return randomInt(0, max).toString().padStart(this.codeLength, '0');
+    if (this.leadingZero) {
+      return randomInt(0, max).toString().padStart(this.codeLength, '0');
+    }
+    const min = 10 ** (this.codeLength - 1);
+    return randomInt(min, max).toString();
   }
 
   /**

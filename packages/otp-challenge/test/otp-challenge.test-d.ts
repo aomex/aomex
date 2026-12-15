@@ -36,8 +36,12 @@ const options: OtpChallengeOptions = {
   cooldown: 90_000,
   maxAttempts: 7,
   codeLength: 6,
+  leadingZero: true,
   keyPrefix: 'huoad-otp',
 };
+
+// @ts-expect-error leadingZero 须为 boolean
+new OtpChallenge({ store: cache, pepper: 'x', leadingZero: 1 });
 
 new OtpChallenge<Payload>({
   store: cache,

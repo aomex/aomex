@@ -174,9 +174,14 @@ export type OtpChallengeOptions = {
   maxAttempts?: number;
   /**
    * 数字码位数（4～12）。默认 `6`。
-   * 取值范围为 `0`～`10^n - 1` 左补零，因此可含前导零（如 6 位时的 `000042`）。
+   * - `leadingZero: false`（默认）：取值 `10^(n-1)`～`10^n - 1`，恒为 n 位且无前导零
+   * - `leadingZero: true`：取值 `0`～`10^n - 1` 左补零，可含前导零（如 6 位时的 `000042`）
    */
   codeLength?: number;
+  /**
+   * 数字码是否允许前导零，比如 `000042`。默认 `false`（首位为 1～9）。
+   */
+  leadingZero?: boolean;
   /**
    * 缓存键前缀片段。默认 `otp-challenge`
    */

@@ -460,17 +460,24 @@ test('codeLength 可配置', async () => {
   expect(issued.code).toMatch(/^\d{8}$/);
 });
 
-test('generateCode：定长且会产出前导零', () => {
+test('generateCode：默认无前导零，定长且首位 1～9', () => {
   const { otp } = createOtp({ codeLength: 4 });
   const codes = Array.from({ length: 400 }, () => otp['generateCode']());
   expect(codes.every((c) => /^\d{4}$/.test(c))).toBe(true);
-  // 旧实现从 1000 起跳，永远无前导零；现均匀 0000～9999，约 10% 以 0 开头
+  expect(codes.every((c) => !c.startsWith('0'))).toBe(true);
+});
+
+test('generateCode：leadingZero 时定长且会产出前导零', () => {
+  const { otp } = createOtp({ codeLength: 4, leadingZero: true });
+  const codes = Array.from({ length: 400 }, () => otp['generateCode']());
+  expect(codes.every((c) => /^\d{4}$/.test(c))).toBe(true);
+  // 均匀 0000～9999，约 10% 以 0 开头
   expect(codes.some((c) => c.startsWith('0'))).toBe(true);
   expect(codes.some((c) => !c.startsWith('0'))).toBe(true);
 });
 
-test('issue 可签发前导零码且 verify 通过', async () => {
-  const { otp } = createOtp();
+test('issue 开启 leadingZero 时可签发前导零码且 verify 通过', async () => {
+  const { otp } = createOtp({ leadingZero: true });
   const spy = vitest
     .spyOn(otp as unknown as { generateCode(): string }, 'generateCode')
     .mockReturnValue('000042');
