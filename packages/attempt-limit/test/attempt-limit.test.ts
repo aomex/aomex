@@ -176,19 +176,14 @@ test('小数毫秒向上取整，consume 能写入窗口与 lockout', async () =
 test('空或纯空白 key 抛错', async () => {
   const { attempts } = createLimit();
   for (const key of ['', '   ', '\t']) {
-    await expect(attempts.check(key)).rejects.toThrow(/key/);
     await expect(attempts.consume(key)).rejects.toThrow(/key/);
     await expect(attempts.clear(key)).rejects.toThrow(/key/);
   }
 });
 
-test('check 初始额度；consume 累加 remaining', async () => {
+test('consume 累加 remaining / count', async () => {
   const { attempts } = createLimit({ limit: 3 });
-  expect(await attempts.check('user@x.com')).toEqual({
-    allowed: true,
-    remaining: 3,
-    count: 0,
-  });
+  expect(await attempts['readCount']('user@x.com')).toBe(0);
   expect(await attempts.consume('user@x.com')).toEqual({
     allowed: true,
     remaining: 2,
@@ -199,11 +194,7 @@ test('check 初始额度；consume 累加 remaining', async () => {
     remaining: 1,
     count: 2,
   });
-  expect(await attempts.check('user@x.com')).toEqual({
-    allowed: true,
-    remaining: 1,
-    count: 2,
-  });
+  expect(await attempts['readCount']('user@x.com')).toBe(2);
 });
 
 test('最后一次 consume 仍允许比对，同时写入 lockout', async () => {
@@ -219,9 +210,9 @@ test('最后一次 consume 仍允许比对，同时写入 lockout', async () => 
   expect(onLock).toHaveBeenCalledTimes(1);
   expect(onLock).toHaveBeenCalledWith('a', { count: 2, lockoutMs: 30_000 });
 
-  const blocked = await attempts.check('a');
+  const blocked = await attempts['lockoutResult']('a');
   expect(blocked).toMatchObject({ allowed: false });
-  if (blocked.allowed) return;
+  if (!blocked || blocked.allowed) return;
   expect(blocked.retryAfter).toBeGreaterThan(0);
   expect(blocked.retryAfter).toBeLessThanOrEqual(30_000);
 
@@ -233,10 +224,12 @@ test('clear 清除计数；成功路径可再试', async () => {
   const { attempts } = createLimit({ limit: 2 });
   await attempts.consume('b');
   await attempts.clear('b');
-  expect(await attempts.check('b')).toEqual({
+  expect(await attempts['readCount']('b')).toBe(0);
+  expect(await attempts['lockoutResult']('b')).toBeNull();
+  expect(await attempts.consume('b')).toEqual({
     allowed: true,
-    remaining: 2,
-    count: 0,
+    remaining: 1,
+    count: 1,
   });
 });
 
@@ -249,10 +242,11 @@ test('最后一次消耗成功 clear：解除 lockout', async () => {
   });
   await attempts.clear('c');
   expect(await cache.get(attempts['lockoutKey']('c'))).toBeNull();
-  expect(await attempts.check('c')).toEqual({
+  expect(await attempts['readCount']('c')).toBe(0);
+  expect(await attempts.consume('c')).toEqual({
     allowed: true,
-    remaining: 1,
-    count: 0,
+    remaining: 0,
+    count: 1,
   });
 });
 
@@ -265,13 +259,9 @@ test('fixed：窗口内不续期；到期后计数清零', async () => {
   await attempts.consume('fixed-user');
   await delay(30);
   await attempts.consume('fixed-user');
-  expect(await attempts.check('fixed-user')).toMatchObject({ count: 2 });
+  expect(await attempts['readCount']('fixed-user')).toBe(2);
   await delay(70);
-  expect(await attempts.check('fixed-user')).toEqual({
-    allowed: true,
-    remaining: 5,
-    count: 0,
-  });
+  expect(await attempts['readCount']('fixed-user')).toBe(0);
 });
 
 test('sliding：每次 consume 续期，持续消耗则不过期', async () => {
@@ -285,22 +275,19 @@ test('sliding：每次 consume 续期，持续消耗则不过期', async () => {
   await attempts.consume('slide');
   await delay(40);
   await attempts.consume('slide');
-  expect(await attempts.check('slide')).toMatchObject({ count: 3, allowed: true });
+  expect(await attempts['readCount']('slide')).toBe(3);
   await delay(100);
-  expect(await attempts.check('slide')).toEqual({
-    allowed: true,
-    remaining: 10,
-    count: 0,
-  });
+  expect(await attempts['readCount']('slide')).toBe(0);
 });
 
 test('不同 key 彼此隔离', async () => {
   const { attempts } = createLimit({ limit: 1, lockout: '1m' });
   expect(await attempts.consume('k1')).toMatchObject({ allowed: true, remaining: 0 });
-  expect(await attempts.check('k2')).toEqual({
+  expect(await attempts['readCount']('k2')).toBe(0);
+  expect(await attempts.consume('k2')).toEqual({
     allowed: true,
-    remaining: 1,
-    count: 0,
+    remaining: 0,
+    count: 1,
   });
 });
 
@@ -321,7 +308,12 @@ test('keyPrefix 隔离', async () => {
     keyPrefix: 'tenant-b',
   });
   expect(await a.consume('same')).toMatchObject({ allowed: true, remaining: 0 });
-  expect(await b.check('same')).toEqual({ allowed: true, remaining: 1, count: 0 });
+  expect(await b['readCount']('same')).toBe(0);
+  expect(await b.consume('same')).toEqual({
+    allowed: true,
+    remaining: 0,
+    count: 1,
+  });
 });
 
 test('并发 consume：最多 limit 路 allowed，onLock 仅一次', async () => {
@@ -343,11 +335,7 @@ test('lockout 过期后计数一并消失，可再试', async () => {
   await delay(80);
   expect(await cache.get(attempts['countKey']('exp'))).toBeNull();
   expect(await cache.get(attempts['lockoutKey']('exp'))).toBeNull();
-  expect(await attempts.check('exp')).toEqual({
-    allowed: true,
-    remaining: 1,
-    count: 0,
-  });
+  expect(await attempts['readCount']('exp')).toBe(0);
   expect(await attempts.consume('exp')).toMatchObject({ allowed: true, remaining: 0 });
 });
 

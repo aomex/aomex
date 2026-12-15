@@ -17,33 +17,29 @@ function createLimit(overrides?: Partial<AttemptLimitOptions>) {
   return { cache, attempts };
 }
 
-test('check 不改写计数，重复调用结果稳定', async () => {
+test('readCount / lockoutResult 只读，不改写计数', async () => {
   const { cache, attempts } = createLimit({ limit: 3 });
   await attempts.consume('user@x.com');
   const countKey = attempts['countKey']('user@x.com');
   const before = await cache.get(countKey);
-  const first = await attempts.check('user@x.com');
-  const second = await attempts.check('user@x.com');
-  expect(first).toEqual({ allowed: true, remaining: 2, count: 1 });
-  expect(second).toEqual(first);
+  expect(await attempts['readCount']('user@x.com')).toBe(1);
+  expect(await attempts['readCount']('user@x.com')).toBe(1);
+  expect(await attempts['lockoutResult']('user@x.com')).toBeNull();
   expect(await cache.get(countKey)).toBe(before);
 });
 
-test('无锁但计数已达上限：check 不删除，consume 重新封禁', async () => {
+test('无锁但计数已达上限：readCount 不删除，consume 重新封禁', async () => {
   const { cache, attempts } = createLimit({ limit: 2, lockout: '1m' });
   const countKey = attempts['countKey']('stale');
   await cache.set(countKey, 2, '10m');
-  expect(await attempts.check('stale')).toEqual({
-    allowed: true,
-    remaining: 0,
-    count: 2,
-  });
+  expect(await attempts['readCount']('stale')).toBe(2);
+  expect(await attempts['lockoutResult']('stale')).toBeNull();
   expect(await cache.get(countKey)).toBe(2);
   expect(await attempts.consume('stale')).toMatchObject({ allowed: false });
   expect(await cache.ttl(attempts['lockoutKey']('stale'))).toBeGreaterThan(0);
 });
 
-test('封禁中的 consume / check 不再累加，拒绝体不含剩余次数', async () => {
+test('封禁中的 consume 不再累加，拒绝体不含剩余次数', async () => {
   const { cache, attempts } = createLimit({ limit: 1, lockout: '30s' });
   expect(await attempts.consume('locked')).toEqual({
     allowed: true,
@@ -64,7 +60,8 @@ test('封禁中的 consume / check 不再累加，拒绝体不含剩余次数', 
   expect(denied.retryAfter).toBeLessThanOrEqual(30_000);
   expect(await cache.get(countKey)).toBe(frozen);
 
-  const preview = await attempts.check('locked');
+  const preview = await attempts['lockoutResult']('locked');
+  expect(preview).toMatchObject({ allowed: false });
   expect(preview).not.toHaveProperty('count');
   expect(await cache.get(countKey)).toBe(frozen);
 });
@@ -91,7 +88,7 @@ test('无 TTL 的 lockout 键按封禁处理，且不消耗额度', async () => 
   const gate = await attempts.consume('nottl');
   expect(gate).toMatchObject({ allowed: false, retryAfter: 45_000 });
   expect(await cache.get(attempts['countKey']('nottl'))).toBeNull();
-  expect(await attempts.check('nottl')).toMatchObject({ allowed: false });
+  expect(await attempts['lockoutResult']('nottl')).toMatchObject({ allowed: false });
 });
 
 test('封禁期内计数被清掉后，新的 consume 仍然拒绝', async () => {
@@ -181,11 +178,7 @@ test('不可读计数不会被当成一次成功放行', async () => {
   const { cache, attempts } = createLimit({ limit: 3 });
   const countKey = attempts['countKey']('bad');
   await cache.set(countKey, 'nope', '10m');
-  expect(await attempts.check('bad')).toEqual({
-    allowed: true,
-    remaining: 3,
-    count: 0,
-  });
+  expect(await attempts['readCount']('bad')).toBe(0);
   await expect(attempts.consume('bad')).rejects.toThrow();
   expect(await cache.get(countKey)).toBe('nope');
 });
@@ -202,24 +195,16 @@ test('原始 key 被摘要，特殊字符不能拼进缓存键或串到别的主
   expect(String(attempts['countKey'](weird))).not.toContain('..');
   expect(String(attempts['countKey'](weird))).not.toContain('\0');
   await attempts.consume(weird);
-  expect(await attempts.check('a:b/../')).toMatchObject({ count: 0, remaining: 3 });
-  expect(await attempts.check(weird)).toMatchObject({ count: 1, remaining: 2 });
+  expect(await attempts['readCount']('a:b/../')).toBe(0);
+  expect(await attempts['readCount'](weird)).toBe(1);
 });
 
 test('不 trim 业务 key：前后空白与原值相互隔离', async () => {
   const { attempts } = createLimit({ limit: 2 });
   await attempts.consume('a');
-  expect(await attempts.check(' a')).toEqual({
-    allowed: true,
-    remaining: 2,
-    count: 0,
-  });
-  expect(await attempts.check('a ')).toEqual({
-    allowed: true,
-    remaining: 2,
-    count: 0,
-  });
-  expect(await attempts.check('a')).toMatchObject({ count: 1 });
+  expect(await attempts['readCount'](' a')).toBe(0);
+  expect(await attempts['readCount']('a ')).toBe(0);
+  expect(await attempts['readCount']('a')).toBe(1);
 });
 
 test('fixed 窗口不因后续 consume 续期', async () => {

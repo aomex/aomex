@@ -52,9 +52,9 @@ export type AttemptLimitOptions = {
 /** 本次可以继续比对凭证 */
 export type AttemptLimitAllowed = {
   allowed: true;
-  /** `check` 为剩余可消耗次数；`consume` 为扣掉本次之后的剩余次数 */
+  /** 扣掉本次之后的剩余可消耗次数 */
   remaining: number;
-  /** `check` 为已消耗次数；`consume` 含本次 */
+  /** 已消耗次数（含本次） */
   count: number;
 };
 

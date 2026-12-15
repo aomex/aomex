@@ -67,27 +67,12 @@ export class AttemptLimit {
   }
 
   /**
-   * 只读探测：是否仍可尝试、剩余次数或冷却剩余。不写缓存。
-   * 供服务端日志 / 受信 UI；勿把 `remaining` 原样回给匿名客户端。
-   * 不能代替 `consume` 作为安全闸门。
-   */
-  async check(key: string): Promise<AttemptLimitResult> {
-    this.assertNonEmptyKey(key);
-    const denied = await this.lockoutResult(key);
-    if (denied) return denied;
-
-    const count = await this.readCount(key);
-    if (count >= this.limit) {
-      return { allowed: true, remaining: 0, count };
-    }
-    return { allowed: true, remaining: this.limit - count, count };
-  }
-
-  /**
-   * 验凭证前消耗一次额度（多键原子：读锁 → 自增 → 窗口 TTL → 必要时写 lockout）。
-   * - 进入前已在 lockout，或本次消耗使 `count > limit`：拒绝，调用方不应再比对。
-   * - `count <= limit`：允许本轮比对。`count === limit` 时写入 lockout，成功须 `clear`。
-   * 已拿到 `count <= limit` 的并发请求不会因旁路刚写上的锁被改判拒绝（额度在自增时已分出）。
+   * 业务校验（比对密码、OTP 等）之前调用：先扣一次额度，再跑业务。
+   * 顺序必须是 `consume` → 业务 → 成功 `clear`；禁止先验再按成败决定是否 `consume`。
+   *
+   * - `allowed: false`：已在 lockout，或本次消耗使 `count > limit`——直接返回，不要再跑业务。
+   * - `allowed: true`（`count <= limit`）：才允许本轮比对；`count === limit` 时已写入 lockout，成功须 `clear`。
+   * 已拿到额度的并发请求不会因旁路刚写上的锁被改判拒绝（额度在自增时已分出）。
    */
   async consume(key: string): Promise<AttemptLimitResult> {
     this.assertNonEmptyKey(key);
@@ -124,7 +109,8 @@ export class AttemptLimit {
   }
 
   /**
-   * 成功验过后调用：原子清除消耗计数与 lockout。
+   * 原子清除消耗计数与 lockout。
+   * 主路径在校验成功后调用；也可用于跨通道 / 管理端主动重置（改密、解锁、OAuth 等）。
    */
   async clear(key: string): Promise<void> {
     this.assertNonEmptyKey(key);

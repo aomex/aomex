@@ -94,15 +94,6 @@ const options: AttemptLimitOptions = {
 const attempts = new AttemptLimit(options);
 
 async function apiTyping() {
-  const checked = await attempts.check('k');
-  expectType<AttemptLimitResult>(checked);
-  if (checked.allowed) {
-    expectType<number>(checked.remaining);
-    expectType<number>(checked.count);
-  } else {
-    expectType<number>(checked.retryAfter);
-  }
-
   const gate = await attempts.consume('k');
   expectType<AttemptLimitResult>(gate);
   if (gate.allowed) {
@@ -115,7 +106,9 @@ async function apiTyping() {
   await attempts.clear('k');
 
   // @ts-expect-error key 须为 string
-  await attempts.check(1);
+  await attempts.consume(1);
+  // @ts-expect-error 已无 check
+  await attempts.check('k');
   // @ts-expect-error 已无 hit
   await attempts.hit('k');
 }
