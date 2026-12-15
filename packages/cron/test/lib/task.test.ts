@@ -86,7 +86,7 @@ test('续租抛错时写入警告，并继续探测', { timeout: 12_000 }, async
   const task = new Task(cron, 1, 2);
   // @ts-expect-error
   task.leaseCheckInterval = 30;
-  vitest.spyOn(cron.cache, 'get').mockRejectedValue(new Error('redis down'));
+  vitest.spyOn(cron.cache, 'atomic').mockRejectedValue(new Error('redis down'));
   const release = task.ping('slot', 'token');
   await sleep(80);
   expect(warn.mock.calls.length).toBeGreaterThanOrEqual(2);
@@ -95,7 +95,7 @@ test('续租抛错时写入警告，并继续探测', { timeout: 12_000 }, async
   await expect(release()).rejects.toThrow('redis down');
 });
 
-test('释放槽位时读取失败会抛错，原 token 仍占着槽', async () => {
+test('释放槽位时 atomic 失败会抛错，原 token 仍占着槽', async () => {
   const cron = createCron({
     commanders: '',
     command: 'foo:bar',
@@ -104,33 +104,7 @@ test('释放槽位时读取失败会抛错，原 token 仍占着槽', async () =
   });
   const task = new Task(cron, 1, 2);
   const won = expectWon(await task.win());
-  const get = cron.cache.get.bind(cron.cache);
-  const del = vitest.spyOn(cron.cache, 'delete');
-  let failed = false;
-  vitest.spyOn(cron.cache, 'get').mockImplementation(async (key) => {
-    if (!failed && key === won.slot) {
-      failed = true;
-      throw new Error('redis down');
-    }
-    return get(key);
-  });
-
-  await expect(task['releaseSlot'](won.slot, won.token)).rejects.toThrow('redis down');
-  expect(del).not.toHaveBeenCalled();
-  expect(await cron.cache.get(won.slot)).toBe(won.token);
-  await expect(new Task(cron, 1, 2).win()).resolves.toBe('lose');
-});
-
-test('释放槽位时删除失败会抛错，原 token 仍占着槽', async () => {
-  const cron = createCron({
-    commanders: '',
-    command: 'foo:bar',
-    concurrent: 1,
-    waitingTimeout: 0,
-  });
-  const task = new Task(cron, 1, 2);
-  const won = expectWon(await task.win());
-  vitest.spyOn(cron.cache, 'delete').mockRejectedValue(new Error('redis down'));
+  vitest.spyOn(cron.cache, 'atomic').mockRejectedValue(new Error('redis down'));
 
   await expect(task['releaseSlot'](won.slot, won.token)).rejects.toThrow('redis down');
   expect(await cron.cache.get(won.slot)).toBe(won.token);
@@ -153,12 +127,12 @@ test('本轮结束时释放槽位失败会抛错，下一轮抢不到槽', { tim
   task.execArgv = ['--no-warnings'];
   // 跳过结束后的 waitingTimeout+5s 占槽，让释放立刻发生
   vitest.spyOn(cron, 'getWaitingTimeout').mockReturnValue(-5_000);
-  const del = vitest
-    .spyOn(cron.cache, 'delete')
+  const atomic = vitest
+    .spyOn(cron.cache, 'atomic')
     .mockRejectedValue(new Error('redis down'));
 
   await expect(task.consume()).rejects.toThrow('redis down');
-  expect(del).toHaveBeenCalled();
+  expect(atomic).toHaveBeenCalled();
   expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toEqual(
     expect.any(String),
   );
@@ -187,7 +161,7 @@ test('抢到槽后已到退出点且释放失败时抛错，槽位仍在', async
   vitest
     .spyOn(task as unknown as { getStuckDeadline(): number }, 'getStuckDeadline')
     .mockImplementation(() => (tookSlot ? -1 : realDeadline()));
-  vitest.spyOn(cron.cache, 'delete').mockRejectedValue(new Error('redis down'));
+  vitest.spyOn(cron.cache, 'atomic').mockRejectedValue(new Error('redis down'));
 
   await expect(task.win()).rejects.toThrow('redis down');
   expect(tookSlot).toBe(true);
@@ -605,7 +579,7 @@ test('槽位租约固定为 20 分钟，不跟随卡住超时', { timeout: 10_00
   // @ts-expect-error
   cron.minStuckTimeout = 90_000;
   const setNX = vitest.spyOn(cron.cache, 'setNX');
-  const expire = vitest.spyOn(cron.cache, 'expire');
+  const atomic = vitest.spyOn(cron.cache, 'atomic');
   const task = new Task(cron, Date.now(), Date.now() + 60_000);
   // @ts-expect-error
   task.leaseCheckInterval = 20;
@@ -613,7 +587,14 @@ test('槽位租约固定为 20 分钟，不跟随卡住超时', { timeout: 10_00
   expect(setNX).toHaveBeenCalledWith(won.slot, won.token, 1_200_000);
   const release = task.ping(won.slot, won.token);
   await sleep(50);
-  expect(expire).toHaveBeenCalledWith(won.slot, 1_200_000);
+  expect(atomic).toHaveBeenCalledWith(
+    expect.anything(),
+    { slot: won.slot },
+    {
+      token: cron.cache['encodeValue'](won.token),
+      px: 1_200_000,
+    },
+  );
   await release();
 });
 

@@ -16,6 +16,7 @@ import {
 } from './constant';
 import { randomBytes } from 'node:crypto';
 import { i18n } from '../i18n';
+import { releaseSlotFlow, renewSlotFlow } from '../scripts/slot-flows';
 
 export class Task {
   child: ChildProcess | null = null;
@@ -181,11 +182,18 @@ export class Task {
       if (isStopped) return;
 
       try {
-        const remoteToken = await cache.get<string>(slot);
-        if (remoteToken === token) {
-          await cache.expire(slot, this.concurrentExpireDuration);
-          return;
-        }
+        // compareAndSet：token 仍是自己才续期，避免 get→expire 窗口续到别人的槽
+        // atomic 对布尔 return 编码为 "true" / "false"
+        const renewed =
+          (await cache.atomic(
+            renewSlotFlow,
+            { slot },
+            {
+              token: cache['encodeValue'](token),
+              px: this.concurrentExpireDuration,
+            },
+          )) === 'true';
+        if (renewed) return;
 
         if (isStopped) return;
 
@@ -232,13 +240,10 @@ export class Task {
     child.send(message, () => {});
   }
 
-  /** 只释放属于自己的槽位。 */
+  /** 只释放属于自己的槽位（compareAndDel，token 不一致则不动）。 */
   protected async releaseSlot(slot: string, token: string) {
     const cache = this.cron.cache;
-    const remoteToken = await cache.get<string>(slot);
-    if (remoteToken === token) {
-      await cache.delete(slot);
-    }
+    await cache.atomic(releaseSlotFlow, { slot }, { token: cache['encodeValue'](token) });
   }
 
   /**
