@@ -327,6 +327,15 @@ importers:
         specifier: ^3.2.3
         version: 3.2.3(@noble/hashes@1.8.0)(encoding@0.1.13)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@7.2.0)
 
+  packages/attempt-limit:
+    devDependencies:
+      '@aomex/cache':
+        specifier: workspace:*
+        version: link:../cache
+      '@aomex/common':
+        specifier: workspace:*
+        version: link:../common
+
   packages/auth:
     devDependencies:
       '@aomex/cache':
