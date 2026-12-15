@@ -3,6 +3,11 @@ import { middleware, parseDuration, type DurationInput } from '@aomex/common';
 import { HttpError, type WebContext, type WebMiddleware } from '@aomex/web';
 import type { SocketMiddleware, WebsocketContext } from '@aomex/websocket';
 import { i18n } from './i18n';
+import {
+  bumpAndMarkFlow,
+  bumpCountFlow,
+  type BumpAndMarkResult,
+} from './scripts/abuse-flows';
 import type {
   AbuseApi,
   AbuseBlockDetail,
@@ -101,21 +106,18 @@ export class Abuse<
     }
     const idKey = String(id);
     const countKey = abuseKey.key('count', 'user-abuse', reasonKey, idKey);
-    const windowMs = parseDuration(strategy.window);
-    const count = await this.bumpCount(countKey, windowMs);
-    if (count < strategy.limit) return;
-
-    // 无 IP 封禁键：hook 标记 setNX，避免窗口内重复 / 并发触发 onBanUser
     const hookKey = abuseKey.key('hook', 'user-abuse', reasonKey, idKey);
-    const banFor =
-      strategy.banFor === undefined ? undefined : parseDuration(strategy.banFor);
-    const countTtl = await this.cache.ttl(countKey);
-    const marked = await this.cache.setNX(
-      hookKey,
-      '1',
-      Math.max(countTtl > 0 ? countTtl : windowMs, 1),
+    // 自增 + 补 TTL + 满额抢 hook 一次往返；onBanUser 留在脚本外
+    const raw = await this.cache.atomic(
+      bumpAndMarkFlow,
+      { count: countKey, hook: hookKey },
+      { windowMs: parseDuration(strategy.window, 'ceil'), limit: strategy.limit },
     );
-    if (!marked) return;
+    const { count, marked } = JSON.parse(raw) as BumpAndMarkResult;
+    if (marked !== true) return;
+
+    const banFor =
+      strategy.banFor === undefined ? undefined : parseDuration(strategy.banFor, 'ceil');
     try {
       await this.onBanUser!(id, reason, {
         count,
@@ -136,18 +138,18 @@ export class Abuse<
       throw new Error(i18n.t('unknown_ip_abuse_reason', { reason: reasonKey }));
     }
     const countKey = abuseKey.key('count', 'ip-abuse', reasonKey, ip);
-    const count = await this.bumpCount(countKey, parseDuration(strategy.window));
+    const count = await this.bumpCount(countKey, parseDuration(strategy.window, 'ceil'));
     if (count < strategy.limit) return;
 
     await this.ensureBlocked(ip, 'ip-abuse', {
       count,
       limit: strategy.limit,
-      blockFor: parseDuration(strategy.blockFor),
+      blockFor: parseDuration(strategy.blockFor, 'ceil'),
     });
   }
 
   async blockIP(ip: string, duration: DurationInput): Promise<void> {
-    const blockFor = parseDuration(duration);
+    const blockFor = parseDuration(duration, 'ceil');
     if (blockFor <= 0) {
       throw new Error(i18n.t('invalid_block_for', { blockFor: String(duration) }));
     }
@@ -198,13 +200,16 @@ export class Abuse<
         }
 
         const countKey = abuseKey.key('count', 'http-honeypot', i, ip);
-        const count = await this.bumpCount(countKey, parseDuration(strategy.window));
+        const count = await this.bumpCount(
+          countKey,
+          parseDuration(strategy.window, 'ceil'),
+        );
         if (count < strategy.limit) continue;
 
         await this.ensureBlocked(ip, 'http-honeypot', {
           count,
           limit: strategy.limit,
-          blockFor: parseDuration(strategy.blockFor),
+          blockFor: parseDuration(strategy.blockFor, 'ceil'),
         });
         return throwBlocked(ctx);
       }
@@ -230,13 +235,16 @@ export class Abuse<
         }
 
         const countKey = abuseKey.key('count', 'http-error', i, ip);
-        const count = await this.bumpCount(countKey, parseDuration(strategy.window));
+        const count = await this.bumpCount(
+          countKey,
+          parseDuration(strategy.window, 'ceil'),
+        );
         if (count < strategy.limit) continue;
 
         await this.ensureBlocked(ip, 'http-error', {
           count,
           limit: strategy.limit,
-          blockFor: parseDuration(strategy.blockFor),
+          blockFor: parseDuration(strategy.blockFor, 'ceil'),
         });
       }
 
@@ -278,13 +286,16 @@ export class Abuse<
         if (!this.matchAnyEvent(ctx.event, strategy.events)) continue;
 
         const countKey = abuseKey.key('count', 'socket-events', i, ip);
-        const count = await this.bumpCount(countKey, parseDuration(strategy.window));
+        const count = await this.bumpCount(
+          countKey,
+          parseDuration(strategy.window, 'ceil'),
+        );
         if (count < strategy.limit) continue;
 
         await this.ensureBlocked(ip, 'socket-events', {
           count,
           limit: strategy.limit,
-          blockFor: parseDuration(strategy.blockFor),
+          blockFor: parseDuration(strategy.blockFor, 'ceil'),
         });
         await rejectBlocked(ctx);
         return;
@@ -303,7 +314,7 @@ export class Abuse<
       if (!Number.isInteger(item.limit) || item.limit <= 0) {
         throw new Error(i18n.t('invalid_limit', { limit: String(item.limit) }));
       }
-      const windowMs = parseDuration(item.window);
+      const windowMs = parseDuration(item.window, 'ceil');
       if (windowMs <= 0) {
         throw new Error(i18n.t('invalid_window', { window: String(item.window) }));
       }
@@ -322,7 +333,7 @@ export class Abuse<
       }
       if (item.strategy === 'user-abuse') {
         if (item.banFor !== undefined) {
-          const banForMs = parseDuration(item.banFor);
+          const banForMs = parseDuration(item.banFor, 'ceil');
           if (banForMs <= 0) {
             throw new Error(i18n.t('invalid_ban_for', { banFor: String(item.banFor) }));
           }
@@ -333,7 +344,7 @@ export class Abuse<
         }
         userAbuseStrategies.set(reasonKey, item);
       } else {
-        const blockForMs = parseDuration(item.blockFor);
+        const blockForMs = parseDuration(item.blockFor, 'ceil');
         if (blockForMs <= 0) {
           throw new Error(
             i18n.t('invalid_block_for', { blockFor: String(item.blockFor) }),
@@ -466,12 +477,10 @@ export class Abuse<
     return abuseKey.key('block', ip);
   }
 
+  /** 窗口计数原子自增（首次 / 无 TTL 时写入过期） */
   protected async bumpCount(countKey: Caching.Key, windowMs: number): Promise<number> {
-    const count = await this.cache.increment(countKey);
-    if (count === 1 || (await this.cache.ttl(countKey)) === -1) {
-      await this.cache.expire(countKey, Math.max(windowMs, 1));
-    }
-    return count;
+    const raw = await this.cache.atomic(bumpCountFlow, { count: countKey }, { windowMs });
+    return Number(raw);
   }
 
   /**
