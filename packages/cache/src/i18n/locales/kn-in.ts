@@ -21,6 +21,7 @@ export default I18n.satisfies(zh).define({
   atomic_flow_bad_number: 'ಪರಮಾಣು ಹರಿವು ಸೀಮಿತ ಸಂಖ್ಯೆಯಾಗಿ ಬಳಸಲಾಗದ ಮೌಲ್ಯವನ್ನು ಎದುರಿಸಿದೆ: {{value}}',
   atomic_flow_bad_px:
     'ಪರಮಾಣು ಹರಿವಿನ ಅವಧಿ ಮುಗಿಯುವ ಕಾಲ ಧನಾತ್ಮಕ ಪೂರ್ಣಾಂಕ ಮಿಲಿಸೆಕೆಂಡ್ ಆಗಿರಬೇಕು, ಸಿಕ್ಕಿದ್ದು: {{px}}',
+  atomic_flow_bad_rank: 'ಪರಮಾಣು ಹರಿವಿನ ಕ್ರಮಬದ್ಧ ಸೆಟ್ ಸೂಚ್ಯಂಕ ಪೂರ್ಣಾಂಕವಾಗಿರಬೇಕು, ಸಿಕ್ಕಿದ್ದು: {{rank}}',
   atomic_flow_empty_cond: 'ಪರಮಾಣು ಹರಿವಿನ and/or ಷರತ್ತು ಖಾಲಿ ಇರಬಾರದು',
   atomic_flow_duplicate_key: 'ಪರಮಾಣು ಹರಿವಿನ ಕೀಲಿ ಹೆಸರು ಪುನರಾವರ್ತಿತ: {{name}}',
   atomic_flow_unknown_key: 'ಪರಮಾಣು ಹರಿವು ಘೋಷಿಸದ ಕೀಲಿ ಹೆಸರನ್ನು ಬಳಸಿದೆ: {{name}}',

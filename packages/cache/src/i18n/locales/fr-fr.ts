@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'Le flux atomique a rencontré une valeur qui ne peut pas servir de nombre fini : {{value}}',
   atomic_flow_bad_px:
     "L'expiration du flux atomique doit être un entier positif en millisecondes, reçu : {{px}}",
+  atomic_flow_bad_rank:
+    "L'indice de l'ensemble trié du flux atomique doit être un entier, reçu : {{rank}}",
   atomic_flow_empty_cond: 'La condition and/or du flux atomique ne peut pas être vide',
   atomic_flow_duplicate_key: 'Le nom de clé du flux atomique est dupliqué : {{name}}',
   atomic_flow_unknown_key:

@@ -19,6 +19,7 @@ export default I18n.satisfies(zh).define({
   atomic_flow_no_return: 'โฟลว์อะตอมไม่ได้ทำงาน return',
   atomic_flow_bad_number: 'โฟลว์อะตอมพบค่าที่ไม่สามารถใช้เป็นจำนวนจำกัดได้: {{value}}',
   atomic_flow_bad_px: 'เวลาหมดอายุของโฟลว์อะตอมต้องเป็นจำนวนเต็มบวกหน่วยมิลลิวินาที ได้รับ: {{px}}',
+  atomic_flow_bad_rank: 'ดัชนีชุดเรียงลำดับของโฟลว์อะตอมต้องเป็นจำนวนเต็ม ได้รับ: {{rank}}',
   atomic_flow_empty_cond: 'เงื่อนไข and/or ของโฟลว์อะตอมต้องไม่ว่าง',
   atomic_flow_duplicate_key: 'ชื่อคีย์ของโฟลว์อะตอมซ้ำ: {{name}}',
   atomic_flow_unknown_key: 'โฟลว์อะตอมใช้ชื่อคีย์ที่ไม่ได้ประกาศ: {{name}}',

@@ -23,6 +23,8 @@ export default I18n.satisfies(zh).define({
     'Aatomvoog kohtas väärtust, mida ei saa kasutada lõpliku arvuna: {{value}}',
   atomic_flow_bad_px:
     'Aatomvoo aegumisaeg peab olema positiivne täisarv millisekundites, saadi: {{px}}',
+  atomic_flow_bad_rank:
+    'Aatomvoo järjestatud hulga indeks peab olema täisarv, saadi: {{rank}}',
   atomic_flow_empty_cond: 'Aatomvoo and/or tingimus ei tohi olla tühi',
   atomic_flow_duplicate_key: 'Aatomvoo võtmenimi kordub: {{name}}',
   atomic_flow_unknown_key: 'Aatomvoog kasutas deklareerimata võtmenime: {{name}}',

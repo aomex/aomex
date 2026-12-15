@@ -17,6 +17,7 @@ export const zh = I18n.define({
   atomic_flow_no_return: '原子流程未执行 return',
   atomic_flow_bad_number: '原子流程遇到无法作为有限数字使用的值：{{value}}',
   atomic_flow_bad_px: '原子流程过期时间必须为正整数毫秒，收到：{{px}}',
+  atomic_flow_bad_rank: '原子流程的有序集合下标必须为整数，收到：{{rank}}',
   atomic_flow_empty_cond: '原子流程 and/or 条件不能为空',
   atomic_flow_duplicate_key: '原子流程键名重复：{{name}}',
   atomic_flow_unknown_key: '原子流程使用了未声明的键名：{{name}}',

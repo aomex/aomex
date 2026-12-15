@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'Atom oqimi chekli son sifatida ishlatib bo‘lmaydigan qiymatga duch keldi: {{value}}',
   atomic_flow_bad_px:
     'Atom oqimining muddati musbat butun millisoniya bo‘lishi kerak, olindi: {{px}}',
+  atomic_flow_bad_rank:
+    'Atom oqimining tartibli to‘plam indeksi butun son bo‘lishi kerak, olindi: {{rank}}',
   atomic_flow_empty_cond: 'Atom oqimining and/or sharti bo‘sh bo‘lishi mumkin emas',
   atomic_flow_duplicate_key: 'Atom oqimining kalit nomi takrorlanadi: {{name}}',
   atomic_flow_unknown_key:

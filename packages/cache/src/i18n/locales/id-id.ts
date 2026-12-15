@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'Alur atomik menemukan nilai yang tidak dapat digunakan sebagai angka terhingga: {{value}}',
   atomic_flow_bad_px:
     'Kedaluwarsa alur atomik harus berupa bilangan bulat positif dalam milidetik, diterima: {{px}}',
+  atomic_flow_bad_rank:
+    'Indeks himpunan terurut alur atomik harus berupa bilangan bulat, diterima: {{rank}}',
   atomic_flow_empty_cond: 'Kondisi and/or alur atomik tidak boleh kosong',
   atomic_flow_duplicate_key: 'Nama kunci alur atomik duplikat: {{name}}',
   atomic_flow_unknown_key:

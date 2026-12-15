@@ -25,6 +25,8 @@ export default I18n.satisfies(zh).define({
     'Der atomare Ablauf hat einen Wert erhalten, der sich nicht als endliche Zahl verwenden lässt: {{value}}',
   atomic_flow_bad_px:
     'Die Gültigkeitsdauer des atomaren Ablaufs muss eine positive ganze Zahl in Millisekunden sein, erhalten: {{px}}',
+  atomic_flow_bad_rank:
+    'Der Index der sortierten Menge des atomaren Ablaufs muss eine ganze Zahl sein, erhalten: {{rank}}',
   atomic_flow_empty_cond:
     'Die and/or-Bedingung des atomaren Ablaufs darf nicht leer sein',
   atomic_flow_duplicate_key:

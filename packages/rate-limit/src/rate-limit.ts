@@ -1,18 +1,13 @@
-import {
-  middleware,
-  parseDuration,
-  registerLifecycle,
-  type DurationInput,
-} from '@aomex/common';
+import { middleware, parseDuration, type DurationInput } from '@aomex/common';
+import type { Caching } from '@aomex/cache';
 import { statuses, type WebContext, type WebMiddleware } from '@aomex/web';
-import type { RateLimitStore } from './store';
-import { RateLimitMemoryStore } from './memory-store';
+import { getAndSet } from './scripts/get-and-set';
 
 export interface RateLimitOptions {
   /**
-   * 存储和共享请求记录。默认：`RateLimitMemoryStore`（`@aomex/rate-limit/memory`）
+   * 存储和共享请求记录（`Caching` 实例）。
    */
-  store?: RateLimitStore;
+  store: Caching;
 
   /**
    * 限速窗口。毫秒数或可读时长，如 `10_000`、`'10s'`、`'1 hour'`。
@@ -66,9 +61,9 @@ export interface RateLimitOptions {
   denyList?: (ctx: WebContext) => boolean | Promise<boolean>;
 }
 
-export const rateLimit = (options: RateLimitOptions = {}): WebMiddleware => {
+export const rateLimit = (options: RateLimitOptions): WebMiddleware => {
   const {
-    store = new RateLimitMemoryStore(),
+    store,
     limit = 2500,
     id: getId = (ctx) => ctx.request.ip,
     headers: headerNames = {},
@@ -76,24 +71,14 @@ export const rateLimit = (options: RateLimitOptions = {}): WebMiddleware => {
     allowList = () => false,
   } = options;
   const windowMs = parseDuration(options.window ?? '1 hour');
-  let ready: Promise<void> | undefined;
 
   return middleware.web(async (ctx, next) => {
-    ready ??= registerLifecycle({
-      onInit: () => store.onInit(),
-      onDestroy: () => store.onDestroy(),
-    }).catch((err) => {
-      ready = undefined;
-      throw err;
-    });
-    await ready;
-
     if (await denyList(ctx)) ctx.throw(403, 'denied');
 
     const id = getId(ctx);
     if (id === false || (await allowList(ctx))) return next();
 
-    const state = await store.getAndSet({
+    const state = await getAndSet(store, {
       key: `aomex-rate-limit:${id}`,
       limit,
       window: windowMs,

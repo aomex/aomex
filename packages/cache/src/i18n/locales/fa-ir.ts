@@ -23,6 +23,8 @@ export default I18n.satisfies(zh).define({
     'جریان اتمی به مقداری برخورد کرد که نمی‌توان آن را عدد متناهی دانست: {{value}}',
   atomic_flow_bad_px:
     'زمان انقضای جریان اتمی باید عدد صحیح مثبت بر حسب میلی‌ثانیه باشد، دریافت شد: {{px}}',
+  atomic_flow_bad_rank:
+    'اندیس مجموعه مرتب جریان اتمی باید عدد صحیح باشد، دریافت شد: {{rank}}',
   atomic_flow_empty_cond: 'شرط and/or جریان اتمی نمی‌تواند خالی باشد',
   atomic_flow_duplicate_key: 'نام کلید جریان اتمی تکراری است: {{name}}',
   atomic_flow_unknown_key: 'جریان اتمی از نام کلید اعلام‌نشده استفاده کرد: {{name}}',

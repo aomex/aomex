@@ -23,6 +23,8 @@ export default I18n.satisfies(zh).define({
     'Atom axını sonlu ədəd kimi istifadə edilə bilməyən dəyərlə qarşılaşdı: {{value}}',
   atomic_flow_bad_px:
     'Atom axınının bitmə müddəti müsbət tam millisaniyə olmalıdır, alındı: {{px}}',
+  atomic_flow_bad_rank:
+    'Atom axınının çeşidlənmiş çoxluq indeksi tam ədəd olmalıdır, alındı: {{rank}}',
   atomic_flow_empty_cond: 'Atom axınının and/or şərti boş ola bilməz',
   atomic_flow_duplicate_key: 'Atom axınının açar adı təkrarlanır: {{name}}',
   atomic_flow_unknown_key:

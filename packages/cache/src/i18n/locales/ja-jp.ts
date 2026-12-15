@@ -22,6 +22,8 @@ export default I18n.satisfies(zh).define({
     '原子フローが有限の数値として使えない値に遭遇しました：{{value}}',
   atomic_flow_bad_px:
     '原子フローの有効期限は正の整数ミリ秒である必要があります。受け取った値：{{px}}',
+  atomic_flow_bad_rank:
+    '原子フローのソート済み集合の添字は整数である必要があります。受け取った値：{{rank}}',
   atomic_flow_empty_cond: '原子フローの and/or 条件を空にすることはできません',
   atomic_flow_duplicate_key: '原子フローのキー名が重複しています：{{name}}',
   atomic_flow_unknown_key: '原子フローが未宣言のキー名を使用しました：{{name}}',

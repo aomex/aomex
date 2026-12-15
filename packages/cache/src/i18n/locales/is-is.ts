@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'Atómflæðið rakst á gildi sem ekki er hægt að nota sem endanlega tölu: {{value}}',
   atomic_flow_bad_px:
     'Gildistími atómflæðisins verður að vera jákvæð heiltala í millisekúndum, móttekið: {{px}}',
+  atomic_flow_bad_rank:
+    'Index raðaðs mengis atómflæðisins verður að vera heiltala, móttekið: {{rank}}',
   atomic_flow_empty_cond: 'and/or-skilyrði atómflæðisins má ekki vera tómt',
   atomic_flow_duplicate_key: 'Lykilheiti atómflæðisins er tvítekið: {{name}}',
   atomic_flow_unknown_key:

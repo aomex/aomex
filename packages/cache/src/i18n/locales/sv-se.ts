@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'Atomflödet stötte på ett värde som inte kan användas som ett ändligt tal: {{value}}',
   atomic_flow_bad_px:
     'Atomflödets giltighetstid måste vara ett positivt heltal i millisekunder, mottaget: {{px}}',
+  atomic_flow_bad_rank:
+    'Atomflödets sorterade mängdindex måste vara ett heltal, mottaget: {{rank}}',
   atomic_flow_empty_cond: 'and/or-villkoret i atomflödet får inte vara tomt',
   atomic_flow_duplicate_key: 'Nyckelnamnet i atomflödet är duplicerat: {{name}}',
   atomic_flow_unknown_key: 'Atomflödet använde ett odeklarerat nyckelnamn: {{name}}',

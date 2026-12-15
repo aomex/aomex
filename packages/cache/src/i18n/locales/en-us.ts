@@ -20,6 +20,7 @@ export const en = I18n.satisfies(zh).define({
   atomic_flow_bad_number: 'Atomic flow value is not a finite number: {{value}}',
   atomic_flow_bad_px:
     'Atomic flow expiry must be a positive integer in milliseconds, got: {{px}}',
+  atomic_flow_bad_rank: 'Atomic flow sorted-set rank must be an integer, got: {{rank}}',
   atomic_flow_empty_cond: 'Atomic flow and/or condition must not be empty',
   atomic_flow_duplicate_key: 'Atomic flow key name is duplicated: {{name}}',
   atomic_flow_unknown_key: 'Atomic flow used an undeclared key name: {{name}}',

@@ -513,7 +513,7 @@ describe('runAtomicScript', () => {
       });
       await expect(
         new Caching(store).atomic(flow, { marker: 'marker', raw: 'raw' }),
-      ).rejects.toThrow(/not a number/);
+      ).rejects.toThrow(/数字|number/i);
       await expect(store.getValue('marker')).resolves.toBe('old');
       await expect(store.getValue('raw')).resolves.toBe(raw);
     });
@@ -531,7 +531,7 @@ describe('runAtomicScript', () => {
       });
       await expect(
         new Caching(store).atomic(flow, { marker: 'marker', raw: 'raw' }),
-      ).rejects.toThrow(/not a number/);
+      ).rejects.toThrow(/数字|number/i);
       await expect(store.getValue('marker')).resolves.toBe('old');
     });
 
@@ -550,7 +550,7 @@ describe('runAtomicScript', () => {
       });
       await expect(
         new Caching(store).atomic(flow, { marker: 'marker' }, { a, b }),
-      ).rejects.toThrow(/not a number/);
+      ).rejects.toThrow(/数字|number/i);
       await expect(store.getValue('marker')).resolves.toBe('old');
     });
 
@@ -574,7 +574,7 @@ describe('runAtomicScript', () => {
       });
       await expect(
         new Caching(store).atomic(flow, { marker: 'marker' }, { a: '1e308', b: '1e308' }),
-      ).rejects.toThrow(/not a number/);
+      ).rejects.toThrow(/数字|number/i);
       await expect(store.getValue('marker')).resolves.toBe('old');
     });
 
@@ -718,23 +718,23 @@ describe('runAtomicScript', () => {
         steps: (step) => [step.set('slot', 'new', px), step.return('ok')],
       });
       await expect(new Caching(store).atomic(flow, { slot: 'k' })).rejects.toThrow(
-        /bad px/,
+        /整数|integer/i,
       );
       await expect(store.getValue('k')).resolves.toBe('old');
     });
 
     test.each([
-      ['0', 'bad px'],
-      ['-5', 'bad px'],
-      ['1.5', 'bad px'],
-      ['1.5e0', 'bad px'],
-      ['abc', 'not a number'],
-      ['+10', 'not a number'],
-      ['.5', 'not a number'],
-      ['1.', 'not a number'],
-      ['NaN', 'not a number'],
-      ['Infinity', 'not a number'],
-    ] as const)('argv px %j 抛出 %s，过期设置不发生', async (px, message) => {
+      ['0', /整数|integer/i],
+      ['-5', /整数|integer/i],
+      ['1.5', /整数|integer/i],
+      ['1.5e0', /整数|integer/i],
+      ['abc', /数字|number/i],
+      ['+10', /数字|number/i],
+      ['.5', /数字|number/i],
+      ['1.', /数字|number/i],
+      ['NaN', /数字|number/i],
+      ['Infinity', /数字|number/i],
+    ] as const)('argv px %j 失败，过期设置不发生', async (px, message) => {
       await store.setValue('k', 'old');
       const flow = defineAtomicFlow({
         keys: ['slot'],
@@ -869,7 +869,7 @@ describe('runAtomicScript', () => {
           bad: 'bad',
           idle: 'idle',
         }),
-      ).rejects.toThrow(/integer/);
+      ).rejects.toThrow(/整数|integer/i);
       await expect(store.getValue('keep')).resolves.toBe('old');
       const keepTtl = await store.redis.pttl('keep');
       expect(keepTtl).toBeGreaterThan(30_000);
@@ -901,7 +901,7 @@ describe('runAtomicScript', () => {
         });
         await expect(
           new Caching(store).atomic(flow, { marker: 'marker', counter: 'counter' }),
-        ).rejects.toThrow(/integer/);
+        ).rejects.toThrow(/整数|integer/i);
         await expect(store.getValue('marker')).resolves.toBe('old');
         await expect(store.getValue('counter')).resolves.toBe(raw);
         const ttl = await store.redis.pttl('marker');
@@ -923,7 +923,7 @@ describe('runAtomicScript', () => {
       });
       await expect(
         new Caching(store).atomic(flow, { marker: 'marker' }, { raw: 'abc' }),
-      ).rejects.toThrow(/not a number/);
+      ).rejects.toThrow(/数字|number/i);
       await expect(store.getValue('marker')).resolves.toBe('old');
       const ttl = await store.redis.pttl('marker');
       expect(ttl).toBeGreaterThan(30_000);
@@ -958,16 +958,306 @@ describe('runAtomicScript', () => {
       await expect(store.getValue('slot')).resolves.toBeNull();
     });
 
-    test('非字符串键在快照阶段失败且保持原值', async () => {
+    test('string get 遇 list 键抛类型错误并回滚此前写入', async () => {
       await store.leftPushValue('list', 'a');
+      await store.setValue('other', 'keep');
       const flow = defineAtomicFlow({
-        keys: ['slot'],
-        steps: (step) => [step.set('slot', 'x'), step.return('ok')],
+        keys: ['slot', 'other'],
+        steps: (step) => [
+          step.set('other', 'changed'),
+          step.get('slot', 'v'),
+          step.return(step.ref('v')),
+        ],
       });
-      await expect(new Caching(store).atomic(flow, { slot: 'list' })).rejects.toThrow(
-        /WRONGTYPE/,
-      );
+      await expect(
+        new Caching(store).atomic(flow, { slot: 'list', other: 'other' }),
+      ).rejects.toThrow(/类型|type/i);
+      await expect(store.getValue('other')).resolves.toBe('keep');
       await expect(store.rightPopValue('list')).resolves.toBe('a');
+    });
+
+    test('ZSET 步骤：空集 zRange 为 null、同 member 覆盖、负 rank 裁剪', async () => {
+      const flow = defineAtomicFlow({
+        keys: ['bucket'],
+        argv: ['now', 'startTime', 'limit'],
+        steps: (step) => [
+          step.zRemRangeByScore('bucket', 0, step.num(step.argv('startTime')), 'trimmed'),
+          step.zAdd('bucket', step.num(step.argv('now')), step.argv('now'), 'added'),
+          step.zCard('bucket', 'card'),
+          step.zRange('bucket', 0, 0, 'oldest'),
+          step.zRemRangeByRank(
+            'bucket',
+            0,
+            step.sub(0, step.add(step.num(step.argv('limit')), 1)),
+            'rankTrim',
+          ),
+          step.zCard('bucket', 'after'),
+          step.pexpire('bucket', 60_000),
+          step.return({
+            card: step.ref('card'),
+            oldest: step.ref('oldest'),
+            after: step.ref('after'),
+            rankTrim: step.ref('rankTrim'),
+          }),
+        ],
+      });
+      const empty = defineAtomicFlow({
+        keys: ['bucket'],
+        steps: (step) => [
+          step.zRange('bucket', 0, 0, 'first'),
+          step.return({ first: step.ref('first') }),
+        ],
+      });
+      expect(JSON.parse(await new Caching(store).atomic(empty, { bucket: 'z' }))).toEqual(
+        { first: null },
+      );
+
+      expect(
+        JSON.parse(
+          await new Caching(store).atomic(
+            flow,
+            { bucket: 'z' },
+            { now: 100, startTime: 50, limit: 2 },
+          ),
+        ),
+      ).toMatchObject({ card: 1, oldest: '100', after: 1 });
+      expect(
+        JSON.parse(
+          await new Caching(store).atomic(
+            flow,
+            { bucket: 'z' },
+            { now: 200, startTime: 50, limit: 2 },
+          ),
+        ),
+      ).toMatchObject({ card: 2, after: 2 });
+      expect(
+        JSON.parse(
+          await new Caching(store).atomic(
+            flow,
+            { bucket: 'z' },
+            { now: 300, startTime: 50, limit: 2 },
+          ),
+        ),
+      ).toMatchObject({ card: 3, rankTrim: 1, after: 2, oldest: '100' });
+
+      const overwrite = defineAtomicFlow({
+        keys: ['bucket'],
+        steps: (step) => [
+          step.zAdd('bucket', 999, '200', 'added'),
+          step.zRange('bucket', 0, 0, 'oldest'),
+          step.zRange('bucket', -1, -1, 'newest'),
+          step.zCard('bucket', 'card'),
+          step.return({
+            added: step.ref('added'),
+            oldest: step.ref('oldest'),
+            newest: step.ref('newest'),
+            card: step.ref('card'),
+          }),
+        ],
+      });
+      expect(
+        JSON.parse(await new Caching(store).atomic(overwrite, { bucket: 'z' })),
+      ).toEqual({ added: 0, oldest: '300', newest: '200', card: 2 });
+    });
+
+    test('ZSET 边界：缺键 / 闭区间裁分 / 越界 zRange / 类型冲突回滚', async () => {
+      const cache = new Caching(store);
+      const missing = defineAtomicFlow({
+        keys: ['bucket'],
+        steps: (step) => [
+          step.zCard('bucket', 'card'),
+          step.zRange('bucket', 0, 0, 'first'),
+          step.zRemRangeByScore('bucket', 0, 1, 'byScore'),
+          step.zRemRangeByRank('bucket', 0, -1, 'byRank'),
+          step.return({
+            card: step.ref('card'),
+            first: step.ref('first'),
+            byScore: step.ref('byScore'),
+            byRank: step.ref('byRank'),
+          }),
+        ],
+      });
+      expect(JSON.parse(await cache.atomic(missing, { bucket: 'absent' }))).toEqual({
+        card: 0,
+        first: null,
+        byScore: 0,
+        byRank: 0,
+      });
+
+      const seed = defineAtomicFlow({
+        keys: ['bucket'],
+        argv: ['score', 'member'],
+        steps: (step) => [
+          step.zAdd('bucket', step.num(step.argv('score')), step.argv('member'), 'a'),
+          step.return(step.ref('a')),
+        ],
+      });
+      await cache.atomic(seed, { bucket: 'edge' }, { score: 1, member: 'a' });
+      await cache.atomic(seed, { bucket: 'edge' }, { score: 2, member: 'b' });
+      await cache.atomic(seed, { bucket: 'edge' }, { score: 3, member: 'c' });
+
+      const trimScore = defineAtomicFlow({
+        keys: ['bucket'],
+        steps: (step) => [
+          step.zRemRangeByScore('bucket', 2, 2, 'removed'),
+          step.zCard('bucket', 'card'),
+          step.zRange('bucket', 10, 10, 'oob'),
+          step.return({
+            removed: step.ref('removed'),
+            card: step.ref('card'),
+            oob: step.ref('oob'),
+          }),
+        ],
+      });
+      expect(JSON.parse(await cache.atomic(trimScore, { bucket: 'edge' }))).toEqual({
+        removed: 1,
+        card: 2,
+        oob: null,
+      });
+
+      await store.setValue('plain', 's');
+      const zOnString = defineAtomicFlow({
+        keys: ['bucket'],
+        steps: (step) => [
+          step.zAdd('bucket', 1, 'm', 'added'),
+          step.return(step.ref('added')),
+        ],
+      });
+      await expect(cache.atomic(zOnString, { bucket: 'plain' })).rejects.toThrow(
+        /类型|type/i,
+      );
+      await expect(store.getValue('plain')).resolves.toBe('s');
+
+      const boom = defineAtomicFlow({
+        keys: ['bucket'],
+        steps: (step) => [
+          step.zAdd('bucket', 9, 'x', 'added'),
+          step.get('bucket', 'v'),
+          step.return(step.ref('v')),
+        ],
+      });
+      await expect(cache.atomic(boom, { bucket: 'edge' })).rejects.toThrow(/类型|type/i);
+      const card = defineAtomicFlow({
+        keys: ['bucket'],
+        steps: (step) => [step.zCard('bucket', 'c'), step.return({ c: step.ref('c') })],
+      });
+      expect(JSON.parse(await cache.atomic(card, { bucket: 'edge' }))).toEqual({ c: 2 });
+    });
+
+    test('非整数 rank 抛下标错误并回滚此前 ZADD', async () => {
+      const cache = new Caching(store);
+      const seed = defineAtomicFlow({
+        keys: ['bucket'],
+        steps: (step) => [
+          step.zAdd('bucket', 1.5, 'a', 'added'),
+          step.return(step.ref('added')),
+        ],
+      });
+      expect(await cache.atomic(seed, { bucket: 'z' })).toBe('1');
+
+      const byRange = defineAtomicFlow({
+        keys: ['bucket'],
+        argv: ['rank'],
+        steps: (step) => [
+          step.zAdd('bucket', 2, 'b', 'added'),
+          step.zRange('bucket', step.num(step.argv('rank')), 0, 'hit'),
+          step.return(step.ref('hit')),
+        ],
+      });
+      await expect(
+        cache.atomic(byRange, { bucket: 'z' }, { rank: '1.5' }),
+      ).rejects.toThrow(/整数|integer/i);
+
+      const byRank = defineAtomicFlow({
+        keys: ['bucket'],
+        steps: (step) => [
+          step.zAdd('bucket', 3, 'c', 'added'),
+          step.zRemRangeByRank('bucket', -1.5, -1, 'removed'),
+          step.return(step.ref('removed')),
+        ],
+      });
+      await expect(cache.atomic(byRank, { bucket: 'z' })).rejects.toThrow(
+        /整数|integer/i,
+      );
+
+      const inspect = defineAtomicFlow({
+        keys: ['bucket'],
+        steps: (step) => [
+          step.zCard('bucket', 'card'),
+          step.zRange('bucket', -1, -1, 'newest'),
+          step.return({ card: step.ref('card'), newest: step.ref('newest') }),
+        ],
+      });
+      expect(JSON.parse(await cache.atomic(inspect, { bucket: 'z' }))).toEqual({
+        card: 1,
+        newest: 'a',
+      });
+    });
+
+    test('setNx 遇到 list / zset 返回 false 且不覆盖', async () => {
+      const cache = new Caching(store);
+      await store.leftPushValue('list', 'a');
+      const seed = defineAtomicFlow({
+        keys: ['bucket'],
+        steps: (step) => [
+          step.zAdd('bucket', 1, 'a', 'added'),
+          step.return(step.ref('added')),
+        ],
+      });
+      await cache.atomic(seed, { bucket: 'z' });
+      const nx = defineAtomicFlow({
+        keys: ['bucket'],
+        steps: (step) => [
+          step.setNx('bucket', 'nope', undefined, 'ok'),
+          step.return(step.ref('ok')),
+        ],
+      });
+      expect(await cache.atomic(nx, { bucket: 'list' })).toBe('false');
+      expect(await cache.atomic(nx, { bucket: 'z' })).toBe('false');
+      await expect(store.rightPopValue('list')).resolves.toBe('a');
+      const inspect = defineAtomicFlow({
+        keys: ['bucket'],
+        steps: (step) => [
+          step.zCard('bucket', 'card'),
+          step.zRange('bucket', 0, 0, 'oldest'),
+          step.return({ card: step.ref('card'), oldest: step.ref('oldest') }),
+        ],
+      });
+      expect(JSON.parse(await cache.atomic(inspect, { bucket: 'z' }))).toEqual({
+        card: 1,
+        oldest: 'a',
+      });
+    });
+
+    test('同分成员按 UTF-8 字节序', async () => {
+      const cache = new Caching(store);
+      const bmp = '\uFFFF';
+      const supplementary = '\u{10000}';
+      const add = defineAtomicFlow({
+        keys: ['bucket'],
+        argv: ['member'],
+        steps: (step) => [
+          step.zAdd('bucket', 1, step.argv('member'), 'added'),
+          step.return(step.ref('added')),
+        ],
+      });
+      await cache.atomic(add, { bucket: 'z' }, { member: supplementary });
+      await cache.atomic(add, { bucket: 'z' }, { member: bmp });
+      const inspect = defineAtomicFlow({
+        keys: ['bucket'],
+        steps: (step) => [
+          step.zRange('bucket', 0, 0, 'oldest'),
+          step.zRange('bucket', -1, -1, 'newest'),
+          step.return({
+            oldest: step.ref('oldest'),
+            newest: step.ref('newest'),
+          }),
+        ],
+      });
+      expect(JSON.parse(await cache.atomic(inspect, { bucket: 'z' }))).toEqual({
+        oldest: bmp,
+        newest: supplementary,
+      });
     });
   });
 });

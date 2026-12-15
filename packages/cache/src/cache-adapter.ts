@@ -1,4 +1,4 @@
-import type { AtomicFlow } from './atomic-flow';
+import type { AtomicFlow } from './atomic/flow';
 
 export abstract class CacheAdapter {
   async connect() {}

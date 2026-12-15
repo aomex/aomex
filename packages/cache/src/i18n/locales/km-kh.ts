@@ -19,6 +19,7 @@ export default I18n.satisfies(zh).define({
   atomic_flow_no_return: 'លំហូរអាតូមមិនបានដំណើរការ return',
   atomic_flow_bad_number: 'លំហូរអាតូមបានជួបតម្លៃដែលមិនអាចប្រើជាចំនួនកំណត់បាន៖ {{value}}',
   atomic_flow_bad_px: 'ពេលផុតកំណត់នៃលំហូរអាតូមត្រូវតែជាចំនួនគត់វិជ្ជមានគិតជាមិល្លីវិនាទី ទទួលបាន៖ {{px}}',
+  atomic_flow_bad_rank: 'សន្ទស្សន៍សំណុំតម្រៀបនៃលំហូរអាតូមត្រូវតែជាចំនួនគត់ ទទួលបាន៖ {{rank}}',
   atomic_flow_empty_cond: 'លក្ខខណ្ឌ and/or របស់លំហូរអាតូមមិនអាចទទេបានទេ',
   atomic_flow_duplicate_key: 'ឈ្មោះសោនៃលំហូរអាតូមស្ទួន៖ {{name}}',
   atomic_flow_unknown_key: 'លំហូរអាតូមបានប្រើឈ្មោះសោដែលមិនបានប្រកាស៖ {{name}}',

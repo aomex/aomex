@@ -23,6 +23,8 @@ export default I18n.satisfies(zh).define({
     'Atomik akış sonlu sayı olarak kullanılamayan bir değerle karşılaştı: {{value}}',
   atomic_flow_bad_px:
     'Atomik akışın süre sonu pozitif bir tam sayı milisaniye olmalıdır, alınan: {{px}}',
+  atomic_flow_bad_rank:
+    'Atomik akışın sıralı küme indisi bir tam sayı olmalıdır, alınan: {{rank}}',
   atomic_flow_empty_cond: 'Atomik akışın and/or koşulu boş olamaz',
   atomic_flow_duplicate_key: 'Atomik akışın anahtar adı yineleniyor: {{name}}',
   atomic_flow_unknown_key: 'Atomik akış bildirilmemiş bir anahtar adı kullandı: {{name}}',

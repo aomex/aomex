@@ -25,6 +25,8 @@ export default I18n.satisfies(zh).define({
     'Atomski tok je naišao na vrijednost koja se ne može koristiti kao konačan broj: {{value}}',
   atomic_flow_bad_px:
     'Istek atomskog toka mora biti pozitivan cijeli broj milisekundi, primljeno: {{px}}',
+  atomic_flow_bad_rank:
+    'Indeks uređenog skupa atomskog toka mora biti cijeli broj, primljeno: {{rank}}',
   atomic_flow_empty_cond: 'Uvjet and/or atomskog toka ne smije biti prazan',
   atomic_flow_duplicate_key: 'Naziv ključa atomskog toka se ponavlja: {{name}}',
   atomic_flow_unknown_key:

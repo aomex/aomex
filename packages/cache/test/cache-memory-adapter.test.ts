@@ -315,6 +315,13 @@ test('原子获取并删除', async () => {
   await expect(store.getAndDeleteValue('missing')).resolves.toBeNull();
 });
 
+test('列表存在时 NX 失败且不覆盖', async () => {
+  const store = new CacheMemoryAdapter();
+  await store.leftPushValue('list', 'a');
+  await expect(store.setNotExistValue('list', 'b')).resolves.toBe(false);
+  await expect(store.rightPopValue('list')).resolves.toBe('a');
+});
+
 test('原子获取并删除：list 类型抛错且不删除', async () => {
   const store = new CacheMemoryAdapter();
   await store.leftPushValue('foo', 'a');

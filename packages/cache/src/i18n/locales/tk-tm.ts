@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'Atom akymy ahyrky san hökmünde ulanyp bolmaýan baha duşdy: {{value}}',
   atomic_flow_bad_px:
     'Atom akymynyň möhleti oňyn bitewi millisekund bolmaly, alyndy: {{px}}',
+  atomic_flow_bad_rank:
+    'Atom akymynyň tertipli köplük indeksi bitewi san bolmaly, alyndy: {{rank}}',
   atomic_flow_empty_cond: 'Atom akymynyň and/or şerti boş bolup bilmez',
   atomic_flow_duplicate_key: 'Atom akymynyň açar ady gaýtalanýar: {{name}}',
   atomic_flow_unknown_key: 'Atom akymy yglan edilmedik açar adyny ulandy: {{name}}',

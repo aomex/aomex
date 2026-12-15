@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'De atomaire stroom kwam een waarde tegen die niet als eindig getal kan worden gebruikt: {{value}}',
   atomic_flow_bad_px:
     'De vervaltijd van de atomaire stroom moet een positief geheel getal in milliseconden zijn, ontvangen: {{px}}',
+  atomic_flow_bad_rank:
+    'De index van de gesorteerde verzameling van de atomaire stroom moet een geheel getal zijn, ontvangen: {{rank}}',
   atomic_flow_empty_cond:
     'De and/or-voorwaarde van de atomaire stroom mag niet leeg zijn',
   atomic_flow_duplicate_key: 'De sleutelnaam van de atomaire stroom is dubbel: {{name}}',

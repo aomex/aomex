@@ -11,10 +11,11 @@ import {
   recv,
   send,
 } from '../../websocket/test/fixture/ws-helpers';
+import { Caching } from '@aomex/cache';
+import { CacheMemoryAdapter } from '@aomex/cache/memory';
 import { rateLimit as httpRateLimit } from '../src/rate-limit';
 import { i18n } from '../src/i18n';
-import { RateLimitMemoryStore } from '../src/memory-store';
-import { RateLimitStore, type RateLimitState } from '../src/store';
+import * as getAndSetModule from '../src/scripts/get-and-set';
 import { websocketRateLimit, type WebsocketRateLimitOptions } from '../src/websocket';
 
 const slot: { server?: http.Server } = {};
@@ -48,7 +49,7 @@ const run = async (options: WebsocketRateLimitOptions, ctx: WebsocketContext) =>
 };
 
 test('窗口内放行，超限回推 error 且不进入后续中间件', async () => {
-  const store = new RateLimitMemoryStore();
+  const store = new Caching(new CacheMemoryAdapter());
   const { ctx, sent } = fakeCtx();
   const options = { store, limit: 1, window: 60_000 };
 
@@ -62,7 +63,7 @@ test('窗口内放行，超限回推 error 且不进入后续中间件', async (
 });
 
 test('不同 IP 各自计数；同一 IP 的不同连接共享配额', async () => {
-  const store = new RateLimitMemoryStore();
+  const store = new Caching(new CacheMemoryAdapter());
   const options = { store, limit: 1, window: 60_000 };
   const a = fakeCtx({ id: 'a', ip: '203.0.113.1' });
   const b = fakeCtx({ id: 'b', ip: '203.0.113.2' });
@@ -74,8 +75,8 @@ test('不同 IP 各自计数；同一 IP 的不同连接共享配额', async () 
 });
 
 test('id 返回 false 或命中白名单时不计数', async () => {
-  const store = new RateLimitMemoryStore();
-  const spy = vitest.spyOn(store, 'getAndSet');
+  const store = new Caching(new CacheMemoryAdapter());
+  const spy = vitest.spyOn(getAndSetModule, 'getAndSet');
   const { ctx } = fakeCtx();
 
   await expect(run({ store, limit: 1, id: () => false }, ctx)).resolves.toBe(true);
@@ -86,8 +87,8 @@ test('id 返回 false 或命中白名单时不计数', async () => {
 });
 
 test('黑名单优先于白名单，回推拒绝且不计数', async () => {
-  const store = new RateLimitMemoryStore();
-  const spy = vitest.spyOn(store, 'getAndSet');
+  const store = new Caching(new CacheMemoryAdapter());
+  const spy = vitest.spyOn(getAndSetModule, 'getAndSet');
   const { ctx, sent } = fakeCtx();
 
   await expect(
@@ -107,7 +108,7 @@ test('黑名单优先于白名单，回推拒绝且不计数', async () => {
 test('可定制超限文案；空字符串沿用默认文案', async () => {
   const deny = async (errorMessage: string) => {
     const { ctx, sent } = fakeCtx();
-    const store = new RateLimitMemoryStore();
+    const store = new Caching(new CacheMemoryAdapter());
     await run({ store, limit: 1, errorMessage }, ctx);
     sent.length = 0;
     await run({ store, limit: 1, errorMessage }, ctx);
@@ -123,20 +124,21 @@ test('可定制超限文案；空字符串沿用默认文案', async () => {
 });
 
 test('可读时长会先折成毫秒；非法时长在创建时抛错', async () => {
-  const store = new RateLimitMemoryStore();
-  const spy = vitest.spyOn(store, 'getAndSet');
+  const store = new Caching(new CacheMemoryAdapter());
+  const spy = vitest.spyOn(getAndSetModule, 'getAndSet');
   const { ctx } = fakeCtx();
   await run({ store, window: '10s' }, ctx);
-  expect(spy).toHaveBeenCalledWith({
+  expect(spy).toHaveBeenCalledWith(store, {
     window: 10_000,
     limit: 2500,
     key: 'aomex-rate-limit:ws:203.0.113.1',
   });
 
-  expect(() => websocketRateLimit({ window: -1 })).toThrow(RangeError);
-  expect(() => websocketRateLimit({ window: Number.NaN })).toThrow(RangeError);
+  expect(() => websocketRateLimit({ store, window: -1 })).toThrow(RangeError);
+  expect(() => websocketRateLimit({ store, window: Number.NaN })).toThrow(RangeError);
   expect(() =>
     websocketRateLimit({
+      store,
       // @ts-expect-error 无单位字符串不是 DurationInput，运行时仍拒绝
       window: 'soon',
     }),
@@ -144,11 +146,11 @@ test('可读时长会先折成毫秒；非法时长在创建时抛错', async ()
 });
 
 test('默认身份、窗口和键前缀', async () => {
-  const store = new RateLimitMemoryStore();
-  const spy = vitest.spyOn(store, 'getAndSet');
+  const store = new Caching(new CacheMemoryAdapter());
+  const spy = vitest.spyOn(getAndSetModule, 'getAndSet');
   const { ctx } = fakeCtx({ ip: '198.51.100.10' });
   await run({ store }, ctx);
-  expect(spy).toHaveBeenCalledWith({
+  expect(spy).toHaveBeenCalledWith(store, {
     window: 3_600_000,
     limit: 2500,
     key: 'aomex-rate-limit:ws:198.51.100.10',
@@ -156,8 +158,11 @@ test('默认身份、窗口和键前缀', async () => {
 });
 
 test('存储抛错会冒泡；回推失败也会冒泡', async () => {
-  class BoomStore extends RateLimitStore {
-    override async getAndSet(): Promise<RateLimitState> {
+  class BoomStore extends Caching {
+    constructor() {
+      super(new CacheMemoryAdapter());
+    }
+    override async atomic(): Promise<string> {
       throw new Error('store-down');
     }
   }
@@ -170,27 +175,24 @@ test('存储抛错会冒泡；回推失败也会冒泡', async () => {
   limited.ctx.client.send = async () => {
     throw new Error('gone');
   };
-  const store = new RateLimitMemoryStore();
+  const store = new Caching(new CacheMemoryAdapter());
   await run({ store, limit: 1 }, limited.ctx);
   await expect(run({ store, limit: 1 }, limited.ctx)).rejects.toThrow('gone');
 });
 
-test('websocketRateLimit 首次处理消息时才登记 store 生命周期', async () => {
+test('websocketRateLimit 首次处理消息时才登记 Caching 适配器生命周期', async () => {
   const order: string[] = [];
-  class TrackingStore extends RateLimitStore {
-    override async onInit() {
+  class TrackingAdapter extends CacheMemoryAdapter {
+    override async connect(): Promise<void> {
       order.push('init');
     }
-    override async onDestroy() {
+    override async disconnect(): Promise<void> {
       order.push('destroy');
-    }
-    override async getAndSet(): Promise<RateLimitState> {
-      return { key: 'k', remaining: 1, resetAt: 0 };
     }
   }
 
   const { ctx } = fakeCtx();
-  const mdw = websocketRateLimit({ store: new TrackingStore() });
+  const mdw = websocketRateLimit({ store: new Caching(new TrackingAdapter()) });
   expect(order).toEqual([]);
   await mdw['fn'](ctx, async () => {});
   expect(order).toEqual(['init']);
@@ -200,21 +202,18 @@ test('websocketRateLimit 首次处理消息时才登记 store 生命周期', asy
   expect(order).toEqual(['init', 'destroy']);
 });
 
-test('websocketRateLimit onInit 失败清空 ready，下次可重试', async () => {
+test('websocketRateLimit 适配器 connect 失败清空 ready，下次可重试', async () => {
   let fail = true;
   let inits = 0;
-  class FlakyStore extends RateLimitStore {
-    override async onInit() {
+  class FlakyAdapter extends CacheMemoryAdapter {
+    override async connect(): Promise<void> {
       inits += 1;
       if (fail) throw new Error('ws-store-init-boom');
-    }
-    override async getAndSet(): Promise<RateLimitState> {
-      return { key: 'k', remaining: 1, resetAt: 0 };
     }
   }
 
   const { ctx } = fakeCtx();
-  const mdw = websocketRateLimit({ store: new FlakyStore() });
+  const mdw = websocketRateLimit({ store: new Caching(new FlakyAdapter()) });
   await expect(mdw['fn'](ctx, async () => {})).rejects.toThrow('ws-store-init-boom');
   expect(inits).toBe(1);
 
@@ -233,7 +232,13 @@ test('真实连接超限后仍保持打开', async () => {
   const { port } = await listenWebsocket(
     new TestWebApp(),
     {
-      mount: [websocketRateLimit({ limit: 1, window: 60_000 })],
+      mount: [
+        websocketRateLimit({
+          store: new Caching(new CacheMemoryAdapter()),
+          limit: 1,
+          window: 60_000,
+        }),
+      ],
       channels: [channel],
     },
     slot,
@@ -251,8 +256,8 @@ test('真实连接超限后仍保持打开', async () => {
 });
 
 test('与 HTTP rateLimit 共用 store 时键前缀隔离、配额不混用', async () => {
-  const store = new RateLimitMemoryStore();
-  const spy = vitest.spyOn(store, 'getAndSet');
+  const store = new Caching(new CacheMemoryAdapter());
+  const spy = vitest.spyOn(getAndSetModule, 'getAndSet');
   const identity = 'user-1';
 
   const httpApp = new TestWebApp({
@@ -283,9 +288,11 @@ test('与 HTTP rateLimit 共用 store 时键前缀隔离、配额不混用', asy
   expect(sent).toEqual([]);
 
   expect(spy).toHaveBeenCalledWith(
+    store,
     expect.objectContaining({ key: `aomex-rate-limit:${identity}` }),
   );
   expect(spy).toHaveBeenCalledWith(
+    store,
     expect.objectContaining({ key: `aomex-rate-limit:ws:${identity}` }),
   );
 });
@@ -301,7 +308,13 @@ test('超限与拒绝文案跟随 WebsocketApp 的 language', async () => {
     new TestWebApp(),
     {
       language: { mode: 'fixed', language: 'en-US' },
-      mount: [websocketRateLimit({ limit: 1, window: 60_000 })],
+      mount: [
+        websocketRateLimit({
+          store: new Caching(new CacheMemoryAdapter()),
+          limit: 1,
+          window: 60_000,
+        }),
+      ],
       channels: [channel],
     },
     slot,
@@ -321,7 +334,12 @@ test('超限与拒绝文案跟随 WebsocketApp 的 language', async () => {
     new TestWebApp(),
     {
       language: { mode: 'fixed', language: 'en-US' },
-      mount: [websocketRateLimit({ denyList: () => true })],
+      mount: [
+        websocketRateLimit({
+          store: new Caching(new CacheMemoryAdapter()),
+          denyList: () => true,
+        }),
+      ],
       channels: [channel],
     },
     slot,

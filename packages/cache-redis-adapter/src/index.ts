@@ -2,6 +2,7 @@ import {
   assertAtomicInvocation,
   CacheAdapter,
   normalizeAtomicResult,
+  translateAtomicEngineError,
   type AtomicFlow,
 } from '@aomex/cache';
 import { Redis, type RedisOptions } from 'ioredis';
@@ -164,10 +165,20 @@ end
       return await redis.evalsha(sha, keys.length, ...keys, ...argv);
     } catch (error) {
       const message = Error.isError(error) ? error.message : String(error);
-      if (!message.includes('NOSCRIPT')) throw error;
+      if (!message.includes('NOSCRIPT')) throw this.normalizeAtomicError(error);
       sha = (await redis.script('LOAD', lua)) as string;
       this.atomicScriptShas.set(lua, sha);
-      return redis.evalsha(sha, keys.length, ...keys, ...argv);
+      try {
+        return await redis.evalsha(sha, keys.length, ...keys, ...argv);
+      } catch (retryError) {
+        throw this.normalizeAtomicError(retryError);
+      }
     }
+  }
+
+  /** 脚本失败时改成与内存、文件适配器相同的错误文案 */
+  protected normalizeAtomicError(error: unknown): unknown {
+    const message = Error.isError(error) ? error.message : String(error);
+    return translateAtomicEngineError(message) ?? error;
   }
 }

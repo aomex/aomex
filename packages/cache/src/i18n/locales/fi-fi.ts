@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'Atomivuo kohtasi arvon, jota ei voi käyttää äärellisenä lukuna: {{value}}',
   atomic_flow_bad_px:
     'Atomivuon vanhentumisajan on oltava positiivinen kokonaisluku millisekunteina, saatiin: {{px}}',
+  atomic_flow_bad_rank:
+    'Atomivuon järjestetyn joukon indeksin on oltava kokonaisluku, saatiin: {{rank}}',
   atomic_flow_empty_cond: 'Atomivuon and/or-ehto ei saa olla tyhjä',
   atomic_flow_duplicate_key: 'Atomivuon avaimen nimi toistuu: {{name}}',
   atomic_flow_unknown_key: 'Atomivuo käytti ilmoittamatonta avaimen nimeä: {{name}}',

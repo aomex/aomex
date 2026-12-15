@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'Przepływ atomowy napotkał wartość, której nie można użyć jako liczby skończonej: {{value}}',
   atomic_flow_bad_px:
     'Czas wygaśnięcia przepływu atomowego musi być dodatnią liczbą całkowitą milisekund, otrzymano: {{px}}',
+  atomic_flow_bad_rank:
+    'Indeks zbioru uporządkowanego przepływu atomowego musi być liczbą całkowitą, otrzymano: {{rank}}',
   atomic_flow_empty_cond: 'Warunek and/or przepływu atomowego nie może być pusty',
   atomic_flow_duplicate_key:
     'Nazwa klucza przepływu atomowego jest zduplikowana: {{name}}',

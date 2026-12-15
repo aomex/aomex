@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'Atominis srautas aptiko reikšmę, kurios negalima naudoti kaip baigtinio skaičiaus: {{value}}',
   atomic_flow_bad_px:
     'Atominio srauto galiojimo laikas turi būti teigiamas sveikasis milisekundžių skaičius, gauta: {{px}}',
+  atomic_flow_bad_rank:
+    'Atominio srauto rikiuotos aibės indeksas turi būti sveikasis skaičius, gauta: {{rank}}',
   atomic_flow_empty_cond: 'Atominio srauto and/or sąlyga negali būti tuščia',
   atomic_flow_duplicate_key: 'Atominio srauto rakto vardas pasikartoja: {{name}}',
   atomic_flow_unknown_key:

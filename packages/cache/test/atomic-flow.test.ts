@@ -236,6 +236,120 @@ describe.each([
       }),
     ).toThrow(/ref|未赋/i);
   });
+
+  test('ZSET：zAdd / zCard / zRange / 同 member 覆盖 score / 负 rank 裁剪', async () => {
+    const cache = create();
+    const flow = defineAtomicFlow({
+      keys: ['bucket'],
+      argv: ['now', 'startTime', 'limit'],
+      steps: (step) => [
+        step.zRemRangeByScore('bucket', 0, step.num(step.argv('startTime')), 'trimmed'),
+        step.zAdd('bucket', step.num(step.argv('now')), step.argv('now'), 'added'),
+        step.zCard('bucket', 'card'),
+        step.zRange('bucket', 0, 0, 'oldest'),
+        step.zRange('bucket', -1, -1, 'newest'),
+        step.zRemRangeByRank(
+          'bucket',
+          0,
+          step.sub(0, step.add(step.num(step.argv('limit')), 1)),
+          'rankTrim',
+        ),
+        step.zCard('bucket', 'after'),
+        step.pexpire('bucket', 60_000, 'exp'),
+        step.return({
+          trimmed: step.ref('trimmed'),
+          added: step.ref('added'),
+          card: step.ref('card'),
+          oldest: step.ref('oldest'),
+          newest: step.ref('newest'),
+          rankTrim: step.ref('rankTrim'),
+          after: step.ref('after'),
+          exp: step.ref('exp'),
+        }),
+      ],
+    });
+
+    const empty = defineAtomicFlow({
+      keys: ['bucket'],
+      steps: (step) => [
+        step.zRange('bucket', 0, 0, 'first'),
+        step.zCard('bucket', 'card'),
+        step.return({ first: step.ref('first'), card: step.ref('card') }),
+      ],
+    });
+    expect(JSON.parse(await cache.atomic(empty, { bucket: 'z' }))).toEqual({
+      first: null,
+      card: 0,
+    });
+
+    expect(
+      JSON.parse(
+        await cache.atomic(flow, { bucket: 'z' }, { now: 100, startTime: 50, limit: 2 }),
+      ),
+    ).toMatchObject({
+      trimmed: 0,
+      added: 1,
+      card: 1,
+      oldest: '100',
+      newest: '100',
+      after: 1,
+      exp: true,
+    });
+
+    expect(
+      JSON.parse(
+        await cache.atomic(flow, { bucket: 'z' }, { now: 200, startTime: 50, limit: 2 }),
+      ),
+    ).toMatchObject({ card: 2, oldest: '100', newest: '200', after: 2 });
+
+    expect(
+      JSON.parse(
+        await cache.atomic(flow, { bucket: 'z' }, { now: 300, startTime: 50, limit: 2 }),
+      ),
+    ).toMatchObject({
+      card: 3,
+      oldest: '100',
+      newest: '300',
+      rankTrim: 1,
+      after: 2,
+    });
+
+    const overwrite = defineAtomicFlow({
+      keys: ['bucket'],
+      steps: (step) => [
+        step.zAdd('bucket', 999, '200', 'added'),
+        step.zRange('bucket', 0, 0, 'oldest'),
+        step.zRange('bucket', -1, -1, 'newest'),
+        step.zCard('bucket', 'card'),
+        step.return({
+          added: step.ref('added'),
+          oldest: step.ref('oldest'),
+          newest: step.ref('newest'),
+          card: step.ref('card'),
+        }),
+      ],
+    });
+    // 裁剪后剩 200/300；把仍存在的 200 调到最高分
+    expect(JSON.parse(await cache.atomic(overwrite, { bucket: 'z' }))).toEqual({
+      added: 0,
+      oldest: '300',
+      newest: '200',
+      card: 2,
+    });
+  });
+
+  test('ZSET 与 string 类型冲突抛 wrong_type', async () => {
+    const cache = create();
+    await cache.adapter.setValue('s', 'plain');
+    const flow = defineAtomicFlow({
+      keys: ['bucket'],
+      steps: (step) => [
+        step.zAdd('bucket', 1, 'm', 'added'),
+        step.return(step.ref('added')),
+      ],
+    });
+    await expect(cache.atomic(flow, { bucket: 's' })).rejects.toThrow(/类型|type/i);
+  });
 });
 
 test('重复或空的键名、参数名在定义期拒绝', () => {

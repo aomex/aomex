@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'Fluxu atomikoak zenbaki finitu gisa erabili ezin den balio bat aurkitu du: {{value}}',
   atomic_flow_bad_px:
     'Fluxu atomikoaren iraungitzeak milisegundotan zenbaki oso positiboa izan behar du, jasotakoa: {{px}}',
+  atomic_flow_bad_rank:
+    'Fluxu atomikoaren multzo ordenatuaren indizeak zenbaki osoa izan behar du, jasotakoa: {{rank}}',
   atomic_flow_empty_cond: 'Fluxu atomikoaren and/or baldintza ezin da hutsik egon',
   atomic_flow_duplicate_key: 'Fluxu atomikoaren gako-izena errepikatuta dago: {{name}}',
   atomic_flow_unknown_key:

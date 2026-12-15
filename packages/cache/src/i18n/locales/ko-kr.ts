@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     '원자 흐름이 유한한 숫자로 사용할 수 없는 값을 만났습니다: {{value}}',
   atomic_flow_bad_px:
     '원자 흐름의 만료 시간은 양의 정수 밀리초여야 합니다. 받은 값: {{px}}',
+  atomic_flow_bad_rank:
+    '원자 흐름의 정렬 집합 인덱스는 정수여야 합니다. 받은 값: {{rank}}',
   atomic_flow_empty_cond: '원자 흐름의 and/or 조건은 비어 있을 수 없습니다',
   atomic_flow_duplicate_key: '원자 흐름의 키 이름이 중복되었습니다: {{name}}',
   atomic_flow_unknown_key: '원자 흐름이 선언되지 않은 키 이름을 사용했습니다: {{name}}',

@@ -21,6 +21,7 @@ export default I18n.satisfies(zh).define({
   atomic_flow_bad_number:
     'आणविक प्रवाहले सीमित सङ्ख्याका रूपमा प्रयोग गर्न नसकिने मान भेट्टायो: {{value}}',
   atomic_flow_bad_px: 'आणविक प्रवाहको म्याद धनात्मक पूर्णांक मिलिसेकेन्ड हुनुपर्छ, प्राप्त: {{px}}',
+  atomic_flow_bad_rank: 'आणविक प्रवाहको क्रमबद्ध समूह सूचकांक पूर्णांक हुनुपर्छ, प्राप्त: {{rank}}',
   atomic_flow_empty_cond: 'आणविक प्रवाहको and/or सर्त खाली हुन सक्दैन',
   atomic_flow_duplicate_key: 'आणविक प्रवाहको कुञ्जी नाम दोहोरिएको छ: {{name}}',
   atomic_flow_unknown_key: 'आणविक प्रवाहले अघोषित कुञ्जी नाम प्रयोग गर्‍यो: {{name}}',

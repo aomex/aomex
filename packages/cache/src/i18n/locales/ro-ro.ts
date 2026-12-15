@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'Fluxul atomic a întâlnit o valoare care nu poate fi folosită ca număr finit: {{value}}',
   atomic_flow_bad_px:
     'Expirarea fluxului atomic trebuie să fie un întreg pozitiv în milisecunde, primit: {{px}}',
+  atomic_flow_bad_rank:
+    'Indicele mulțimii ordonate a fluxului atomic trebuie să fie un număr întreg, primit: {{rank}}',
   atomic_flow_empty_cond: 'Condiția and/or a fluxului atomic nu poate fi goală',
   atomic_flow_duplicate_key: 'Numele cheii din fluxul atomic este duplicat: {{name}}',
   atomic_flow_unknown_key:

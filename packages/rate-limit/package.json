@@ -15,7 +15,6 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./memory": "./src/memory-store.ts",
     "./websocket": "./src/websocket.ts",
     "./package.json": "./package.json"
   },
@@ -33,10 +32,6 @@
         "types": "./dist/index.d.ts",
         "import": "./dist/index.js"
       },
-      "./memory": {
-        "types": "./dist/memory-store.d.ts",
-        "import": "./dist/memory-store.js"
-      },
       "./websocket": {
         "types": "./dist/websocket.d.ts",
         "import": "./dist/websocket.js"
@@ -46,6 +41,7 @@
     "access": "public"
   },
   "peerDependencies": {
+    "@aomex/cache": "^4.0.0",
     "@aomex/common": "^4.0.0",
     "@aomex/web": "^4.0.0",
     "@aomex/websocket": "^4.0.0"
@@ -56,6 +52,7 @@
     }
   },
   "devDependencies": {
+    "@aomex/cache": "workspace:*",
     "@aomex/common": "workspace:*",
     "@aomex/web": "workspace:*",
     "@aomex/websocket": "workspace:*"

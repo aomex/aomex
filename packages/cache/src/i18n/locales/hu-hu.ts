@@ -25,6 +25,8 @@ export default I18n.satisfies(zh).define({
     'Az atomi folyamat olyan értéket kapott, amely nem használható véges számként: {{value}}',
   atomic_flow_bad_px:
     'Az atomi folyamat lejárati ideje pozitív egész milliszekundum kell legyen, kapott: {{px}}',
+  atomic_flow_bad_rank:
+    'Az atomi folyamat rendezett halmazának indexe egész szám kell legyen, kapott: {{rank}}',
   atomic_flow_empty_cond: 'Az atomi folyamat and/or feltétele nem lehet üres',
   atomic_flow_duplicate_key: 'Az atomi folyamat kulcsneve ismétlődik: {{name}}',
   atomic_flow_unknown_key:

@@ -23,6 +23,7 @@ export default I18n.satisfies(zh).define({
     'Aliran atom menemui nilai yang tidak boleh digunakan sebagai nombor terhingga: {{value}}',
   atomic_flow_bad_px:
     'Tamat tempoh aliran atom mesti integer positif dalam milisaat, diterima: {{px}}',
+  atomic_flow_bad_rank: 'Indeks set tertib aliran atom mesti integer, diterima: {{rank}}',
   atomic_flow_empty_cond: 'Syarat and/or aliran atom tidak boleh kosong',
   atomic_flow_duplicate_key: 'Nama kunci aliran atom berulang: {{name}}',
   atomic_flow_unknown_key:

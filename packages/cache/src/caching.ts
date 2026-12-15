@@ -4,7 +4,7 @@ import {
   sleep,
   type DurationInput,
 } from '@aomex/common';
-import type { AtomicFlow } from './atomic-flow';
+import type { AtomicFlow } from './atomic/flow';
 import { CacheAdapter } from './cache-adapter';
 import { CacheKey } from './cache-key';
 import { i18n } from './i18n';

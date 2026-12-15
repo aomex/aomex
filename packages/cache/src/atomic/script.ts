@@ -1,4 +1,4 @@
-import { i18n } from './i18n';
+import { i18n } from '../i18n';
 
 /**
  * 原子脚本内的同步存储视图（对齐 Redis 字符串键常用原语）。
@@ -27,6 +27,22 @@ export type AtomicLocal = {
   /** `-2` 不存在，`-1` 无 TTL，否则剩余毫秒 */
   pttl(key: string): number;
   pexpire(key: string, px: number): boolean;
+  /** 按 score 删除 `[min, max]` 内成员，返回删除数量 */
+  zRemRangeByScore(key: string, min: number, max: number): number;
+  /** 有序集合基数；键不存在为 `0` */
+  zCard(key: string): number;
+  /**
+   * 写入单个 score+member；同 member 则更新 score。
+   * 返回新增成员数（`1` 新建，`0` 更新）。
+   */
+  zAdd(key: string, score: number, member: string): number;
+  /**
+   * `ZRANGE` 后取区间内**第一个** member；空区间为 `null`。
+   * `start`/`stop` 支持负下标（与 Redis 一致）。
+   */
+  zRange(key: string, start: number, stop: number): string | null;
+  /** 按 rank 删除 `[start, stop]`，返回删除数量；支持负下标 */
+  zRemRangeByRank(key: string, start: number, stop: number): number;
 };
 
 /** 调用前校验 `numKeys` 与键数量 */
@@ -117,6 +133,26 @@ export function guardAtomicLocal(
     pexpire(key, px) {
       check(key);
       return impl.pexpire(key, px);
+    },
+    zRemRangeByScore(key, min, max) {
+      check(key);
+      return impl.zRemRangeByScore(key, min, max);
+    },
+    zCard(key) {
+      check(key);
+      return impl.zCard(key);
+    },
+    zAdd(key, score, member) {
+      check(key);
+      return impl.zAdd(key, score, member);
+    },
+    zRange(key, start, stop) {
+      check(key);
+      return impl.zRange(key, start, stop);
+    },
+    zRemRangeByRank(key, start, stop) {
+      check(key);
+      return impl.zRemRangeByRank(key, start, stop);
     },
   };
 }

@@ -61,6 +61,11 @@ test('白名单拒绝未声明键', () => {
     compareAndDel: () => true,
     pttl: () => -1,
     pexpire: () => true,
+    zRemRangeByScore: () => 0,
+    zCard: () => 0,
+    zAdd: () => 1,
+    zRange: () => null,
+    zRemRangeByRank: () => 0,
   });
   expect(() => guarded.get('secret')).toThrow(/未声明|undeclared/i);
   expect(guarded.get('a')).toBe('nope');

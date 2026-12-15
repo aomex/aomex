@@ -1,14 +1,25 @@
-import { executeAtomicFlow, type AtomicFlow } from '../atomic-flow';
-import type { AtomicLocal } from '../atomic-script';
+import { executeAtomicFlow, type AtomicFlow } from '../atomic/flow';
+import type { AtomicLocal } from '../atomic/script';
 import {
   assertAtomicInvocation,
   guardAtomicLocal,
   normalizeAtomicResult,
-} from '../atomic-script';
+} from '../atomic/script';
 import { CacheAdapter } from '../cache-adapter';
 import { i18n } from '../i18n';
+import {
+  cloneZSet,
+  emptyZSet,
+  isZSetValue,
+  type ZSetValue,
+  zAddItem,
+  zRangeFirst,
+  zRemRangeByRankItems,
+  zRemRangeByScoreItems,
+} from '../atomic/zset';
 
-type MemoryEntry = { value: string | string[]; expires?: number };
+type MemoryValue = string | string[] | ZSetValue;
+type MemoryEntry = { value: MemoryValue; expires?: number };
 
 export class CacheMemoryAdapter extends CacheAdapter {
   private data = new Map<string, MemoryEntry>();
@@ -42,8 +53,8 @@ export class CacheMemoryAdapter extends CacheAdapter {
     value: string,
     duration?: number,
   ): Promise<boolean> {
-    const currentValue = this.getValueSync(key, 'string');
-    if (currentValue !== null) return false;
+    // 对齐 Redis SET NX：list / zset 也算已存在，返回 false
+    if (this.getValueSync(key, 'any') !== null) return false;
     return this.setValueSync(key, value, duration);
   }
 
@@ -111,11 +122,17 @@ export class CacheMemoryAdapter extends CacheAdapter {
     return result.expires - Date.now();
   }
 
-  protected getValueSync<T extends 'string' | 'array' | 'any'>(
+  protected getValueSync<T extends 'string' | 'array' | 'zset' | 'any'>(
     key: string,
     assertType: T,
   ):
-    | (T extends 'any' ? string | string[] : T extends 'string' ? string : Array<string>)
+    | (T extends 'any'
+        ? MemoryValue
+        : T extends 'string'
+          ? string
+          : T extends 'array'
+            ? string[]
+            : ZSetValue)
     | null {
     const result = this.data.get(key);
     if (!result) return null;
@@ -130,6 +147,9 @@ export class CacheMemoryAdapter extends CacheAdapter {
       case 'array':
         isValid = Array.isArray(value);
         break;
+      case 'zset':
+        isValid = isZSetValue(value);
+        break;
       case 'any':
         isValid = true;
         break;
@@ -142,11 +162,7 @@ export class CacheMemoryAdapter extends CacheAdapter {
     return value as any;
   }
 
-  protected setValueSync(
-    key: string,
-    value: string | string[],
-    duration?: number,
-  ): boolean {
+  protected setValueSync(key: string, value: MemoryValue, duration?: number): boolean {
     this.data.set(key, { value, expires: duration ? Date.now() + duration : undefined });
     return true;
   }
@@ -201,7 +217,7 @@ export class CacheMemoryAdapter extends CacheAdapter {
         this.setValueSync(key, value, px);
       },
       setNx: (key, value, px) => {
-        if (this.getValueSync(key, 'string') !== null) return false;
+        if (this.getValueSync(key, 'any') !== null) return false;
         this.setValueSync(key, value, px);
         return true;
       },
@@ -254,7 +270,59 @@ export class CacheMemoryAdapter extends CacheAdapter {
         result.expires = Date.now() + px;
         return true;
       },
+      zRemRangeByScore: (key, min, max) => {
+        const current = this.getOrCreateZSet(key);
+        if (!current) return 0;
+        const { kept, removed } = zRemRangeByScoreItems(current.items, min, max);
+        current.items = kept;
+        this.pruneEmptyZSet(key, current);
+        return removed;
+      },
+      zCard: (key) => {
+        const current = this.getValueSync(key, 'zset');
+        return current?.items.length ?? 0;
+      },
+      zAdd: (key, score, member) => {
+        const current = this.getOrCreateZSet(key, true)!;
+        const { items, added } = zAddItem(current.items, score, member);
+        current.items = items;
+        return added;
+      },
+      zRange: (key, start, stop) => {
+        const current = this.getValueSync(key, 'zset');
+        if (!current) return null;
+        return zRangeFirst(current.items, start, stop);
+      },
+      zRemRangeByRank: (key, start, stop) => {
+        const current = this.getOrCreateZSet(key);
+        if (!current) return 0;
+        const { kept, removed } = zRemRangeByRankItems(current.items, start, stop);
+        current.items = kept;
+        this.pruneEmptyZSet(key, current);
+        return removed;
+      },
     };
+  }
+
+  protected getOrCreateZSet(key: string, create = false): ZSetValue | null {
+    const existing = this.data.get(key);
+    if (existing) {
+      if (existing.expires && existing.expires < Date.now()) {
+        this.data.delete(key);
+      } else if (isZSetValue(existing.value)) {
+        return existing.value;
+      } else {
+        throw new Error(i18n.t('wrong_type'));
+      }
+    }
+    if (!create) return null;
+    const zset = emptyZSet();
+    this.data.set(key, { value: zset });
+    return zset;
+  }
+
+  protected pruneEmptyZSet(key: string, zset: ZSetValue): void {
+    if (zset.items.length === 0) this.data.delete(key);
   }
 
   protected snapshotKeys(keys: readonly string[]): Map<string, MemoryEntry | null> {
@@ -265,10 +333,7 @@ export class CacheMemoryAdapter extends CacheAdapter {
         snapshot.set(key, null);
         continue;
       }
-      snapshot.set(key, {
-        value: Array.isArray(entry.value) ? [...entry.value] : entry.value,
-        expires: entry.expires,
-      });
+      snapshot.set(key, this.cloneEntry(entry));
     }
     return snapshot;
   }
@@ -278,11 +343,18 @@ export class CacheMemoryAdapter extends CacheAdapter {
       if (entry === null) {
         this.data.delete(key);
       } else {
-        this.data.set(key, {
-          value: Array.isArray(entry.value) ? [...entry.value] : entry.value,
-          expires: entry.expires,
-        });
+        this.data.set(key, this.cloneEntry(entry));
       }
     }
+  }
+
+  protected cloneEntry(entry: MemoryEntry): MemoryEntry {
+    if (Array.isArray(entry.value)) {
+      return { value: [...entry.value], expires: entry.expires };
+    }
+    if (isZSetValue(entry.value)) {
+      return { value: cloneZSet(entry.value), expires: entry.expires };
+    }
+    return { value: entry.value, expires: entry.expires };
   }
 }

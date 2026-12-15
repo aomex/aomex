@@ -19,6 +19,7 @@ export default I18n.satisfies(zh).define({
   atomic_flow_no_return: '原子流程未執行 return',
   atomic_flow_bad_number: '原子流程遇到無法作為有限數字使用的值：{{value}}',
   atomic_flow_bad_px: '原子流程過期時間必須為正整數毫秒，收到：{{px}}',
+  atomic_flow_bad_rank: '原子流程的有序集合下標必須為整數，收到：{{rank}}',
   atomic_flow_empty_cond: '原子流程 and/or 條件不能為空',
   atomic_flow_duplicate_key: '原子流程鍵名重複：{{name}}',
   atomic_flow_unknown_key: '原子流程使用了未聲明的鍵名：{{name}}',

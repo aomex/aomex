@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'Atomický tok narazil na hodnotu, kterou nelze použít jako konečné číslo: {{value}}',
   atomic_flow_bad_px:
     'Doba platnosti atomického toku musí být kladný celý počet milisekund, obdrženo: {{px}}',
+  atomic_flow_bad_rank:
+    'Index uspořádané množiny atomického toku musí být celé číslo, obdrženo: {{rank}}',
   atomic_flow_empty_cond: 'Podmínka and/or atomického toku nesmí být prázdná',
   atomic_flow_duplicate_key: 'Název klíče atomického toku se opakuje: {{name}}',
   atomic_flow_unknown_key: 'Atomický tok použil nedeklarovaný název klíče: {{name}}',

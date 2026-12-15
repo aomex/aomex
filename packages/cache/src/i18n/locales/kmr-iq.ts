@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'Herika atomî rastî nirxekî hat ku nikare wek hejmareke dawî were bikaranîn: {{value}}',
   atomic_flow_bad_px:
     'Dema bidawîbûna herika atomî divê hejmareke temam a erênî ya milîçirkeyan be, hat wergirtin: {{px}}',
+  atomic_flow_bad_rank:
+    'Indeksa koma rêzkirî ya herika atomî divê hejmareke temam be, hat wergirtin: {{rank}}',
   atomic_flow_empty_cond: 'Mercê and/or a herika atomî nikare vala be',
   atomic_flow_duplicate_key: 'Navê kilîtê yê herika atomî dubare ye: {{name}}',
   atomic_flow_unknown_key:

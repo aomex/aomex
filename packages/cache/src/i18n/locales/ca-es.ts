@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'El flux atòmic ha trobat un valor que no es pot utilitzar com a nombre finit: {{value}}',
   atomic_flow_bad_px:
     'El venciment del flux atòmic ha de ser un enter positiu en mil·lisegons, rebut: {{px}}',
+  atomic_flow_bad_rank:
+    "L'índex del conjunt ordenat del flux atòmic ha de ser un enter, rebut: {{rank}}",
   atomic_flow_empty_cond: 'La condició and/or del flux atòmic no pot ser buida',
   atomic_flow_duplicate_key: 'El nom de clau del flux atòmic està duplicat: {{name}}',
   atomic_flow_unknown_key:

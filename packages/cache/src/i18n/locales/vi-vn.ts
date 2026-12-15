@@ -23,6 +23,8 @@ export default I18n.satisfies(zh).define({
     'Luồng nguyên tử gặp giá trị không thể dùng làm số hữu hạn: {{value}}',
   atomic_flow_bad_px:
     'Thời điểm hết hạn của luồng nguyên tử phải là số nguyên dương tính bằng mili giây, nhận được: {{px}}',
+  atomic_flow_bad_rank:
+    'Chỉ số tập hợp có thứ tự của luồng nguyên tử phải là số nguyên, nhận được: {{rank}}',
   atomic_flow_empty_cond: 'Điều kiện and/or của luồng nguyên tử không được để trống',
   atomic_flow_duplicate_key: 'Tên khóa của luồng nguyên tử bị trùng: {{name}}',
   atomic_flow_unknown_key: 'Luồng nguyên tử đã dùng tên khóa chưa khai báo: {{name}}',

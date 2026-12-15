@@ -33,8 +33,18 @@ local function flow_is_num(v)
     or string.match(v, '^-?%d+[eE][+-]?%d+$') ~= nil
     or string.match(v, '^-?%d+%.%d+[eE][+-]?%d+$') ~= nil
 end
+local function flow_str(v)
+  if v == nil then return 'null' end
+  if v == true then return 'true' end
+  if v == false then return 'false' end
+  return tostring(v)
+end
+-- 与内存/文件适配器同一套 i18n 文案；适配器按此前缀翻译
+local function flow_fail(code, v)
+  error('aomex:' .. code .. ':' .. flow_str(v))
+end
 local function flow_num(v)
-  if not flow_is_num(v) then error('not a number') end
+  if not flow_is_num(v) then flow_fail('atomic_flow_bad_number', v) end
   return tonumber(v)
 end
 local function flow_eq(a, b)
@@ -44,14 +54,14 @@ local function flow_eq(a, b)
 end
 local function flow_px(v)
   local n = flow_num(v)
-  if n <= 0 or n ~= math.floor(n) then error('bad px') end
+  if n <= 0 or n ~= math.floor(n) then flow_fail('atomic_flow_bad_px', v) end
   return n
 end
-local function flow_str(v)
-  if v == nil then return 'null' end
-  if v == true then return 'true' end
-  if v == false then return 'false' end
-  return tostring(v)
+-- ZRANGE / ZREMRANGEBYRANK 的 rank 必须是整数，允许负数
+local function flow_rank(v)
+  local n = flow_num(v)
+  if n ~= math.floor(n) then flow_fail('atomic_flow_bad_rank', v) end
+  return n
 end
 -- 乐观锁按规范字符串比较：数字 1 只等于 "1"，布尔 true 只等于 "true"
 local function flow_stored_eq(cur, expect)
@@ -77,12 +87,15 @@ end
  * Redis 在脚本报错后保留已执行的写。先快照 KEYS 的值和 PTTL，
  * 步骤放进 pcall，失败时写回再抛出原错误。快照本身失败时尚未写入，不走恢复。
  */
+/**
+ * 用 DUMP/RESTORE 快照任意类型（string / list / zset），避免 GET 遇 zset 报 WRONGTYPE。
+ */
 const FLOW_LUA_GUARD_HEAD = `
 local flow_snap_v = {}
 local flow_snap_p = {}
 for i = 1, #KEYS do
   flow_snap_p[i] = flow_call('PTTL', KEYS[i])
-  flow_snap_v[i] = flow_call('GET', KEYS[i])
+  flow_snap_v[i] = flow_call('DUMP', KEYS[i])
 end
 local function flow_restore()
   for i = 1, #KEYS do
@@ -90,12 +103,13 @@ local function flow_restore()
     local ttl = flow_snap_p[i]
     if val == false or ttl == -2 then
       flow_call('DEL', KEYS[i])
-    elseif ttl == -1 then
-      flow_call('SET', KEYS[i], val)
-    elseif ttl > 0 then
-      flow_call('SET', KEYS[i], val, 'PX', ttl)
     else
       flow_call('DEL', KEYS[i])
+      if ttl == -1 then
+        flow_call('RESTORE', KEYS[i], 0, val)
+      elseif ttl > 0 then
+        flow_call('RESTORE', KEYS[i], ttl, val)
+      end
     end
   end
 end
@@ -184,6 +198,16 @@ function compileStepLua(step: AtomicStep, indent: string): string {
       const call = `flow_call('PEXPIRE', ${key(step.key)}, flow_px(${luaExpr(step.px)}))`;
       return step.as ? `${indent}${step.as} = ${call} == 1\n` : `${indent}${call}\n`;
     }
+    case 'zRemRangeByScore':
+      return `${indent}${step.as} = flow_call('ZREMRANGEBYSCORE', ${key(step.key)}, flow_num(${luaExpr(step.min)}), flow_num(${luaExpr(step.max)}))\n`;
+    case 'zCard':
+      return `${indent}${step.as} = flow_call('ZCARD', ${key(step.key)})\n`;
+    case 'zAdd':
+      return `${indent}${step.as} = flow_call('ZADD', ${key(step.key)}, flow_num(${luaExpr(step.score)}), flow_str(${luaExpr(step.member)}))\n`;
+    case 'zRange':
+      return `${indent}do local flow_tmp_zr = flow_call('ZRANGE', ${key(step.key)}, flow_rank(${luaExpr(step.start)}), flow_rank(${luaExpr(step.stop)})); if type(flow_tmp_zr) == 'table' and flow_tmp_zr[1] ~= nil then ${step.as} = flow_tmp_zr[1] else ${step.as} = nil end end\n`;
+    case 'zRemRangeByRank':
+      return `${indent}${step.as} = flow_call('ZREMRANGEBYRANK', ${key(step.key)}, flow_rank(${luaExpr(step.start)}), flow_rank(${luaExpr(step.stop)}))\n`;
     case 'assign':
       return `${indent}${step.as} = ${luaExpr(step.value)}\n`;
     case 'when': {

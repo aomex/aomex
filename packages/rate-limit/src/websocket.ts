@@ -1,21 +1,16 @@
 import '@aomex/websocket';
 import type { WebsocketContext } from '@aomex/websocket';
-import {
-  middleware,
-  parseDuration,
-  registerLifecycle,
-  type DurationInput,
-} from '@aomex/common';
+import { middleware, parseDuration, type DurationInput } from '@aomex/common';
+import type { Caching } from '@aomex/cache';
 import { i18n } from './i18n';
-import { RateLimitMemoryStore } from './memory-store';
-import type { RateLimitStore } from './store';
+import { getAndSet } from './scripts/get-and-set';
 
 export interface WebsocketRateLimitOptions {
   /**
-   * 存储和共享计数。默认 `RateLimitMemoryStore`。
+   * 存储和共享计数（`Caching` 实例）。
    * 与 HTTP `rateLimit()` 共用同一个 store 时，键前缀不同，配额不混在一起。
    */
-  store?: RateLimitStore;
+  store: Caching;
   /**
    * 限速窗口。毫秒数或可读时长，如 `10_000`、`'10s'`、`'1 hour'`。
    * 默认：`'1 hour'`
@@ -51,6 +46,8 @@ export interface WebsocketRateLimitOptions {
  *
  * ```ts
  * import { websocketRateLimit } from '@aomex/rate-limit/websocket';
+ * import { Caching } from '@aomex/cache';
+ * import { CacheMemoryAdapter } from '@aomex/cache/memory';
  * import { WebsocketApp, channels } from '@aomex/websocket';
  *
  * new WebsocketApp({
@@ -58,33 +55,27 @@ export interface WebsocketRateLimitOptions {
  *   language,
  *   transport,
  *   mount: [
- *     websocketRateLimit({ limit: 30, window: '10s' }),
+ *     websocketRateLimit({
+ *       store: new Caching(new CacheMemoryAdapter()),
+ *       limit: 30,
+ *       window: '10s',
+ *     }),
  *     channels('./src/channels'),
  *   ],
  * });
  * ```
  */
-export const websocketRateLimit = (options: WebsocketRateLimitOptions = {}) => {
+export const websocketRateLimit = (options: WebsocketRateLimitOptions) => {
   const {
-    store = new RateLimitMemoryStore(),
+    store,
     limit = 2500,
     id: getId = (ctx) => ctx.client.request.ip,
     denyList = () => false,
     allowList = () => false,
   } = options;
   const windowMs = parseDuration(options.window ?? '1 hour');
-  let ready: Promise<void> | undefined;
 
   return middleware.socket(async (ctx, next) => {
-    ready ??= registerLifecycle({
-      onInit: () => store.onInit(),
-      onDestroy: () => store.onDestroy(),
-    }).catch((err) => {
-      ready = undefined;
-      throw err;
-    });
-    await ready;
-
     if (await denyList(ctx)) {
       await ctx.client.send('error', { message: i18n.t('denied') });
       return;
@@ -93,7 +84,7 @@ export const websocketRateLimit = (options: WebsocketRateLimitOptions = {}) => {
     const id = getId(ctx);
     if (id === false || (await allowList(ctx))) return next();
 
-    const state = await store.getAndSet({
+    const state = await getAndSet(store, {
       key: `aomex-rate-limit:ws:${id}`,
       limit,
       window: windowMs,

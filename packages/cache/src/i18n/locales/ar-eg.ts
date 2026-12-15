@@ -22,6 +22,8 @@ export default I18n.satisfies(zh).define({
   atomic_flow_bad_number: 'واجه التدفق الذري قيمة لا يمكن استخدامها كعدد منتهٍ: {{value}}',
   atomic_flow_bad_px:
     'يجب أن يكون وقت انتهاء التدفق الذري عددًا صحيحًا موجبًا من المللي ثانية، المستلم: {{px}}',
+  atomic_flow_bad_rank:
+    'يجب أن يكون فهرس المجموعة المرتبة للتدفق الذري عددًا صحيحًا، المستلم: {{rank}}',
   atomic_flow_empty_cond: 'لا يمكن أن يكون شرط and/or في التدفق الذري فارغًا',
   atomic_flow_duplicate_key: 'اسم المفتاح في التدفق الذري مكرر: {{name}}',
   atomic_flow_unknown_key: 'استخدم التدفق الذري اسم مفتاح غير مُعلَن: {{name}}',

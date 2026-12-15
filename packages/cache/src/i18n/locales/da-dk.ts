@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'Det atomare flow mødte en værdi, der ikke kan bruges som et endeligt tal: {{value}}',
   atomic_flow_bad_px:
     'Udløbstiden for det atomare flow skal være et positivt heltal i millisekunder, modtaget: {{px}}',
+  atomic_flow_bad_rank:
+    'Indekset for den sorterede mængde i det atomare flow skal være et heltal, modtaget: {{rank}}',
   atomic_flow_empty_cond: 'and/or-betingelsen i det atomare flow må ikke være tom',
   atomic_flow_duplicate_key: 'Nøglenavnet i det atomare flow er gentaget: {{name}}',
   atomic_flow_unknown_key: 'Det atomare flow brugte et ikke-erklæret nøglenavn: {{name}}',

@@ -1,15 +1,25 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
-import { executeAtomicFlow, type AtomicFlow } from '../atomic-flow';
-import type { AtomicLocal } from '../atomic-script';
+import { executeAtomicFlow, type AtomicFlow } from '../atomic/flow';
+import type { AtomicLocal } from '../atomic/script';
 import {
   assertAtomicInvocation,
   guardAtomicLocal,
   normalizeAtomicResult,
-} from '../atomic-script';
+} from '../atomic/script';
 import { CacheAdapter } from '../cache-adapter';
 import { i18n } from '../i18n';
+import {
+  emptyZSet,
+  parseZSetJson,
+  stringifyZSetItems,
+  zAddItem,
+  zRangeFirst,
+  zRemRangeByRankItems,
+  zRemRangeByScoreItems,
+  type ZSetItem,
+} from '../atomic/zset';
 
 export interface CacheFileAdapterOptions {
   /**
@@ -23,7 +33,7 @@ export interface CacheFileAdapterOptions {
   timeout?: number;
 }
 
-type CacheKind = 'string' | 'list';
+type CacheKind = 'string' | 'list' | 'zset';
 
 type CacheRow = {
   key: string;
@@ -214,7 +224,7 @@ export class CacheFileAdapter extends CacheAdapter {
       CREATE TABLE IF NOT EXISTS cache (
         key TEXT PRIMARY KEY NOT NULL,
         value TEXT NOT NULL,
-        kind TEXT NOT NULL CHECK (kind IN ('string', 'list')),
+        kind TEXT NOT NULL CHECK (kind IN ('string', 'list', 'zset')),
         expires INTEGER
       ) STRICT;
       CREATE INDEX IF NOT EXISTS cache_expires_idx ON cache (expires);
@@ -251,8 +261,12 @@ export class CacheFileAdapter extends CacheAdapter {
 
   protected getRow(key: string, assertType: 'string'): CacheRow | null;
   protected getRow(key: string, assertType: 'list'): CacheRow | null;
+  protected getRow(key: string, assertType: 'zset'): CacheRow | null;
   protected getRow(key: string, assertType: 'any'): CacheRow | null;
-  protected getRow(key: string, assertType: 'string' | 'list' | 'any'): CacheRow | null {
+  protected getRow(
+    key: string,
+    assertType: 'string' | 'list' | 'zset' | 'any',
+  ): CacheRow | null {
     this.ensureConnected();
     const row = this.stmts!.get.get(key) as CacheRow | undefined;
     if (!row) return null;
@@ -403,6 +417,52 @@ export class CacheFileAdapter extends CacheAdapter {
         const { changes } = this.stmts!.expire.run(now + px, key, now);
         return changes === 1;
       },
+      zRemRangeByScore: (key, min, max) => {
+        const current = this.readZSet(key);
+        if (!current) return 0;
+        const { kept, removed } = zRemRangeByScoreItems(current, min, max);
+        this.writeZSet(key, kept, true);
+        return removed;
+      },
+      zCard: (key) => this.readZSet(key)?.length ?? 0,
+      zAdd: (key, score, member) => {
+        const current = this.readZSet(key) ?? emptyZSet().items;
+        const existed = this.getRow(key, 'any') !== null;
+        const { items, added } = zAddItem(current, score, member);
+        this.writeZSet(key, items, existed);
+        return added;
+      },
+      zRange: (key, start, stop) => {
+        const current = this.readZSet(key);
+        if (!current) return null;
+        return zRangeFirst(current, start, stop);
+      },
+      zRemRangeByRank: (key, start, stop) => {
+        const current = this.readZSet(key);
+        if (!current) return 0;
+        const { kept, removed } = zRemRangeByRankItems(current, start, stop);
+        this.writeZSet(key, kept, true);
+        return removed;
+      },
     };
+  }
+
+  protected readZSet(key: string): ZSetItem[] | null {
+    const row = this.getRow(key, 'zset');
+    if (!row) return null;
+    try {
+      return parseZSetJson(row.value);
+    } catch {
+      throw new Error(i18n.t('wrong_type'));
+    }
+  }
+
+  protected writeZSet(key: string, items: ZSetItem[], existed: boolean): void {
+    if (items.length === 0) {
+      this.ensureConnected();
+      this.stmts!.delete.run(key);
+      return;
+    }
+    this.write(key, stringifyZSetItems(items), 'zset', undefined, existed);
   }
 }

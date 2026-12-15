@@ -1,5 +1,5 @@
-import { assertAtomicNumKeys, type AtomicLocal } from './atomic-script';
-import { i18n } from './i18n';
+import { assertAtomicNumKeys, type AtomicLocal } from './script';
+import { i18n } from '../i18n';
 
 /** 运行时标量（存入 `ref` / 参与比较） */
 export type AtomicScalar = string | number | boolean | null;
@@ -76,6 +76,35 @@ export type AtomicStep =
       readonly key: AtomicKeyIndex;
       readonly px: AtomicValue;
       readonly as?: string;
+    }
+  | {
+      readonly op: 'zRemRangeByScore';
+      readonly key: AtomicKeyIndex;
+      readonly min: AtomicValue;
+      readonly max: AtomicValue;
+      readonly as: string;
+    }
+  | { readonly op: 'zCard'; readonly key: AtomicKeyIndex; readonly as: string }
+  | {
+      readonly op: 'zAdd';
+      readonly key: AtomicKeyIndex;
+      readonly score: AtomicValue;
+      readonly member: AtomicValue;
+      readonly as: string;
+    }
+  | {
+      readonly op: 'zRange';
+      readonly key: AtomicKeyIndex;
+      readonly start: AtomicValue;
+      readonly stop: AtomicValue;
+      readonly as: string;
+    }
+  | {
+      readonly op: 'zRemRangeByRank';
+      readonly key: AtomicKeyIndex;
+      readonly start: AtomicValue;
+      readonly stop: AtomicValue;
+      readonly as: string;
     }
   | { readonly op: 'assign'; readonly as: string; readonly value: AtomicValue }
   | {
@@ -251,6 +280,26 @@ export type AtomicStepBuilder<Name extends string, ArgName extends string> = {
   pttl(key: Name, as: string): AtomicStep;
   /** 设置过期毫秒；`as` 可选，为是否成功（键存在且未过期） */
   pexpire(key: Name, px: AtomicValue, as?: string): AtomicStep;
+  /** 按 score 删除 `[min, max]` 内成员，删除数量写入 `as` */
+  zRemRangeByScore(key: Name, min: AtomicValue, max: AtomicValue, as: string): AtomicStep;
+  /** 有序集合基数写入 `as`；键不存在为 `0` */
+  zCard(key: Name, as: string): AtomicStep;
+  /**
+   * 写入单个 score+member（同 member 更新 score），新增成员数写入 `as`。
+   */
+  zAdd(key: Name, score: AtomicValue, member: AtomicValue, as: string): AtomicStep;
+  /**
+   * `ZRANGE` 后取区间内第一个 member 写入 `as`；空为 `null`。
+   * `start`/`stop` 支持负下标。
+   */
+  zRange(key: Name, start: AtomicValue, stop: AtomicValue, as: string): AtomicStep;
+  /** 按 rank 删除 `[start, stop]`，删除数量写入 `as`；支持负下标 */
+  zRemRangeByRank(
+    key: Name,
+    start: AtomicValue,
+    stop: AtomicValue,
+    as: string,
+  ): AtomicStep;
   /** 计算表达式并写入局部变量 `as`（不碰存储） */
   assign(as: string, value: AtomicValue): AtomicStep;
   /** 条件分支：`cond` 为真执行 `thenSteps`，否则执行可选的 `elseSteps` */
@@ -352,6 +401,35 @@ function createAtomicStepBuilder(
       key: keyOf(key),
       px,
       ...(as === undefined ? {} : { as }),
+    }),
+    zRemRangeByScore: (key, min, max, as) => ({
+      op: 'zRemRangeByScore',
+      key: keyOf(key),
+      min,
+      max,
+      as,
+    }),
+    zCard: (key, as) => ({ op: 'zCard', key: keyOf(key), as }),
+    zAdd: (key, score, member, as) => ({
+      op: 'zAdd',
+      key: keyOf(key),
+      score,
+      member,
+      as,
+    }),
+    zRange: (key, start, stop, as) => ({
+      op: 'zRange',
+      key: keyOf(key),
+      start,
+      stop,
+      as,
+    }),
+    zRemRangeByRank: (key, start, stop, as) => ({
+      op: 'zRemRangeByRank',
+      key: keyOf(key),
+      start,
+      stop,
+      as,
     }),
     assign: (as, value) => ({ op: 'assign', as, value }),
     when: (cond, thenSteps, elseSteps) => ({
@@ -492,6 +570,33 @@ function walkSteps(
           assertRefName(step.as);
           refs.add(step.as);
         }
+        break;
+      case 'zRemRangeByScore':
+        assertKeyIndex(step.key, numKeys);
+        walkValue(step.min, numKeys, argvCount, refs);
+        walkValue(step.max, numKeys, argvCount, refs);
+        assertRefName(step.as);
+        refs.add(step.as);
+        break;
+      case 'zCard':
+        assertKeyIndex(step.key, numKeys);
+        assertRefName(step.as);
+        refs.add(step.as);
+        break;
+      case 'zAdd':
+        assertKeyIndex(step.key, numKeys);
+        walkValue(step.score, numKeys, argvCount, refs);
+        walkValue(step.member, numKeys, argvCount, refs);
+        assertRefName(step.as);
+        refs.add(step.as);
+        break;
+      case 'zRange':
+      case 'zRemRangeByRank':
+        assertKeyIndex(step.key, numKeys);
+        walkValue(step.start, numKeys, argvCount, refs);
+        walkValue(step.stop, numKeys, argvCount, refs);
+        assertRefName(step.as);
+        refs.add(step.as);
         break;
       case 'assign':
         assertRefName(step.as);
@@ -749,6 +854,49 @@ function execStep(
       if (step.as) ctx.vars.set(step.as, ok);
       return { done: false };
     }
+    case 'zRemRangeByScore':
+      ctx.vars.set(
+        step.as,
+        ctx.store.zRemRangeByScore(
+          keyAt(step.key),
+          toFiniteNumber(evalValue(step.min, ctx)),
+          toFiniteNumber(evalValue(step.max, ctx)),
+        ),
+      );
+      return { done: false };
+    case 'zCard':
+      ctx.vars.set(step.as, ctx.store.zCard(keyAt(step.key)));
+      return { done: false };
+    case 'zAdd':
+      ctx.vars.set(
+        step.as,
+        ctx.store.zAdd(
+          keyAt(step.key),
+          toFiniteNumber(evalValue(step.score, ctx)),
+          flowStr(evalValue(step.member, ctx)),
+        ),
+      );
+      return { done: false };
+    case 'zRange':
+      ctx.vars.set(
+        step.as,
+        ctx.store.zRange(
+          keyAt(step.key),
+          assertRank(evalValue(step.start, ctx)),
+          assertRank(evalValue(step.stop, ctx)),
+        ),
+      );
+      return { done: false };
+    case 'zRemRangeByRank':
+      ctx.vars.set(
+        step.as,
+        ctx.store.zRemRangeByRank(
+          keyAt(step.key),
+          assertRank(evalValue(step.start, ctx)),
+          assertRank(evalValue(step.stop, ctx)),
+        ),
+      );
+      return { done: false };
     case 'assign':
       ctx.vars.set(step.as, evalValue(step.value, ctx));
       return { done: false };
@@ -825,6 +973,15 @@ function assertPx(value: AtomicScalar): number {
   const n = toFiniteNumber(value);
   if (!Number.isInteger(n) || n <= 0) {
     throw new Error(i18n.t('atomic_flow_bad_px', { px: String(value) }));
+  }
+  return n;
+}
+
+/** `ZRANGE` / `ZREMRANGEBYRANK` 的 rank：任意整数（含负），与 Redis 一致 */
+function assertRank(value: AtomicScalar): number {
+  const n = toFiniteNumber(value);
+  if (!Number.isInteger(n)) {
+    throw new Error(i18n.t('atomic_flow_bad_rank', { rank: String(value) }));
   }
   return n;
 }

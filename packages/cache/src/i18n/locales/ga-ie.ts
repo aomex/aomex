@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'Tháinig an sreabhadh adamhach ar luach nach féidir a úsáid mar uimhir chríochnaithe: {{value}}',
   atomic_flow_bad_px:
     'Caithfidh dul in éag an tsreafa adamhaigh a bheith ina shlánuimhir dhearfach de mhilleasoicindí, faighte: {{px}}',
+  atomic_flow_bad_rank:
+    'Caithfidh innéacs tacar sórtáilte an tsreafa adamhaigh a bheith ina shlánuimhir, faighte: {{rank}}',
   atomic_flow_empty_cond:
     'Ní féidir le coinníoll and/or an tsreafa adamhaigh a bheith folamh',
   atomic_flow_duplicate_key: 'Tá ainm eochrach an tsreafa adamhaigh dúbláilte: {{name}}',

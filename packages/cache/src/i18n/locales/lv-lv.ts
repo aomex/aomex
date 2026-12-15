@@ -25,6 +25,8 @@ export default I18n.satisfies(zh).define({
     'Atomu plūsma saskārās ar vērtību, ko nevar izmantot kā galīgu skaitli: {{value}}',
   atomic_flow_bad_px:
     'Atomu plūsmas derīguma termiņam jābūt pozitīvam veselam milisekunžu skaitlim, saņemts: {{px}}',
+  atomic_flow_bad_rank:
+    'Atomu plūsmas sakārtotās kopas indeksam jābūt veselam skaitlim, saņemts: {{rank}}',
   atomic_flow_empty_cond: 'Atomu plūsmas and/or nosacījums nevar būt tukšs',
   atomic_flow_duplicate_key: 'Atomu plūsmas atslēgas nosaukums atkārtojas: {{name}}',
   atomic_flow_unknown_key:

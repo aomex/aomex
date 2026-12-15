@@ -24,6 +24,8 @@ export default I18n.satisfies(zh).define({
     'Atomflyten støtte på en verdi som ikke kan brukes som et endelig tall: {{value}}',
   atomic_flow_bad_px:
     'Utløpstiden for atomflyten må være et positivt heltall i millisekunder, mottatt: {{px}}',
+  atomic_flow_bad_rank:
+    'Indeksen til den sorterte mengden i atomflyten må være et heltall, mottatt: {{rank}}',
   atomic_flow_empty_cond: 'and/or-vilkåret i atomflyten kan ikke være tomt',
   atomic_flow_duplicate_key: 'Nøkkelnavnet i atomflyten er duplisert: {{name}}',
   atomic_flow_unknown_key:

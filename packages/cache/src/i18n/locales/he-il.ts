@@ -23,6 +23,8 @@ export default I18n.satisfies(zh).define({
     'הזרימה האטומית נתקלה בערך שלא ניתן להשתמש בו כמספר סופי: {{value}}',
   atomic_flow_bad_px:
     'זמן התפוגה של הזרימה האטומית חייב להיות מספר שלם חיובי במילישניות, התקבל: {{px}}',
+  atomic_flow_bad_rank:
+    'האינדקס של הקבוצה הממוינת בזרימה האטומית חייב להיות מספר שלם, התקבל: {{rank}}',
   atomic_flow_empty_cond: 'תנאי and/or של הזרימה האטומית לא יכול להיות ריק',
   atomic_flow_duplicate_key: 'שם המפתח בזרימה האטומית כפול: {{name}}',
   atomic_flow_unknown_key: 'הזרימה האטומית השתמשה בשם מפתח שלא הוכרז: {{name}}',
