@@ -790,6 +790,15 @@ importers:
         specifier: ^7.10.1
         version: 7.10.1(@types/node@26.6.11)(@types/react@19.2.6)(magicast@0.5.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@7.0.2)
 
+  packages/quota:
+    devDependencies:
+      '@aomex/cache':
+        specifier: workspace:*
+        version: link:../cache
+      '@aomex/common':
+        specifier: workspace:*
+        version: link:../common
+
   packages/rate-limit:
     devDependencies:
       '@aomex/cache':
