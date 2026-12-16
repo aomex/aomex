@@ -73,3 +73,18 @@ export type QuotaDenied = {
 };
 
 export type QuotaResult = QuotaAllowed | QuotaDenied;
+
+/**
+ * `usage` 的只读用量。不含 `allowed`，不能代替 `consume` 做闸门。
+ */
+export type QuotaUsage = {
+  /** 当前窗 / 当前日历桶内已消耗次数 */
+  count: number;
+  /** 剩余可消耗次数（`limit - count`，下限 0） */
+  remaining: number;
+  /**
+   * 预计清零前的剩余毫秒。
+   * 相对窗尚未开窗时为 `0`；日历窗为当前桶剩余时长。
+   */
+  resetAfter: number;
+};

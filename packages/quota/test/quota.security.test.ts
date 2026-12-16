@@ -5,6 +5,28 @@ import { expect, test } from 'vitest';
 import { Quota } from '../src';
 import { readHashField, writeHashField } from './hash-access';
 
+test('usage 只读，不创建键、不改计数', async () => {
+  const cache = new Caching(new CacheMemoryAdapter());
+  const quota = new Quota({
+    store: cache,
+    limit: 3,
+    window: { mode: 'relative', duration: '10m' },
+  });
+  expect(await quota.usage('fresh')).toEqual({
+    count: 0,
+    remaining: 3,
+    resetAfter: 0,
+  });
+  expect(await cache.get(quota['resolveConsumeTarget']('fresh').cacheKey)).toBeNull();
+
+  await quota.consume('fresh');
+  const key = quota['resolveConsumeTarget']('fresh').cacheKey;
+  const before = await readHashField(cache, key, 'count');
+  expect(await quota.usage('fresh')).toMatchObject({ count: 1, remaining: 2 });
+  expect(await quota.usage('fresh')).toMatchObject({ count: 1, remaining: 2 });
+  expect(await readHashField(cache, key, 'count')).toBe(before);
+});
+
 test('原始 key 不进入缓存键，仅 sha256 摘要', async () => {
   const cache = new Caching(new CacheMemoryAdapter());
   const quota = new Quota({

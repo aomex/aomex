@@ -5,7 +5,14 @@ import { resolveCalendarBucket, resolveTimeZone } from './calendar';
 import { i18n } from './i18n';
 import { consumeAtomicScript, type ConsumeAtomicPayload } from './scripts/consume-atomic';
 import { refundAtomicScript, resetAtomicScript } from './scripts/refund-atomic';
-import type { QuotaCalendarUnit, QuotaOptions, QuotaResult, QuotaWindow } from './types';
+import { usageAtomicScript, type UsageAtomicPayload } from './scripts/usage-atomic';
+import type {
+  QuotaCalendarUnit,
+  QuotaOptions,
+  QuotaResult,
+  QuotaUsage,
+  QuotaWindow,
+} from './types';
 
 const DEFAULT_KEY_PREFIX = 'quota';
 /** 凭证字段名：`r` + 16 字节十六进制。避开 `count` / `epoch`，也不被当成数字 */
@@ -31,7 +38,7 @@ type ConsumeTarget = {
 };
 
 /**
- * 时段业务额度：`consume` 扣额，满了等到窗/桶过期；管理端可用 `reset` 清零。
+ * 时段业务额度：`consume` 扣额，满了等到窗/桶过期；`usage` 只读用量；管理端可用 `reset` 清零。
  *
  * ```ts
  * const quota = new Quota({
@@ -46,6 +53,7 @@ type ConsumeTarget = {
  * } catch {
  *   await gate.refund();
  * }
+ * // const view = await quota.usage(userId); // 展示 remaining，勿当闸门
  * ```
  */
 export class Quota {
@@ -102,6 +110,26 @@ export class Quota {
           receipt: payload.receipt,
         }),
     };
+  }
+
+  /**
+   * 只读用量：当前窗 / 当前日历桶的 `count` / `remaining` / `resetAfter`，不扣额。
+   * 供展示或日志；不能代替 `consume`，也不要据此做「先看再扣」。
+   */
+  async usage(key: string): Promise<QuotaUsage> {
+    this.assertNonEmptyKey(key);
+    const target = this.resolveConsumeTarget(key);
+    const raw = await this.cache.atomic(
+      usageAtomicScript,
+      { slot: target.cacheKey },
+      {
+        limit: this.limit,
+        windowMs: target.windowMs,
+        renew: target.renew ? 1 : 0,
+        bucketStart: target.bucketStart,
+      },
+    );
+    return this.parseUsagePayload(raw);
   }
 
   /**
@@ -178,6 +206,36 @@ export class Quota {
     if (!key.trim()) {
       throw new Error(i18n.t('empty_key'));
     }
+  }
+
+  protected parseUsagePayload(raw: string): UsageAtomicPayload {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      throw new Error(i18n.t('atomic_payload_invalid'));
+    }
+    if (!parsed || typeof parsed !== 'object') {
+      throw new Error(i18n.t('atomic_payload_invalid'));
+    }
+    const body = parsed as Record<string, unknown>;
+    const count = body['count'];
+    const remaining = body['remaining'];
+    const resetAfter = body['resetAfter'];
+    if (
+      typeof count !== 'number' ||
+      typeof remaining !== 'number' ||
+      typeof resetAfter !== 'number' ||
+      !Number.isFinite(count) ||
+      !Number.isFinite(remaining) ||
+      !Number.isFinite(resetAfter) ||
+      count < 0 ||
+      remaining < 0 ||
+      resetAfter < 0
+    ) {
+      throw new Error(i18n.t('atomic_payload_invalid'));
+    }
+    return { count, remaining, resetAfter };
   }
 
   protected parseConsumePayload(raw: string): ConsumeAtomicPayload {

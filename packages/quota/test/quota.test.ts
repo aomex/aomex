@@ -73,6 +73,7 @@ test('空或纯空白 key 抛错', async () => {
   const { quota } = createQuota();
   for (const key of ['', '   ', '\t', '\n']) {
     await expect(quota.consume(key)).rejects.toThrow(/key/);
+    await expect(quota.usage(key)).rejects.toThrow(/key/);
     await expect(quota.reset(key)).rejects.toThrow(/key/);
   }
 });
@@ -83,6 +84,92 @@ test('非法 amount 抛错且不写计数', async () => {
     await expect(quota.consume('a', amount)).rejects.toThrow(/amount/);
   }
   expect(await cache.get(quota['resolveConsumeTarget']('a').cacheKey)).toBeNull();
+});
+
+test('usage：相对窗未开窗为满额，开窗后与 consume 对齐且不扣额', async () => {
+  const { cache, quota } = createQuota({ limit: 3 });
+  expect(await quota.usage('u')).toEqual({
+    count: 0,
+    remaining: 3,
+    resetAfter: 0,
+  });
+  expect(await quota.usage('u')).toEqual({
+    count: 0,
+    remaining: 3,
+    resetAfter: 0,
+  });
+  expect(await cache.get(quota['resolveConsumeTarget']('u').cacheKey)).toBeNull();
+
+  expect(await quota.consume('u')).toMatchObject({
+    allowed: true,
+    remaining: 2,
+    count: 1,
+  });
+  const mid = await quota.usage('u');
+  expect(mid).toMatchObject({ count: 1, remaining: 2 });
+  expect(mid.resetAfter).toBeGreaterThan(0);
+  expect(mid.resetAfter).toBeLessThanOrEqual(600_000);
+  expect(mid).not.toHaveProperty('allowed');
+
+  expect(await quota.consume('u')).toMatchObject({ count: 2, remaining: 1 });
+  expect(await quota.usage('u')).toMatchObject({ count: 2, remaining: 1 });
+
+  expect(await quota.consume('u')).toMatchObject({ count: 3, remaining: 0 });
+  const full = await quota.usage('u');
+  expect(full).toMatchObject({ count: 3, remaining: 0 });
+  expect(full.resetAfter).toBeGreaterThan(0);
+
+  await quota.reset('u');
+  expect(await quota.usage('u')).toEqual({
+    count: 0,
+    remaining: 3,
+    resetAfter: 0,
+  });
+});
+
+test('usage：负数存量抬回 0；超限 remaining 钳到 0', async () => {
+  const { cache, quota } = createQuota({ limit: 2 });
+  const key = quota['resolveConsumeTarget']('clamp').cacheKey;
+  await writeHashField(cache, key, 'count', '-9', 60_000);
+  expect(await quota.usage('clamp')).toMatchObject({
+    count: 0,
+    remaining: 2,
+  });
+  await writeHashField(cache, key, 'count', '9', 60_000);
+  expect(await quota.usage('clamp')).toEqual({
+    count: 9,
+    remaining: 0,
+    resetAfter: expect.any(Number),
+  });
+});
+
+test('usage：日历窗未消耗也给出当前桶 resetAfter；跨桶视为 0', async () => {
+  const { cache, quota } = createQuota({
+    limit: 2,
+    window: { mode: 'calendar', unit: 'hour', timeZone: 'UTC' },
+  });
+  const empty = await quota.usage('cal');
+  expect(empty).toMatchObject({ count: 0, remaining: 2 });
+  expect(empty.resetAfter).toBeGreaterThan(0);
+  expect(empty.resetAfter).toBeLessThanOrEqual(3_600_000);
+
+  expect(await quota.consume('cal')).toMatchObject({ allowed: true, count: 1 });
+  const used = await quota.usage('cal');
+  expect(used).toMatchObject({ count: 1, remaining: 1 });
+  expect(used.resetAfter).toBeGreaterThan(0);
+
+  const target = quota['resolveConsumeTarget']('cal');
+  await writeHashField(cache, target.cacheKey, 'count', '2');
+  await writeHashField(
+    cache,
+    target.cacheKey,
+    'bucket',
+    String(target.bucketStart - 3_600_000),
+  );
+  expect(await quota.usage('cal')).toMatchObject({
+    count: 0,
+    remaining: 2,
+  });
 });
 
 test('consume 累加 remaining / count，满后拒绝', async () => {
@@ -275,6 +362,50 @@ test('并发消耗不会超过 limit', async () => {
   const denied = results.filter((r) => !r.allowed);
   expect(allowed).toHaveLength(5);
   expect(denied).toHaveLength(15);
+});
+
+test('parseUsagePayload：合法与非法载荷', () => {
+  const { quota } = createQuota();
+  expect(
+    quota['parseUsagePayload']('{"count":1,"remaining":2,"resetAfter":100}'),
+  ).toEqual({
+    count: 1,
+    remaining: 2,
+    resetAfter: 100,
+  });
+  expect(quota['parseUsagePayload']('{"count":0,"remaining":3,"resetAfter":0}')).toEqual({
+    count: 0,
+    remaining: 3,
+    resetAfter: 0,
+  });
+  for (const raw of [
+    'not-json',
+    'null',
+    '{}',
+    '{"count":1,"remaining":2}',
+    '{"count":-1,"remaining":2,"resetAfter":1}',
+    '{"count":1,"remaining":-1,"resetAfter":1}',
+    '{"count":1,"remaining":2,"resetAfter":-1}',
+    '{"count":"1","remaining":2,"resetAfter":1}',
+    '{"count":1,"remaining":2,"resetAfter":1e309}',
+  ]) {
+    expect(() => quota['parseUsagePayload'](raw)).toThrow(/原子|unparseable|quota/i);
+  }
+});
+
+test('usage：相对窗有计数但无 TTL 时 resetAfter 回退为 windowMs', async () => {
+  const { cache, quota } = createQuota({
+    limit: 5,
+    window: { mode: 'relative', duration: '1m' },
+  });
+  const key = quota['resolveConsumeTarget']('nottl').cacheKey;
+  await writeHashField(cache, key, 'count', '2');
+  expect(await cache.ttl(key)).toBeLessThan(0);
+  expect(await quota.usage('nottl')).toEqual({
+    count: 2,
+    remaining: 3,
+    resetAfter: 60_000,
+  });
 });
 
 test('parseConsumePayload：非法载荷抛错', () => {

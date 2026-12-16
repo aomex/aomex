@@ -2,7 +2,13 @@ import { expectType } from 'ts-expect';
 import { Caching } from '@aomex/cache';
 import { CacheMemoryAdapter } from '@aomex/cache/memory';
 import { Quota } from '../src';
-import type { QuotaOptions, QuotaResult, QuotaWindow, QuotaCalendarUnit } from '../src';
+import type {
+  QuotaOptions,
+  QuotaResult,
+  QuotaUsage,
+  QuotaWindow,
+  QuotaCalendarUnit,
+} from '../src';
 
 const cache = new Caching(new CacheMemoryAdapter());
 
@@ -130,10 +136,21 @@ async function apiTyping() {
 
   const many = await quota.consume('k', 2);
   expectType<QuotaResult>(many);
+
+  const usage = await quota.usage('k');
+  expectType<QuotaUsage>(usage);
+  expectType<number>(usage.count);
+  expectType<number>(usage.remaining);
+  expectType<number>(usage.resetAfter);
+  // @ts-expect-error usage 无 allowed，不能当闸门
+  usage.allowed;
+
   await quota.reset('k');
 
   // @ts-expect-error key 须为 string
   await quota.consume(1);
+  // @ts-expect-error key 须为 string
+  await quota.usage(1);
   // @ts-expect-error 无 peek
   await quota.peek('k');
 }

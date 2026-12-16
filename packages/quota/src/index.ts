@@ -7,5 +7,6 @@ export type {
   QuotaOptions,
   QuotaRelativeWindow,
   QuotaResult,
+  QuotaUsage,
   QuotaWindow,
 } from './types';
