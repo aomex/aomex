@@ -220,7 +220,7 @@ test('create 后为 pending，无码可验', async () => {
     },
   });
 
-  const view = await otp.get(challengeId);
+  const view = await otp.view(challengeId);
   expect(view).toMatchObject({
     challengeId,
     status: 'pending',
@@ -263,7 +263,7 @@ test('issue 返回明文码并进入冷却；verify 成功消费', async () => {
   expect(issued.cooldown).toBe(90_000);
   expect(await otp.isCoolingDown('b@example.com')).toBe(true);
 
-  const view = await otp.get(challengeId);
+  const view = await otp.view(challengeId);
   expect(view?.status).toBe('issued');
   expect(view?.ip).toBeNull();
 
@@ -278,7 +278,7 @@ test('issue 返回明文码并进入冷却；verify 成功消费', async () => {
     payload: { action: 'edit-password', subjectKey: 'email.reset-password.subject' },
   });
 
-  expect(await otp.get(challengeId)).toBeNull();
+  expect(await otp.view(challengeId)).toBeNull();
   const again = await otp.verify(challengeId, {
     code: issued.code,
     expected: { action: 'edit-password', destination: 'b@example.com' },
@@ -475,7 +475,7 @@ test('delete 移除挑战', async () => {
   });
   await otp.issue(challengeId);
   await otp.delete(challengeId);
-  expect(await otp.get(challengeId)).toBeNull();
+  expect(await otp.view(challengeId)).toBeNull();
 });
 
 test('codeLength 可配置', async () => {

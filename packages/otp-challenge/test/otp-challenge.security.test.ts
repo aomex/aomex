@@ -42,7 +42,7 @@ test('缓存里没有明文码，get 视图也不含 codeHash', async () => {
   expect(stored).not.toHaveProperty('code');
   expect(JSON.stringify(stored?.payload)).not.toContain(issued.code);
 
-  const view = await otp.get(challengeId);
+  const view = await otp.view(challengeId);
   expect(view).not.toHaveProperty('codeHash');
   expect(view?.status).toBe('issued');
 });
@@ -155,7 +155,7 @@ test('keyPrefix 隔离，不能跨实例读到挑战', async () => {
     ip: null,
     payload: { action: 'login' },
   });
-  expect(await b.get(challengeId)).toBeNull();
+  expect(await b.view(challengeId)).toBeNull();
   expect(await b.issue(challengeId)).toEqual({
     ok: false,
     reason: 'challenge_not_found',
@@ -371,7 +371,7 @@ test('touchCooldown 之后不能 issue，挑战保持 pending', async () => {
     reason: 'cooling_down',
     cooldown: expect.any(Number),
   });
-  expect((await otp.get(challengeId))?.status).toBe('pending');
+  expect((await otp.view(challengeId))?.status).toBe('pending');
 });
 
 test('反复 touchCooldown 不会续期冷却，返回值同 cooldownRemaining', async () => {
@@ -737,7 +737,7 @@ test('同一 destination 并发 issue 只有一次成功', async () => {
     { ok: false, reason: 'cooling_down', cooldown: expect.any(Number) },
   ]);
   const pending = results[0]?.ok ? second.challengeId : first.challengeId;
-  expect((await otp.get(pending))?.status).toBe('pending');
+  expect((await otp.view(pending))?.status).toBe('pending');
 });
 
 test('冷却键无过期时 issue 返回默认冷却且不续期', async () => {
@@ -758,7 +758,7 @@ test('冷却键无过期时 issue 返回默认冷却且不续期', async () => {
     cooldown: 30,
   });
   expect(await cache.ttl(cooldownKey)).toBe(-1);
-  expect((await otp.get(challengeId))?.status).toBe('pending');
+  expect((await otp.view(challengeId))?.status).toBe('pending');
 });
 
 test('冷却键无过期时 touchCooldown 返回 0 且不续期', async () => {
@@ -809,7 +809,7 @@ test('issue 写回失败时释放冷却，且不改挑战、不清失败次数',
     cooldown: 30,
   });
   expect(await otp.isCoolingDown(destination)).toBe(false);
-  expect((await otp.get(challengeId))?.status).toBe('pending');
+  expect((await otp.view(challengeId))?.status).toBe('pending');
   expect(await cache.get(attemptsKey)).toBe(2);
 });
 

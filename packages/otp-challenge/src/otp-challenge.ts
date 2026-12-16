@@ -158,9 +158,9 @@ export class OtpChallenge<P extends OtpPayloadBase> {
   }
 
   /**
-   * 读取挑战视图；不存在或已过期返回 `null`。
+   * 读取挑战视图；不存在或已过期返回 `null`。只读，不签发、不校验、不消费。
    */
-  async get(challengeId: string): Promise<OtpChallengeView<P> | null> {
+  async view(challengeId: string): Promise<OtpChallengeView<P> | null> {
     const stored = await this.load(challengeId);
     if (!stored) return null;
     return {

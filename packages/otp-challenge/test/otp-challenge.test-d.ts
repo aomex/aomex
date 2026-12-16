@@ -102,7 +102,7 @@ async function createTyping() {
 }
 
 async function getTyping() {
-  const view = await otp.get('id');
+  const view = await otp.view('id');
   expectType<OtpChallengeView<Payload> | null>(view);
   if (view) {
     expectType<'pending' | 'issued'>(view.status);
