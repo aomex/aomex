@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.22.0](https://github.com/aomex/aomex/compare/v4.21.0...v4.22.0) (2026-12-16)
+
+### Features
+
+* **quota:** 新增只读 usage 查询当前窗用量 ([4d6b57b](https://github.com/aomex/aomex/commit/4d6b57bb1d445841b293995ed748deded8217ca2))
+
+
 # [4.21.0](https://github.com/aomex/aomex/compare/v4.20.2...v4.21.0) (2026-12-16)
 
 ### Features
