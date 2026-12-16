@@ -1,4 +1,5 @@
 import { executeAtomicFlow, type AtomicFlow } from '../atomic/flow';
+import { cloneHash, emptyHash, isHashValue, type HashValue } from '../atomic/hash';
 import type { AtomicLocal } from '../atomic/script';
 import {
   assertAtomicInvocation,
@@ -18,7 +19,7 @@ import {
   zRemRangeByScoreItems,
 } from '../atomic/zset';
 
-type MemoryValue = string | string[] | ZSetValue;
+type MemoryValue = string | string[] | ZSetValue | HashValue;
 type MemoryEntry = { value: MemoryValue; expires?: number };
 
 export class CacheMemoryAdapter extends CacheAdapter {
@@ -301,6 +302,19 @@ export class CacheMemoryAdapter extends CacheAdapter {
         this.pruneEmptyZSet(key, current);
         return removed;
       },
+      hGet: (key, field) => this.readHash(key)?.fields.get(field) ?? null,
+      hSet: (key, field, value) => {
+        const current = this.getOrCreateHash(key);
+        current.fields.set(field, value);
+      },
+      hGetDel: (key, field) => {
+        const current = this.readHash(key);
+        if (!current || !current.fields.has(field)) return null;
+        const value = current.fields.get(field)!;
+        current.fields.delete(field);
+        if (current.fields.size === 0) this.data.delete(key);
+        return value;
+      },
     };
   }
 
@@ -319,6 +333,27 @@ export class CacheMemoryAdapter extends CacheAdapter {
     const zset = emptyZSet();
     this.data.set(key, { value: zset });
     return zset;
+  }
+
+  protected readHash(key: string): HashValue | null {
+    const existing = this.data.get(key);
+    if (!existing) return null;
+    if (existing.expires && existing.expires < Date.now()) {
+      this.data.delete(key);
+      return null;
+    }
+    if (!isHashValue(existing.value)) {
+      throw new Error(i18n.t('wrong_type'));
+    }
+    return existing.value;
+  }
+
+  protected getOrCreateHash(key: string): HashValue {
+    const existing = this.readHash(key);
+    if (existing) return existing;
+    const hash = emptyHash();
+    this.data.set(key, { value: hash });
+    return hash;
   }
 
   protected pruneEmptyZSet(key: string, zset: ZSetValue): void {
@@ -354,6 +389,9 @@ export class CacheMemoryAdapter extends CacheAdapter {
     }
     if (isZSetValue(entry.value)) {
       return { value: cloneZSet(entry.value), expires: entry.expires };
+    }
+    if (isHashValue(entry.value)) {
+      return { value: cloneHash(entry.value), expires: entry.expires };
     }
     return { value: entry.value, expires: entry.expires };
   }

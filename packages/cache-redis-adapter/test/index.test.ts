@@ -367,6 +367,25 @@ describe('runAtomicScript', () => {
     await expect(store.getValue('via-caching')).resolves.toBe('ok');
   });
 
+  test('静态标量返回与内存适配器的 JSON 文本一致', async () => {
+    const cache = new Caching(store);
+    const zero = defineAtomicFlow({
+      keys: ['slot'],
+      steps: (step) => [step.return(0)],
+    });
+    const nothing = defineAtomicFlow({
+      keys: ['slot'],
+      steps: (step) => [step.return(null)],
+    });
+    const no = defineAtomicFlow({
+      keys: ['slot'],
+      steps: (step) => [step.return(false)],
+    });
+    expect(await cache.atomic(zero, { slot: 's' })).toBe('0');
+    expect(await cache.atomic(nothing, { slot: 's' })).toBe('null');
+    expect(await cache.atomic(no, { slot: 's' })).toBe('false');
+  });
+
   test('defineAtomicFlow 生成的 Lua 可在 Redis 执行', async () => {
     const { Caching, defineAtomicFlow } = await import('@aomex/cache');
     const cache = new Caching(store);
@@ -1258,6 +1277,49 @@ describe('runAtomicScript', () => {
         oldest: bmp,
         newest: supplementary,
       });
+    });
+
+    test('HASH：字段读写、取走一次、错误类型回滚', async () => {
+      const cache = new Caching(store);
+      const flow = defineAtomicFlow({
+        keys: ['slot'],
+        steps: (step) => [
+          step.hSet('slot', 'count', '1'),
+          step.hSet('slot', 'receipt', '2'),
+          step.hGet('slot', 'receipt', 'amount'),
+          step.hGetDel('slot', 'receipt', 'gone'),
+          step.hGetDel('slot', 'receipt', 'again'),
+          step.pexpire('slot', 60_000),
+          step.return({
+            amount: step.ref('amount'),
+            gone: step.ref('gone'),
+            again: step.ref('again'),
+          }),
+        ],
+      });
+      expect(JSON.parse(await cache.atomic(flow, { slot: 'h' }))).toEqual({
+        amount: '2',
+        gone: '2',
+        again: null,
+      });
+      const ttl = await store.redis.pttl('h');
+      expect(ttl).toBeGreaterThan(0);
+      expect(ttl).toBeLessThanOrEqual(60_000);
+
+      await store.setValue('plain', 'keep');
+      const wrong = defineAtomicFlow({
+        keys: ['slot', 'other'],
+        steps: (step) => [
+          step.hSet('other', 'a', '1'),
+          step.hGet('slot', 'a', 'v'),
+          step.return(step.ref('v')),
+        ],
+      });
+      await expect(
+        cache.atomic(wrong, { slot: 'plain', other: 'other' }),
+      ).rejects.toThrow(/类型|type|WRONGTYPE/i);
+      await expect(store.getValue('plain')).resolves.toBe('keep');
+      await expect(store.redis.exists('other')).resolves.toBe(0);
     });
   });
 });

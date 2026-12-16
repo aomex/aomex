@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import { executeAtomicFlow, type AtomicFlow } from '../atomic/flow';
+import { parseHashJson, stringifyHash } from '../atomic/hash';
 import type { AtomicLocal } from '../atomic/script';
 import {
   assertAtomicInvocation,
@@ -33,7 +34,7 @@ export interface CacheFileAdapterOptions {
   timeout?: number;
 }
 
-type CacheKind = 'string' | 'list' | 'zset';
+type CacheKind = 'string' | 'list' | 'zset' | 'hash';
 
 type CacheRow = {
   key: string;
@@ -224,7 +225,7 @@ export class CacheFileAdapter extends CacheAdapter {
       CREATE TABLE IF NOT EXISTS cache (
         key TEXT PRIMARY KEY NOT NULL,
         value TEXT NOT NULL,
-        kind TEXT NOT NULL CHECK (kind IN ('string', 'list', 'zset')),
+        kind TEXT NOT NULL CHECK (kind IN ('string', 'list', 'zset', 'hash')),
         expires INTEGER
       ) STRICT;
       CREATE INDEX IF NOT EXISTS cache_expires_idx ON cache (expires);
@@ -262,10 +263,11 @@ export class CacheFileAdapter extends CacheAdapter {
   protected getRow(key: string, assertType: 'string'): CacheRow | null;
   protected getRow(key: string, assertType: 'list'): CacheRow | null;
   protected getRow(key: string, assertType: 'zset'): CacheRow | null;
+  protected getRow(key: string, assertType: 'hash'): CacheRow | null;
   protected getRow(key: string, assertType: 'any'): CacheRow | null;
   protected getRow(
     key: string,
-    assertType: 'string' | 'list' | 'zset' | 'any',
+    assertType: 'string' | 'list' | 'zset' | 'hash' | 'any',
   ): CacheRow | null {
     this.ensureConnected();
     const row = this.stmts!.get.get(key) as CacheRow | undefined;
@@ -444,6 +446,21 @@ export class CacheFileAdapter extends CacheAdapter {
         this.writeZSet(key, kept, true);
         return removed;
       },
+      hGet: (key, field) => this.readHash(key)?.get(field) ?? null,
+      hSet: (key, field, value) => {
+        const existed = this.getRow(key, 'any') !== null;
+        const fields = this.readHash(key) ?? new Map();
+        fields.set(field, value);
+        this.writeHash(key, fields, existed);
+      },
+      hGetDel: (key, field) => {
+        const fields = this.readHash(key);
+        if (!fields || !fields.has(field)) return null;
+        const value = fields.get(field)!;
+        fields.delete(field);
+        this.writeHash(key, fields, true);
+        return value;
+      },
     };
   }
 
@@ -455,6 +472,25 @@ export class CacheFileAdapter extends CacheAdapter {
     } catch {
       throw new Error(i18n.t('wrong_type'));
     }
+  }
+
+  protected readHash(key: string): Map<string, string> | null {
+    const row = this.getRow(key, 'hash');
+    if (!row) return null;
+    try {
+      return parseHashJson(row.value);
+    } catch {
+      throw new Error(i18n.t('wrong_type'));
+    }
+  }
+
+  protected writeHash(key: string, fields: Map<string, string>, existed: boolean): void {
+    if (fields.size === 0) {
+      this.ensureConnected();
+      this.stmts!.delete.run(key);
+      return;
+    }
+    this.write(key, stringifyHash(fields), 'hash', undefined, existed);
   }
 
   protected writeZSet(key: string, items: ZSetItem[], existed: boolean): void {

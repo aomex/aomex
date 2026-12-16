@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Caching, defineAtomicFlow } from '../src';
 import { CacheFileAdapter } from '../src/adapters/cache-file-adapter';
-import { CacheMemoryAdapter } from '../src/adapters/cache-memory-adapter';
+import { adapterMatrix } from './helper/adapter-matrix';
 
 const tempDirs: string[] = [];
 afterEach(() => {
@@ -16,15 +16,6 @@ afterEach(() => {
     }
   }
 });
-
-function memory() {
-  return new Caching(new CacheMemoryAdapter());
-}
-function file() {
-  const dir = mkdtempSync(join(tmpdir(), 'aomex-zset-'));
-  tempDirs.push(dir);
-  return new Caching(new CacheFileAdapter({ filename: join(dir, 'c.sqlite') }));
-}
 
 const zAddOne = defineAtomicFlow({
   keys: ['bucket'],
@@ -59,10 +50,7 @@ async function seed(
   }
 }
 
-describe.each([
-  ['memory', memory],
-  ['file', file],
-] as const)('ZSET 边界 (%s)', (_name, create) => {
+describe.each(adapterMatrix('aomex-zset-'))('ZSET 边界 (%s)', (_name, create) => {
   test('缺键：zCard=0、zRange=null、zRem*=0', async () => {
     const cache = create();
     const flow = defineAtomicFlow({

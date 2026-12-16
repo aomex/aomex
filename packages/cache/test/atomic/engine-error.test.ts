@@ -20,6 +20,21 @@ describe('translateAtomicEngineError', () => {
     expect(
       translateAtomicEngineError('aomex:atomic_flow_bad_number:abc')?.message,
     ).toMatch(/数字|number/i);
+    expect(
+      translateAtomicEngineError('ERR user_script:8: aomex:not_integer:01')?.message,
+    ).toMatch(/整数|integer/i);
+    expect(
+      translateAtomicEngineError('aomex:not_integer:9007199254740993')?.message,
+    ).not.toMatch(/9007199254740993/);
+    expect(translateAtomicEngineError('aomex:atomic_flow_bad_argv:2')?.message).toMatch(
+      /ARGV|下标|index/i,
+    );
+    expect(translateAtomicEngineError('aomex:atomic_flow_bad_argv:2')?.message).toContain(
+      '2',
+    );
+    expect(translateAtomicEngineError('aomex:atomic_flow_no_return:')?.message).toMatch(
+      /return/,
+    );
   });
 
   test('Redis 原生命令错误翻成同一文案', () => {

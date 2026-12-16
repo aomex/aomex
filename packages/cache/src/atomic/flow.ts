@@ -78,6 +78,24 @@ export type AtomicStep =
       readonly as?: string;
     }
   | {
+      readonly op: 'hGet';
+      readonly key: AtomicKeyIndex;
+      readonly field: AtomicValue;
+      readonly as: string;
+    }
+  | {
+      readonly op: 'hSet';
+      readonly key: AtomicKeyIndex;
+      readonly field: AtomicValue;
+      readonly value: AtomicValue;
+    }
+  | {
+      readonly op: 'hGetDel';
+      readonly key: AtomicKeyIndex;
+      readonly field: AtomicValue;
+      readonly as: string;
+    }
+  | {
       readonly op: 'zRemRangeByScore';
       readonly key: AtomicKeyIndex;
       readonly min: AtomicValue;
@@ -280,6 +298,12 @@ export type AtomicStepBuilder<Name extends string, ArgName extends string> = {
   pttl(key: Name, as: string): AtomicStep;
   /** 设置过期毫秒；`as` 可选，为是否成功（键存在且未过期） */
   pexpire(key: Name, px: AtomicValue, as?: string): AtomicStep;
+  /** 读哈希字段到 `as`；键或字段不存在为 `null` */
+  hGet(key: Name, field: AtomicValue, as: string): AtomicStep;
+  /** 写哈希字段。不存在则创建；已有键的 TTL 不变 */
+  hSet(key: Name, field: AtomicValue, value: AtomicValue): AtomicStep;
+  /** 取走哈希字段并删除，原值写入 `as`；没有该字段为 `null` */
+  hGetDel(key: Name, field: AtomicValue, as: string): AtomicStep;
   /** 按 score 删除 `[min, max]` 内成员，删除数量写入 `as` */
   zRemRangeByScore(key: Name, min: AtomicValue, max: AtomicValue, as: string): AtomicStep;
   /** 有序集合基数写入 `as`；键不存在为 `0` */
@@ -402,6 +426,9 @@ function createAtomicStepBuilder(
       px,
       ...(as === undefined ? {} : { as }),
     }),
+    hGet: (key, field, as) => ({ op: 'hGet', key: keyOf(key), field, as }),
+    hSet: (key, field, value) => ({ op: 'hSet', key: keyOf(key), field, value }),
+    hGetDel: (key, field, as) => ({ op: 'hGetDel', key: keyOf(key), field, as }),
     zRemRangeByScore: (key, min, max, as) => ({
       op: 'zRemRangeByScore',
       key: keyOf(key),
@@ -571,6 +598,18 @@ function walkSteps(
           refs.add(step.as);
         }
         break;
+      case 'hGet':
+      case 'hGetDel':
+        assertKeyIndex(step.key, numKeys);
+        walkValue(step.field, numKeys, argvCount, refs);
+        assertRefName(step.as);
+        refs.add(step.as);
+        break;
+      case 'hSet':
+        assertKeyIndex(step.key, numKeys);
+        walkValue(step.field, numKeys, argvCount, refs);
+        walkValue(step.value, numKeys, argvCount, refs);
+        break;
       case 'zRemRangeByScore':
         assertKeyIndex(step.key, numKeys);
         walkValue(step.min, numKeys, argvCount, refs);
@@ -736,18 +775,19 @@ function isScalar(value: AtomicValue): value is AtomicScalar {
   );
 }
 
+const VALUE_EXPR_KEYS = new Set(['argv', 'ref', 'num', 'add', 'sub']);
+
+/**
+ * 返回对象和值表达式都是普通对象。
+ * 只有单独一个 `argv` / `ref` / `num` / `add` / `sub` 键才是表达式；
+ * 带其它字段时按返回对象处理，避免 `{ num: ..., keep: ... }` 被收成一个数字。
+ */
 function isPlainReturnObject(
   value: AtomicValue | Readonly<Record<string, AtomicValue>>,
 ): value is Readonly<Record<string, AtomicValue>> {
-  return (
-    value !== null &&
-    typeof value === 'object' &&
-    !('argv' in value) &&
-    !('ref' in value) &&
-    !('num' in value) &&
-    !('add' in value) &&
-    !('sub' in value)
-  );
+  if (value === null || typeof value !== 'object') return false;
+  const keys = Object.keys(value);
+  return !(keys.length === 1 && keys[0] !== undefined && VALUE_EXPR_KEYS.has(keys[0]));
 }
 
 function runFlowLocal(
@@ -854,6 +894,25 @@ function execStep(
       if (step.as) ctx.vars.set(step.as, ok);
       return { done: false };
     }
+    case 'hGet':
+      ctx.vars.set(
+        step.as,
+        ctx.store.hGet(keyAt(step.key), flowStr(evalValue(step.field, ctx))),
+      );
+      return { done: false };
+    case 'hSet':
+      ctx.store.hSet(
+        keyAt(step.key),
+        flowStr(evalValue(step.field, ctx)),
+        flowStr(evalValue(step.value, ctx)),
+      );
+      return { done: false };
+    case 'hGetDel':
+      ctx.vars.set(
+        step.as,
+        ctx.store.hGetDel(keyAt(step.key), flowStr(evalValue(step.field, ctx))),
+      );
+      return { done: false };
     case 'zRemRangeByScore':
       ctx.vars.set(
         step.as,

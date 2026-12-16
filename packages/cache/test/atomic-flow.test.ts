@@ -1,31 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { Caching, defineAtomicFlow } from '../src';
-import { CacheMemoryAdapter } from '../src/adapters/cache-memory-adapter';
-import { CacheFileAdapter } from '../src/adapters/cache-file-adapter';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterEach } from 'vitest';
-
-const tempDirs: string[] = [];
-afterEach(() => {
-  while (tempDirs.length) {
-    try {
-      rmSync(tempDirs.pop()!, { recursive: true, force: true });
-    } catch {
-      // ignore
-    }
-  }
-});
-
-function memory() {
-  return new Caching(new CacheMemoryAdapter());
-}
-function file() {
-  const dir = mkdtempSync(join(tmpdir(), 'aomex-flow-'));
-  tempDirs.push(dir);
-  return new Caching(new CacheFileAdapter({ filename: join(dir, 'c.sqlite') }));
-}
+import { defineAtomicFlow } from '../src';
+import { adapterMatrix } from './helper/adapter-matrix';
 
 const transfer = defineAtomicFlow({
   keys: ['src', 'dst'],
@@ -49,10 +24,7 @@ const transfer = defineAtomicFlow({
   ],
 });
 
-describe.each([
-  ['memory', memory],
-  ['file', file],
-] as const)('defineAtomicFlow (%s)', (_name, create) => {
+describe.each(adapterMatrix('aomex-flow-'))('defineAtomicFlow (%s)', (_name, create) => {
   test('只写一份 steps 完成多键读改写', async () => {
     const cache = create();
     await cache.adapter.setValue('a', '5');
@@ -212,13 +184,14 @@ describe.each([
 
   test('原子 incr 接受前导零', async () => {
     const cache = create();
-    await cache.adapter.setValue('counter', '030');
+    await cache.adapter.setValue('counter', '030', 60_000);
     const flow = defineAtomicFlow({
       keys: ['counter'],
       steps: (step) => [step.incr('counter', 'n'), step.return(step.ref('n'))],
     });
     expect(await cache.atomic(flow, { counter: 'counter' })).toBe('31');
     expect(await cache.adapter.getValue('counter')).toBe('31');
+    expect(await cache.adapter.ttlKey('counter')).toBeGreaterThan(30_000);
   });
 
   test('未声明键名 / 空 steps / 未赋值 ref 在定义期抛错', () => {
@@ -350,6 +323,56 @@ describe.each([
     });
     await expect(cache.atomic(flow, { bucket: 's' })).rejects.toThrow(/类型|type/i);
   });
+
+  test('attempt-limit 风格 consume 流程', async () => {
+    const cache = create();
+    const consume = defineAtomicFlow({
+      keys: ['count', 'lockout'],
+      argv: ['limit', 'windowMs'],
+      steps: (step) => [
+        step.pttl('lockout', 'lockTtl'),
+        step.when(step.gt(step.ref('lockTtl'), 0), [
+          step.return({ allowed: false, retryAfter: step.ref('lockTtl') }),
+        ]),
+        step.incr('count', 'count'),
+        step.when(step.eq(step.ref('count'), 1), [step.pexpire('count', 60_000)]),
+        step.when(step.eq(step.ref('count'), step.num(step.argv('limit'))), [
+          step.setNx('lockout', '1', step.num(step.argv('windowMs')), 'locked'),
+          step.pexpire('count', step.num(step.argv('windowMs'))),
+          step.return({
+            allowed: true,
+            remaining: 0,
+            count: step.ref('count'),
+            locked: step.ref('locked'),
+          }),
+        ]),
+        step.return({
+          allowed: true,
+          remaining: step.sub(step.num(step.argv('limit')), step.ref('count')),
+          count: step.ref('count'),
+          locked: false,
+        }),
+      ],
+    });
+
+    const keys = { count: 'c', lockout: 'l' };
+    const argv = { limit: 2, windowMs: 30_000 };
+    expect(JSON.parse(await cache.atomic(consume, keys, argv))).toEqual({
+      allowed: true,
+      remaining: 1,
+      count: 1,
+      locked: false,
+    });
+    expect(JSON.parse(await cache.atomic(consume, keys, argv))).toMatchObject({
+      allowed: true,
+      remaining: 0,
+      count: 2,
+      locked: true,
+    });
+    expect(JSON.parse(await cache.atomic(consume, keys, argv))).toMatchObject({
+      allowed: false,
+    });
+  });
 });
 
 test('重复或空的键名、参数名在定义期拒绝', () => {
@@ -386,54 +409,4 @@ test('重复或空的键名、参数名在定义期拒绝', () => {
       steps: (step) => [step.return(step.argv('missing' as 'raw'))],
     }),
   ).toThrow(/未声明的参数|undeclared argument/i);
-});
-
-test('attempt-limit 风格 consume 流程', async () => {
-  const cache = memory();
-  const consume = defineAtomicFlow({
-    keys: ['count', 'lockout'],
-    argv: ['limit', 'windowMs'],
-    steps: (step) => [
-      step.pttl('lockout', 'lockTtl'),
-      step.when(step.gt(step.ref('lockTtl'), 0), [
-        step.return({ allowed: false, retryAfter: step.ref('lockTtl') }),
-      ]),
-      step.incr('count', 'count'),
-      step.when(step.eq(step.ref('count'), 1), [step.pexpire('count', 60_000)]),
-      step.when(step.eq(step.ref('count'), step.num(step.argv('limit'))), [
-        step.setNx('lockout', '1', step.num(step.argv('windowMs')), 'locked'),
-        step.pexpire('count', step.num(step.argv('windowMs'))),
-        step.return({
-          allowed: true,
-          remaining: 0,
-          count: step.ref('count'),
-          locked: step.ref('locked'),
-        }),
-      ]),
-      step.return({
-        allowed: true,
-        remaining: step.sub(step.num(step.argv('limit')), step.ref('count')),
-        count: step.ref('count'),
-        locked: false,
-      }),
-    ],
-  });
-
-  const keys = { count: 'c', lockout: 'l' };
-  const argv = { limit: 2, windowMs: 30_000 };
-  expect(JSON.parse(await cache.atomic(consume, keys, argv))).toEqual({
-    allowed: true,
-    remaining: 1,
-    count: 1,
-    locked: false,
-  });
-  expect(JSON.parse(await cache.atomic(consume, keys, argv))).toMatchObject({
-    allowed: true,
-    remaining: 0,
-    count: 2,
-    locked: true,
-  });
-  expect(JSON.parse(await cache.atomic(consume, keys, argv))).toMatchObject({
-    allowed: false,
-  });
 });

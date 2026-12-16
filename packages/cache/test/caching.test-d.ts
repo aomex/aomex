@@ -315,3 +315,37 @@ const cacheKey = CacheKey.key('foo', 1);
   // @ts-expect-error 缺少 keys
   await cache.atomic(flow);
 }
+
+// hash：字段和值接受标量表达式，键名仍只能用声明过的
+{
+  defineAtomicFlow({
+    keys: ['slot'],
+    argv: ['field'],
+    steps: (step) => [
+      step.hSet('slot', step.argv('field'), null),
+      step.hSet('slot', true, false),
+      step.hSet('slot', 1, ''),
+      step.assign('seq', '1'),
+      step.hSet('slot', step.ref('seq'), step.ref('seq')),
+      step.hGet('slot', step.argv('field'), 'got'),
+      step.hGetDel('slot', step.ref('got'), 'gone'),
+      step.return(step.ref('gone')),
+    ],
+  });
+  defineAtomicFlow({
+    keys: ['slot'],
+    steps: (step) => [
+      // @ts-expect-error 未声明的键名
+      step.hGet('other', 'a', 'v'),
+      // @ts-expect-error 未声明的键名
+      step.hSet('other', 'a', '1'),
+      // @ts-expect-error 未声明的键名
+      step.hGetDel('other', 'a', 'v'),
+      // @ts-expect-error 字段值不能是普通对象
+      step.hSet('slot', 'a', { foo: 1 }),
+      // @ts-expect-error 字段值不能是 undefined
+      step.hSet('slot', 'a', undefined),
+      step.return('1'),
+    ],
+  });
+}
