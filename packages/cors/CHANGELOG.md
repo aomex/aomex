@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.21.0](https://github.com/aomex/aomex/compare/v4.20.2...v4.21.0) (2026-12-16)
+
+**Note:** Version bump only for package @aomex/cors
+
+
+
+
+
 ## [4.20.2](https://github.com/aomex/aomex/compare/v4.20.1...v4.20.2) (2026-12-16)
 
 **Note:** Version bump only for package @aomex/cors

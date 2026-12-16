@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.21.0](https://github.com/aomex/aomex/compare/v4.20.2...v4.21.0) (2026-12-16)
+
+### Features
+
+* **cache:** 原子流程支持哈希 ([a81d0d9](https://github.com/aomex/aomex/commit/a81d0d94d2e1d5b4804e087b7c1feb27d44ec503))
+* **quota:** 新增时段业务额度包 ([1df4fb3](https://github.com/aomex/aomex/commit/1df4fb38e866d93ed7e9fdd786341704e147813b))
+
+
 ## [4.20.2](https://github.com/aomex/aomex/compare/v4.20.1...v4.20.2) (2026-12-16)
 
 ### Bug Fixes
