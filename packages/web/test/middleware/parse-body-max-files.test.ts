@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { createServer } from 'http';
 import supertest from 'supertest';
 import { compose, middleware } from '@aomex/common';
-import { WebContext, WebRequest, WebResponse } from '../../src';
+import { HttpError, WebContext, WebRequest, WebResponse } from '../../src';
 import {
   internalEnsureBodyKey,
   parseBody,
@@ -33,6 +33,8 @@ test('超过 maxFiles 时 ensureBody 拒绝', { timeout: 10_000 }, async () => {
         ])(ctx).then(
           () => reject(new Error('expected ensureBody to reject')),
           (err) => {
+            expect(err).toBeInstanceOf(HttpError);
+            expect(err).toMatchObject({ statusCode: 413 });
             expect(String(err)).toMatch(/maxFiles/i);
             res.statusCode = 413;
             res.end();
@@ -74,6 +76,8 @@ test('空文件在 allowEmptyFiles=false 时被拒绝', { timeout: 10_000 }, asy
         ])(ctx).then(
           () => reject(new Error('expected ensureBody to reject')),
           (err) => {
+            expect(err).toBeInstanceOf(HttpError);
+            expect(err).toMatchObject({ statusCode: 400 });
             expect(String(err)).toMatch(/allowEmptyFiles|empty|size/i);
             res.statusCode = 400;
             res.end();

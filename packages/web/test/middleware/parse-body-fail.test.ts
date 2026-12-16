@@ -21,7 +21,9 @@ const { captured } = vi.hoisted(() => ({
 }));
 
 vi.mock('formidable', async (importOriginal) => {
-  const mod = await importOriginal<FormidableFn | { default: FormidableFn }>();
+  const mod = await importOriginal<
+    FormidableFn | { default: FormidableFn; [key: string]: unknown }
+  >();
   const original = typeof mod === 'function' ? mod : mod.default;
   const create = Object.assign((opts?: Parameters<FormidableFn>[0]) => {
     const form = original({ ...opts, maxFiles: 1 });
@@ -30,7 +32,8 @@ vi.mock('formidable', async (importOriginal) => {
     });
     return form;
   }, original);
-  return { default: create };
+  // 保留 errors 等具名导出，供 ensureBody 做 FormidableError instanceof
+  return typeof mod === 'function' ? { default: create } : { ...mod, default: create };
 });
 
 test('form.parse 拒绝后清理已落盘临时文件', { timeout: 10_000 }, async () => {

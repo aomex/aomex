@@ -1,6 +1,6 @@
 import { expect, test, vitest } from 'vitest';
 import { mockServer } from '../fixture/mock-server';
-import { query } from '../../src';
+import { HttpError, query } from '../../src';
 import { OpenAPI, compose, rule, schema } from '@aomex/common';
 
 test('包含next', async () => {
@@ -30,6 +30,94 @@ test('数据不合法时抛出错误', async () => {
   const fn = compose([query({ test2: rule.number() })]);
   await expect(fn(ctx)).rejects.toThrow();
   expect(spy).toHaveBeenCalledOnce();
+  expect(spy.mock.calls[0]![0]).toBe(422);
+
+  res.flush();
+});
+
+test('非校验 Error 固定 500', async () => {
+  const { ctx, req, res } = await mockServer((agent) => agent.get('/'));
+
+  Object.defineProperty(req, 'query', {
+    configurable: true,
+    get() {
+      throw new Error('boom');
+    },
+  });
+
+  const err = await compose([query({ id: rule.string() })])(ctx).then(
+    () => {
+      throw new Error('expected reject');
+    },
+    (e: unknown) => e,
+  );
+  expect(err).toBeInstanceOf(HttpError);
+  expect(err).toMatchObject({ statusCode: 500, message: 'boom' });
+
+  res.flush();
+});
+
+test('非校验 HttpError 原样上抛', async () => {
+  const { ctx, req, res } = await mockServer((agent) => agent.get('/'));
+  const wrapped = new HttpError(400, 'pre');
+
+  Object.defineProperty(req, 'query', {
+    configurable: true,
+    get() {
+      throw wrapped;
+    },
+  });
+
+  await expect(compose([query({ id: rule.string() })])(ctx)).rejects.toBe(wrapped);
+
+  res.flush();
+});
+
+test('外来错误自带 statusCode 与 ENOENT 时仍固定 500', async () => {
+  const { ctx, req, res } = await mockServer((agent) => agent.get('/'));
+  const foreign = Object.assign(
+    new Error("ENOENT: no such file or directory, open '/tmp/x'"),
+    { statusCode: 404, code: 'ENOENT' },
+  );
+
+  Object.defineProperty(req, 'query', {
+    configurable: true,
+    get() {
+      throw foreign;
+    },
+  });
+
+  const err = await compose([query({ id: rule.string() })])(ctx).then(
+    () => {
+      throw new Error('expected reject');
+    },
+    (e: unknown) => e,
+  );
+  expect(err).toBeInstanceOf(HttpError);
+  expect(err).toMatchObject({ statusCode: 500, expose: false, cause: foreign });
+  expect((err as HttpError).code).toBeUndefined();
+
+  res.flush();
+});
+
+test('非 Error 抛出包装为 500', async () => {
+  const { ctx, req, res } = await mockServer((agent) => agent.get('/'));
+
+  Object.defineProperty(req, 'query', {
+    configurable: true,
+    get() {
+      throw 'raw';
+    },
+  });
+
+  const err = await compose([query({ id: rule.string() })])(ctx).then(
+    () => {
+      throw new Error('expected reject');
+    },
+    (e: unknown) => e,
+  );
+  expect(err).toBeInstanceOf(HttpError);
+  expect(err).toMatchObject({ statusCode: 500, message: 'raw' });
 
   res.flush();
 });

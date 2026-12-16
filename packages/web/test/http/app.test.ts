@@ -47,7 +47,7 @@ test('body.payload.maxSize 未超限可正常解析', async () => {
     .expect(200, { ok: true });
 });
 
-test('body.formData.maxFileSize 作为应用级上限拒绝过大文件', async () => {
+test('body.formData.maxFileSize 作为应用级上限拒绝过大文件返回 413', async () => {
   const app = new TestWebApp({
     body: { formData: { maxFileSize: 8 } },
     mount: [
@@ -62,10 +62,10 @@ test('body.formData.maxFileSize 作为应用级上限拒绝过大文件', async 
   await supertest(app.listen())
     .post('/')
     .attach('file1', Buffer.from('0123456789abcdef'), 'big.txt')
-    .expect(500);
+    .expect(413);
 });
 
-test('body.formData.maxFields 超限拒绝', async () => {
+test('body.formData.maxFields 超限返回 413', async () => {
   const app = new TestWebApp({
     body: { formData: { maxFields: 2 } },
     mount: [
@@ -84,10 +84,10 @@ test('body.formData.maxFields 超限拒绝', async () => {
     .field('a', '1')
     .field('b', '2')
     .field('c', '3')
-    .expect(500);
+    .expect(413);
 });
 
-test('body.formData.maxFiles 作为应用级上限拒绝过多文件', async () => {
+test('body.formData.maxFiles 作为应用级上限拒绝过多文件返回 413', async () => {
   const app = new TestWebApp({
     body: { formData: { maxFiles: 1 } },
     mount: [
@@ -103,7 +103,7 @@ test('body.formData.maxFiles 作为应用级上限拒绝过多文件', async () 
     .post('/')
     .attach('files', Buffer.from('a'), 'a.txt')
     .attach('files', Buffer.from('b'), 'b.txt')
-    .expect(500);
+    .expect(413);
 });
 
 test('body.formData.maxFileSize 支持字符串单位', async () => {
@@ -121,7 +121,56 @@ test('body.formData.maxFileSize 支持字符串单位', async () => {
   await supertest(app.listen())
     .post('/')
     .attach('file1', Buffer.from('0123456789abcdef'), 'big.txt')
-    .expect(500);
+    .expect(413);
+});
+
+test('body() 缺少 multipart boundary 返回 400', async () => {
+  const app = new TestWebApp({
+    mount: [
+      body({ file1: rule.file() }),
+      middleware.web((ctx) => {
+        ctx.send('ok');
+      }),
+    ],
+  });
+  await supertest(app.listen())
+    .post('/')
+    .set('Content-Type', 'multipart/form-data')
+    .send('not-a-body')
+    .expect(400);
+});
+
+test('body() 空文件返回 400', async () => {
+  const app = new TestWebApp({
+    mount: [
+      body({ file1: rule.file() }),
+      middleware.web((ctx) => {
+        ctx.send('ok');
+      }),
+    ],
+  });
+  await supertest(app.listen())
+    .post('/')
+    .attach('file1', Buffer.alloc(0), 'empty.txt')
+    .expect(400);
+});
+
+test('body() schema 限制文件个数超限返回 413', async () => {
+  const app = new TestWebApp({
+    mount: [
+      body({
+        files: rule.array(rule.file()).length({ max: 1 }),
+      }),
+      middleware.web((ctx) => {
+        ctx.send('ok');
+      }),
+    ],
+  });
+  await supertest(app.listen())
+    .post('/')
+    .attach('files', Buffer.from('a'), 'a.txt')
+    .attach('files', Buffer.from('b'), 'b.txt')
+    .expect(413);
 });
 
 test('5xx 默认不暴露 message，expose: true 才暴露', async () => {

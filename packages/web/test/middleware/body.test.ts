@@ -1,7 +1,11 @@
 import { expect, test, vitest } from 'vitest';
 import { mockServer } from '../fixture/mock-server';
-import { body, getFileUploadOptions } from '../../src';
-import { DEFAULT_MAX_FILES } from '../../src/middleware/parse-body';
+import { body, getFileUploadOptions, HttpError } from '../../src';
+import {
+  DEFAULT_MAX_FILES,
+  internalEnsureBodyKey,
+  type ParseBodyProps,
+} from '../../src/middleware/parse-body';
 import { OpenAPI, compose, rule, schema } from '@aomex/common';
 
 test('getFileUploadOptions：按 schema 收集文件字段与 maxSize', () => {
@@ -367,6 +371,132 @@ test('数据不合法时抛出错误', async () => {
   const fn = compose([body({ test2: rule.number() })]);
   await expect(fn(ctx)).rejects.toThrow();
   expect(spy).toHaveBeenCalledOnce();
+  expect(spy.mock.calls[0]![0]).toBe(422);
+
+  res.flush();
+});
+
+test('ensureBody 抛出的 HttpError 原样上抛', async () => {
+  const { ctx, res } = await mockServer((agent) => agent.post('/').send({}));
+  const wrapped = new HttpError(413, 'options.maxFiles (1) exceeded');
+  (ctx as typeof ctx & ParseBodyProps)[internalEnsureBodyKey] = async () => {
+    throw wrapped;
+  };
+
+  await expect(compose([body({ file: rule.file() })])(ctx)).rejects.toBe(wrapped);
+
+  res.flush();
+});
+
+test('ensureBody 普通 Error 包装为 500', async () => {
+  const { ctx, res } = await mockServer((agent) => agent.post('/').send({}));
+  (ctx as typeof ctx & ParseBodyProps)[internalEnsureBodyKey] = async () => {
+    throw new Error('disk full');
+  };
+
+  const err = await compose([body({})])(ctx).then(
+    () => {
+      throw new Error('expected reject');
+    },
+    (e: unknown) => e,
+  );
+  expect(err).toBeInstanceOf(HttpError);
+  expect(err).toMatchObject({ statusCode: 500, message: 'disk full' });
+
+  res.flush();
+});
+
+test('ensureBody 的 ENOENT 固定 500 且不暴露路径', async () => {
+  const { ctx, res } = await mockServer((agent) => agent.post('/').send({}));
+  const enoent = Object.assign(
+    new Error("ENOENT: no such file or directory, open '/tmp/upload_x'"),
+    { code: 'ENOENT' },
+  );
+  (ctx as typeof ctx & ParseBodyProps)[internalEnsureBodyKey] = async () => {
+    throw enoent;
+  };
+
+  const err = await compose([body({})])(ctx).then(
+    () => {
+      throw new Error('expected reject');
+    },
+    (e: unknown) => e,
+  );
+  expect(err).toBeInstanceOf(HttpError);
+  expect(err).toMatchObject({ statusCode: 500, expose: false });
+  expect((err as HttpError).code).toBeUndefined();
+
+  res.flush();
+});
+
+test('ensureBody 非 Error 抛出包装为 500', async () => {
+  const { ctx, res } = await mockServer((agent) => agent.post('/').send({}));
+  (ctx as typeof ctx & ParseBodyProps)[internalEnsureBodyKey] = async () => {
+    throw 'raw';
+  };
+
+  const err = await compose([body({})])(ctx).then(
+    () => {
+      throw new Error('expected reject');
+    },
+    (e: unknown) => e,
+  );
+  expect(err).toBeInstanceOf(HttpError);
+  expect(err).toMatchObject({ statusCode: 500, message: 'raw' });
+
+  res.flush();
+});
+
+test.each([
+  { label: 'null', thrown: null, message: 'null' },
+  { label: 'undefined', thrown: undefined, message: 'undefined' },
+  { label: '0', thrown: 0, message: '0' },
+  {
+    label: '带 statusCode 的普通对象',
+    thrown: { statusCode: 413, code: 'ENOENT' },
+    message: '[object Object]',
+  },
+])('ensureBody 抛出 $label 固定 500 且不暴露', async ({ thrown, message }) => {
+  const { ctx, res } = await mockServer((agent) => agent.post('/').send({}));
+  (ctx as typeof ctx & ParseBodyProps)[internalEnsureBodyKey] = async () => {
+    throw thrown;
+  };
+
+  const err = await compose([body({})])(ctx).then(
+    () => {
+      throw new Error('expected reject');
+    },
+    (e: unknown) => e,
+  );
+  expect(err).toBeInstanceOf(HttpError);
+  expect(err).toMatchObject({ statusCode: 500, expose: false, message });
+
+  res.flush();
+});
+
+test('外来错误自带 statusCode 与 ENOENT 时仍固定 500', async () => {
+  const { ctx, res } = await mockServer((agent) => agent.post('/').send({}));
+  const foreign = Object.assign(
+    new Error("ENOENT: no such file or directory, open '/tmp/upload_x'"),
+    { statusCode: 413, httpCode: 400, code: 'ENOENT' },
+  );
+  (ctx as typeof ctx & ParseBodyProps)[internalEnsureBodyKey] = async () => {
+    throw foreign;
+  };
+
+  const err = await compose([body({})])(ctx).then(
+    () => {
+      throw new Error('expected reject');
+    },
+    (e: unknown) => e,
+  );
+  expect(err).toBeInstanceOf(HttpError);
+  expect(err).toMatchObject({
+    statusCode: 500,
+    expose: false,
+    cause: foreign,
+  });
+  expect((err as HttpError).code).toBeUndefined();
 
   res.flush();
 });

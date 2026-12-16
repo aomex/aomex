@@ -12,6 +12,7 @@ import {
   type ValidatorToken,
 } from '@aomex/common';
 import { FileValidator, type WebMiddleware } from '../override';
+import { HttpError } from '../utils';
 import {
   DEFAULT_MAX_FILES,
   internalEnsureBodyKey,
@@ -201,10 +202,18 @@ export const body = <T extends ValidatorToken>(
       try {
         await ctx[internalEnsureBodyKey](getFileUploadOptions(fields));
         ctx.body = await validate(ctx.request.body, fields);
-        return next();
       } catch (e) {
-        ctx.throw(e instanceof ValidateDeniedError ? 400 : 500, e as Error);
+        // 语义校验 422；ensureBody 已包好的 HttpError（400/413）原样抛出
+        // 其余意外错误固定 500，不保留 code，避免 ENOENT 被收成 404 并暴露路径
+        if (e instanceof ValidateDeniedError) {
+          return ctx.throw(422, e);
+        }
+        if (e instanceof HttpError) {
+          throw e;
+        }
+        ctx.throw(500, Error.isError(e) ? e : new Error(String(e)));
       }
+      return next();
     },
     openapi: {
       onMethod(methodItem) {

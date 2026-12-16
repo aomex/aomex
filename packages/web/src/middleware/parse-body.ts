@@ -3,10 +3,15 @@ import { bytes } from '@aomex/internal-tools';
 import type { WebMiddleware } from '../override';
 import type { WebContext } from '../http';
 import { i18n } from '../i18n';
-import formidable from 'formidable';
+import type { HttpErrorStatus } from './response-media';
+import { HttpError } from '../utils';
+import formidable, { errors as formidableErrors } from 'formidable';
 import coBody from 'co-body';
 import { unlink } from 'node:fs/promises';
 import { finished } from 'node:stream/promises';
+
+/** formidable ESM 具名导出；@types 为 `export =`，类型提示可能不完整 */
+const FormidableError = formidableErrors.default;
 
 const jsonTypes = <const>['json', 'application/*+json', 'application/csp-report'];
 const formTypes = <const>['urlencoded'];
@@ -186,6 +191,13 @@ const ensureBody = async (
   } catch (e) {
     cleanupFiles();
     request.once('close', cleanupFiles);
+    if (e instanceof FormidableError) {
+      throw new HttpError(
+        (e.httpCode ?? 500) as HttpErrorStatus,
+        e.message || undefined,
+        { cause: e },
+      );
+    }
     throw e;
   }
 };
