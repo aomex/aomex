@@ -1,6 +1,6 @@
 {
   "name": "@aomex/web",
-  "version": "4.20.1",
+  "version": "4.20.2",
   "description": "aomex web层应用",
   "scripts": {
     "prepublishOnly": "tsdown && node ./scripts/patch-dist.mjs"

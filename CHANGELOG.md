@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [4.20.2](https://github.com/aomex/aomex/compare/v4.20.1...v4.20.2) (2026-12-16)
+
+### Bug Fixes
+
+* **web:** 校验失败返回 422，上传解析错误透传客户端状态码 ([b96e710](https://github.com/aomex/aomex/commit/b96e71028c16cda69cd92e4dc34edf119e7c9b99))
+
+
 ## [4.20.1](https://github.com/aomex/aomex/compare/v4.20.0...v4.20.1) (2026-12-15)
 
 ### Bug Fixes
