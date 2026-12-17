@@ -38,8 +38,8 @@
   },
   "peerDependencies": {
     "@aomex/common": "^4.0.0",
-    "@prisma/client": ">=6",
-    "prisma": ">=6"
+    "@prisma/client": ">=7.5.0 <8",
+    "prisma": ">=7.5.0 <8"
   },
   "dependencies": {
     "@prisma/generator-helper": "^7.10.1",

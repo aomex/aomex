@@ -1,0 +1,18 @@
+import { I18n } from '@aomex/common';
+import { zh } from './zh-cn';
+
+/** tk-TM */
+export default I18n.satisfies(zh).define({
+  missing_transaction: 'Müşteride $transaction usuly ýok',
+  invalid_transaction_client: 'Tranzaksiýanyň yzyna çagyryşy nädogry müşderi aldy',
+  nested_transaction_unsupported:
+    'Häzirki tranzaksiýa müşterisi iç-içe tranzaksiýalary goldamaýar',
+  nested_transaction_array:
+    'Eýýäm açylan tranzaksiýada massiw görnüşini ulanyp bolmaýar, yzyna çagyryşy ulanyň',
+  root_only_inside_transaction:
+    'Tranzaksiýa dowam edýärkä {{method}} çagyryp bolmaýar; bu çagyryş tranzaksiýanyň daşyndaky müşderä geçirilmez',
+  invalid_transaction_input:
+    'Eýýäm açylan tranzaksiýada tranzaksiýa argumenti yzyna çagyryş funksiýasy bolmaly',
+  invalid_extends_result: '$extends müşderi obýektini gaýtarmaly',
+  missing_member: '{{method}} tapylmady',
+});
