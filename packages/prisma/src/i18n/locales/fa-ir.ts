@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'در تراکنشِ باز، آرگومان تراکنش باید یک تابع بازفراخوانی باشد',
   invalid_extends_result: '$extends باید یک شیء کلاینت برگرداند',
   missing_member: '{{method}} پیدا نشد',
+  record_already_exists: 'رکورد از قبل وجود دارد',
 });

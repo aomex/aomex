@@ -12,4 +12,5 @@ export default I18n.satisfies(zh).define({
   invalid_transaction_input: '已開啟的事務裡，事務參數必須是回呼函式',
   invalid_extends_result: '$extends 必須傳回用戶端物件',
   missing_member: '找不到 {{method}}',
+  record_already_exists: '記錄已存在',
 });

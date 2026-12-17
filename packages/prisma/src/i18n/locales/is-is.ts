@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Inni í þegar opinni færslu verður færsluviðfang að vera afturkallsfall',
   invalid_extends_result: '$extends verður að skila biðlaraobjekti',
   missing_member: '{{method}} fannst ekki',
+  record_already_exists: 'Færslan er þegar til',
 });

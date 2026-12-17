@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Eýýäm açylan tranzaksiýada tranzaksiýa argumenti yzyna çagyryş funksiýasy bolmaly',
   invalid_extends_result: '$extends müşderi obýektini gaýtarmaly',
   missing_member: '{{method}} tapylmady',
+  record_already_exists: 'Ýazgy eýýäm bar',
 });

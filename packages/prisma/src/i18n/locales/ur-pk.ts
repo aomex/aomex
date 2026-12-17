@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'پہلے سے کھلی ٹرانزیکشن میں ٹرانزیکشن آرگومنٹ کال بیک فنکشن ہونا چاہیے',
   invalid_extends_result: '$extends کو کلائنٹ آبجیکٹ واپس کرنا چاہیے',
   missing_member: '{{method}} نہیں ملا',
+  record_already_exists: 'ریکارڈ پہلے سے موجود ہے',
 });

@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Di dalam transaksi yang sudah terbuka, argumen transaksi harus berupa fungsi callback',
   invalid_extends_result: '$extends harus mengembalikan objek klien',
   missing_member: '{{method}} tidak ditemukan',
+  record_already_exists: 'Rekaman sudah ada',
 });

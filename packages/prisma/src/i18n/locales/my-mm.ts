@@ -12,4 +12,5 @@ export default I18n.satisfies(zh).define({
   invalid_transaction_input: 'ဖွင့်ပြီးသား လုပ်ငန်းစဉ်တွင် လုပ်ငန်းစဉ် အာဂျူမင့်သည် ပြန်ခေါ်ဖန်ရှင် ဖြစ်ရမည်',
   invalid_extends_result: '$extends သည် ကလိုင်းယင့်အရာဝတ္ထုကို ပြန်ပေးရမည်',
   missing_member: '{{method}} ကို ရှာမတွေ့ပါ',
+  record_already_exists: 'မှတ်တမ်း ရှိပြီးသားဖြစ်သည်',
 });

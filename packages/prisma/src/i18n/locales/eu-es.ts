@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Dagoeneko irekitako transakzio batean, transakzioaren argumentuak atzeradei-funtzio bat izan behar du',
   invalid_extends_result: '$extends-ek bezero-objektu bat itzuli behar du',
   missing_member: 'Ezin da {{method}} aurkitu',
+  record_already_exists: 'Erregistroa lehendik dago',
 });

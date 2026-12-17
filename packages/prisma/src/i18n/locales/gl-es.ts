@@ -16,4 +16,5 @@ export default I18n.satisfies(zh).define({
     'Dentro dunha transacción xa aberta, o argumento da transacción debe ser unha función de chamada de retorno',
   invalid_extends_result: '$extends debe devolver un obxecto cliente',
   missing_member: 'Non se atopa {{method}}',
+  record_already_exists: 'O rexistro xa existe',
 });

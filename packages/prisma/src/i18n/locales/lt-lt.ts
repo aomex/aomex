@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Jau atidarytoje transakcijoje transakcijos argumentas turi būti atgalinio iškvietimo funkcija',
   invalid_extends_result: '$extends turi grąžinti kliento objektą',
   missing_member: 'Nepavyko rasti {{method}}',
+  record_already_exists: 'Įrašas jau yra',
 });

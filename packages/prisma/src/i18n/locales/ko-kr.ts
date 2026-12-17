@@ -14,4 +14,5 @@ export default I18n.satisfies(zh).define({
   invalid_transaction_input: '이미 열린 트랜잭션에서는 인수가 콜백 함수여야 합니다',
   invalid_extends_result: '$extends는 클라이언트 객체를 반환해야 합니다',
   missing_member: '{{method}}을(를) 찾을 수 없습니다',
+  record_already_exists: '레코드가 이미 존재합니다',
 });

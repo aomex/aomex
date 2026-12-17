@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'لە مامەڵەیەکی پێشتر کراوەدا، ئارگومێنتی مامەڵە دەبێت فەنکشنی بانگکردنەوە بێت',
   invalid_extends_result: '$extends دەبێت ئۆبجێکتی کلایەنت بگەڕێنێتەوە',
   missing_member: '{{method}} نەدۆزرایەوە',
+  record_already_exists: 'تۆمار پێشتر هەیە',
 });

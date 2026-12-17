@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Σε μια ήδη ανοιχτή συναλλαγή, το όρισμα της συναλλαγής πρέπει να είναι συνάρτηση επιστροφής κλήσης',
   invalid_extends_result: 'Η $extends πρέπει να επιστρέφει αντικείμενο πελάτη',
   missing_member: 'Δεν βρέθηκε η {{method}}',
+  record_already_exists: 'Η εγγραφή υπάρχει ήδη',
 });

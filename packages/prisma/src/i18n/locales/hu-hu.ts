@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Már megnyitott tranzakcióban a tranzakció argumentumának visszahívási függvénynek kell lennie',
   invalid_extends_result: 'A $extends kliensobjektumot kell visszaadjon',
   missing_member: 'A {{method}} nem található',
+  record_already_exists: 'A rekord már létezik',
 });

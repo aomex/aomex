@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Artıq açılmış tranzaksiyada tranzaksiya arqumenti geri çağırış funksiyası olmalıdır',
   invalid_extends_result: '$extends klient obyekti qaytarmalıdır',
   missing_member: '{{method}} tapılmadı',
+  record_already_exists: 'Qeyd artıq mövcuddur',
 });

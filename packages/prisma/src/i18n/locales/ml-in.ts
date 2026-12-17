@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'ഇതിനകം തുറന്ന ട്രാൻസാക്ഷനിൽ ട്രാൻസാക്ഷൻ ആർഗ്യുമെന്റ് ഒരു കോൾബാക്ക് ഫംഗ്ഷനായിരിക്കണം',
   invalid_extends_result: '$extends ഒരു ക്ലയന്റ് ഒബ്ജക്റ്റ് തിരിച്ചു നൽകണം',
   missing_member: '{{method}} കണ്ടെത്താനായില്ല',
+  record_already_exists: 'റെക്കോർഡ് ഇതിനകം നിലവിലുണ്ട്',
 });

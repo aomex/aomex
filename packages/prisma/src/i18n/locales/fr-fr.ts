@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Dans une transaction déjà ouverte, l’argument de transaction doit être une fonction de rappel',
   invalid_extends_result: '$extends doit renvoyer un objet client',
   missing_member: 'Impossible de trouver {{method}}',
+  record_already_exists: 'L’enregistrement existe déjà',
 });

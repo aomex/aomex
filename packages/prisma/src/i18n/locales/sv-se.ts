@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'I en redan öppen transaktion måste transaktionsargumentet vara en återanropsfunktion',
   invalid_extends_result: '$extends måste returnera ett klientobjekt',
   missing_member: 'Hittar inte {{method}}',
+  record_already_exists: 'Posten finns redan',
 });

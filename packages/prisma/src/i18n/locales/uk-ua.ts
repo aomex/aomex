@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'У вже відкритій транзакції аргумент транзакції має бути функцією зворотного виклику',
   invalid_extends_result: '$extends має повернути об’єкт клієнта',
   missing_member: 'Не знайдено {{method}}',
+  record_already_exists: 'Запис уже існує',
 });

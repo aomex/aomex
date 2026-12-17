@@ -14,4 +14,5 @@ export default I18n.satisfies(zh).define({
     'Juba avatud tehingus peab tehingu argument olema tagasikutsefunktsioon',
   invalid_extends_result: '$extends peab tagastama kliendiobjekti',
   missing_member: 'Ei leitud {{method}}',
+  record_already_exists: 'Kirje on juba olemas',
 });

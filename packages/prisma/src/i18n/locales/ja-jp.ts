@@ -16,4 +16,5 @@ export default I18n.satisfies(zh).define({
     'すでに開いているトランザクションでは、引数はコールバック関数でなければなりません',
   invalid_extends_result: '$extends はクライアントオブジェクトを返さなければなりません',
   missing_member: '{{method}} が見つかりません',
+  record_already_exists: 'レコードは既に存在します',
 });

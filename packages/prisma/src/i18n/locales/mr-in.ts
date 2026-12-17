@@ -13,4 +13,5 @@ export default I18n.satisfies(zh).define({
     'आधीच उघडलेल्या व्यवहारात व्यवहार अर्ग्युमेंट कॉलबॅक फंक्शन असणे आवश्यक आहे',
   invalid_extends_result: '$extends ने क्लायंट ऑब्जेक्ट परत करणे आवश्यक आहे',
   missing_member: '{{method}} सापडले नाही',
+  record_already_exists: 'रेकॉर्ड आधीपासून अस्तित्वात आहे',
 });

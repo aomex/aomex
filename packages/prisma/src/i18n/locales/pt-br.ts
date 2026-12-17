@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Em uma transação já aberta, o argumento da transação deve ser uma função de callback',
   invalid_extends_result: '$extends deve retornar um objeto cliente',
   missing_member: 'Não foi possível encontrar {{method}}',
+  record_already_exists: 'O registro já existe',
 });

@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Во веќе отворена трансакција аргументот на трансакцијата мора да биде функција за повратен повик',
   invalid_extends_result: '$extends мора да врати објект клиент',
   missing_member: 'Не е пронајден {{method}}',
+  record_already_exists: 'Записот веќе постои',
 });

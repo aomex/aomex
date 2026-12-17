@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'V že odprti transakciji mora biti argument transakcije funkcija povratnega klica',
   invalid_extends_result: '$extends mora vrniti predmet odjemalca',
   missing_member: '{{method}} ni mogoče najti',
+  record_already_exists: 'Zapis že obstaja',
 });

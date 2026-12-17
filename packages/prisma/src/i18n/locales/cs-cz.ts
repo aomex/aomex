@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'V již otevřené transakci musí být argument transakce funkce zpětného volání',
   invalid_extends_result: '$extends musí vrátit objekt klienta',
   missing_member: '{{method}} nebyl nalezen',
+  record_already_exists: 'Záznam již existuje',
 });

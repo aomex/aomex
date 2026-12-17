@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'In idirbheart atá oscailte cheana, caithfidh argóint na hidirbhirt a bheith ina feidhm aisghlao',
   invalid_extends_result: 'Caithfidh $extends réad cliant a thabhairt ar ais',
   missing_member: 'Ní féidir {{method}} a aimsiú',
+  record_already_exists: 'Tá an taifead ann cheana',
 });

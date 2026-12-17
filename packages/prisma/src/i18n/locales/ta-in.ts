@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'ஏற்கனவே திறந்த பரிவர்த்தனையில் பரிவர்த்தனை மதிப்புரு அழைப்புக்குத் திரும்பும் செயல்பாடாக இருக்க வேண்டும்',
   invalid_extends_result: '$extends ஒரு கிளையண்ட் பொருளைத் திருப்ப வேண்டும்',
   missing_member: '{{method}} கிடைக்கவில்லை',
+  record_already_exists: 'பதிவு ஏற்கனவே உள்ளது',
 });

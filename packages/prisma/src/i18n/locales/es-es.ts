@@ -16,4 +16,5 @@ export default I18n.satisfies(zh).define({
     'Dentro de una transacción ya abierta, el argumento de la transacción debe ser una función de retrollamada',
   invalid_extends_result: '$extends debe devolver un objeto cliente',
   missing_member: 'No se encuentra {{method}}',
+  record_already_exists: 'El registro ya existe',
 });

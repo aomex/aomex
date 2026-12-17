@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Jau atvērtā transakcijā transakcijas argumentam jābūt atzvana funkcijai',
   invalid_extends_result: '$extends jāatgriež klienta objekts',
   missing_member: 'Nevar atrast {{method}}',
+  record_already_exists: 'Ieraksts jau pastāv',
 });

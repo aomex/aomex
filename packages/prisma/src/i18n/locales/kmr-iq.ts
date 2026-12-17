@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Di danûstendineke jixwe vekirî de divê argumana danûstendinê fonksiyoneke vegerê be',
   invalid_extends_result: '$extends divê tiştekî xerîdar vegerîne',
   missing_member: '{{method}} nehat dîtin',
+  record_already_exists: 'Tomar jixwe heye',
 });

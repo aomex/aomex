@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'I en allerede åpen transaksjon må transaksjonsargumentet være en tilbakekallsfunksjon',
   invalid_extends_result: '$extends må returnere et klientobjekt',
   missing_member: 'Finner ikke {{method}}',
+  record_already_exists: 'Posten finnes allerede',
 });

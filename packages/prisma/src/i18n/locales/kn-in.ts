@@ -12,4 +12,5 @@ export default I18n.satisfies(zh).define({
   invalid_transaction_input: 'ಈಗಾಗಲೇ ತೆರೆದ ವಹಿವಾಟಿನಲ್ಲಿ ವಹಿವಾಟಿನ ಆರ್ಗ್ಯುಮೆಂಟ್ ಕಾಲ್‌ಬ್ಯಾಕ್ ಫಂಕ್ಷನ್ ಆಗಿರಬೇಕು',
   invalid_extends_result: '$extends ಕ್ಲೈಂಟ್ ವಸ್ತುವನ್ನು ಹಿಂದಿರುಗಿಸಬೇಕು',
   missing_member: '{{method}} ಸಿಗಲಿಲ್ಲ',
+  record_already_exists: 'ದಾಖಲೆ ಈಗಾಗಲೇ ಅಸ್ತಿತ್ವದಲ್ಲಿದೆ',
 });

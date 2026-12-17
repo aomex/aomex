@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Արդեն բացված գործարքում գործարքի արգումենտը պետք է լինի հետադարձ կանչի ֆունկցիա',
   invalid_extends_result: '$extends-ը պետք է վերադարձնի կլիենտի օբյեկտ',
   missing_member: '{{method}} չի գտնվել',
+  record_already_exists: 'Գրառումն արդեն գոյություն ունի',
 });

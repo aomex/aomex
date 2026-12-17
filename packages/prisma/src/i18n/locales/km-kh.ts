@@ -13,4 +13,5 @@ export default I18n.satisfies(zh).define({
     'ក្នុងប្រតិបត្តិការដែលបានបើករួចហើយ អាគុយម៉ង់ប្រតិបត្តិការត្រូវតែជាអនុគមន៍កាលបាក់',
   invalid_extends_result: '$extends ត្រូវតែត្រឡប់វត្ថុអតិថិជន',
   missing_member: 'រកមិនឃើញ {{method}}',
+  record_already_exists: 'កំណត់ត្រាមានរួចហើយ',
 });

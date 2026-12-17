@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'I en allerede åben transaktion skal transaktionsargumentet være en callback-funktion',
   invalid_extends_result: '$extends skal returnere et klientobjekt',
   missing_member: 'Kan ikke finde {{method}}',
+  record_already_exists: 'Posten findes allerede',
 });

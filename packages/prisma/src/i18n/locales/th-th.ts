@@ -13,4 +13,5 @@ export default I18n.satisfies(zh).define({
     'ในทรานแซกชันที่เปิดอยู่แล้ว อาร์กิวเมนต์ของทรานแซกชันต้องเป็นฟังก์ชันคอลแบ็ก',
   invalid_extends_result: '$extends ต้องคืนค่าอ็อบเจกต์ไคลเอนต์',
   missing_member: 'ไม่พบ {{method}}',
+  record_already_exists: 'ระเบียนมีอยู่แล้ว',
 });

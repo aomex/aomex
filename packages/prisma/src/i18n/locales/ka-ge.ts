@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'უკვე გახსნილ ტრანზაქციაში ტრანზაქციის არგუმენტი უნდა იყოს უკუგამოძახების ფუნქცია',
   invalid_extends_result: '$extends-მა უნდა დააბრუნოს კლიენტის ობიექტი',
   missing_member: '{{method}} ვერ მოიძებნა',
+  record_already_exists: 'ჩანაწერი უკვე არსებობს',
 });

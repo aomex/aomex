@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Ашылып қойған транзакцияда транзакция аргументі кері шақыру функциясы болуы керек',
   invalid_extends_result: '$extends клиент нысанын қайтаруы керек',
   missing_member: '{{method}} табылмады',
+  record_already_exists: 'Жазба бұрыннан бар',
 });

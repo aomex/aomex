@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Ва ўжо адкрытай транзакцыі аргумент транзакцыі павінен быць функцыяй зваротнага выкліку',
   invalid_extends_result: '$extends павінен вяртаць аб’ект кліента',
   missing_member: 'Не ўдалося знайсці {{method}}',
+  record_already_exists: 'Запіс ужо існуе',
 });

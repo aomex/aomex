@@ -16,4 +16,5 @@ export default I18n.satisfies(zh).define({
     'Numa transação já aberta, o argumento da transação tem de ser uma função de retorno',
   invalid_extends_result: '$extends tem de devolver um objeto cliente',
   missing_member: 'Não foi possível encontrar {{method}}',
+  record_already_exists: 'O registo já existe',
 });

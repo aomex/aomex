@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Allaqachon ochilgan tranzaksiyada tranzaksiya argumenti qayta chaqiruv funksiyasi bo‘lishi kerak',
   invalid_extends_result: '$extends mijoz obyektini qaytarishi kerak',
   missing_member: '{{method}} topilmadi',
+  record_already_exists: 'Yozuv allaqachon mavjud',
 });

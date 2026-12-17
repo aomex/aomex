@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Zaten açılmış bir işlemde işlem bağımsız değişkeni bir geri çağrı işlevi olmalıdır',
   invalid_extends_result: '$extends bir istemci nesnesi döndürmelidir',
   missing_member: '{{method}} bulunamadı',
+  record_already_exists: 'Kayıt zaten mevcut',
 });

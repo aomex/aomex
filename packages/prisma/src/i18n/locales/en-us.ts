@@ -14,4 +14,5 @@ export const en = I18n.satisfies(zh).define({
     'Inside an open transaction, the argument must be a callback',
   invalid_extends_result: '$extends must return a client object',
   missing_member: 'Cannot find {{method}}',
+  record_already_exists: 'The record already exists',
 });

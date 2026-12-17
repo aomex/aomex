@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Într-o tranzacție deja deschisă, argumentul tranzacției trebuie să fie o funcție de apel invers',
   invalid_extends_result: '$extends trebuie să returneze un obiect client',
   missing_member: '{{method}} nu a fost găsit',
+  record_already_exists: 'Înregistrarea există deja',
 });

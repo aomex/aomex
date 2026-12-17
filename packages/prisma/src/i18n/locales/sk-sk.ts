@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'V už otvorenej transakcii musí byť argument transakcie funkcia spätného volania',
   invalid_extends_result: '$extends musí vrátiť objekt klienta',
   missing_member: '{{method}} sa nenašiel',
+  record_already_exists: 'Záznam už existuje',
 });

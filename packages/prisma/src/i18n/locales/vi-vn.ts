@@ -16,4 +16,5 @@ export default I18n.satisfies(zh).define({
     'Trong giao dịch đã mở, đối số giao dịch phải là hàm gọi lại',
   invalid_extends_result: '$extends phải trả về đối tượng máy khách',
   missing_member: 'Không tìm thấy {{method}}',
+  record_already_exists: 'Bản ghi đã tồn tại',
 });

@@ -13,4 +13,5 @@ export default I18n.satisfies(zh).define({
   invalid_transaction_input: 'पहले से खुले ट्रांज़ैक्शन में ट्रांज़ैक्शन तर्क कॉलबैक फ़ंक्शन होना चाहिए',
   invalid_extends_result: '$extends को क्लाइंट ऑब्जेक्ट लौटाना होगा',
   missing_member: '{{method}} नहीं मिला',
+  record_already_exists: 'रिकॉर्ड पहले से मौजूद है',
 });

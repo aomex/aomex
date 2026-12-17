@@ -16,4 +16,5 @@ export default I18n.satisfies(zh).define({
     'In einer bereits geöffneten Transaktion muss das Transaktionsargument eine Rückruffunktion sein',
   invalid_extends_result: '$extends muss ein Client-Objekt zurückgeben',
   missing_member: '{{method}} wurde nicht gefunden',
+  record_already_exists: 'Der Datensatz ist bereits vorhanden',
 });

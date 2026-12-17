@@ -16,4 +16,5 @@ export default I18n.satisfies(zh).define({
     'W już otwartej transakcji argument transakcji musi być funkcją zwrotną',
   invalid_extends_result: '$extends musi zwrócić obiekt klienta',
   missing_member: 'Nie znaleziono {{method}}',
+  record_already_exists: 'Rekord już istnieje',
 });

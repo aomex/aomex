@@ -14,4 +14,5 @@ export default I18n.satisfies(zh).define({
     'בתוך טרנזקציה שכבר פתוחה, ארגומנט הטרנזקציה חייב להיות פונקציית קריאה חוזרת',
   invalid_extends_result: '$extends חייב להחזיר אובייקט לקוח',
   missing_member: 'לא נמצא {{method}}',
+  record_already_exists: 'הרשומה כבר קיימת',
 });

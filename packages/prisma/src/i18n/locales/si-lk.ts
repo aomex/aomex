@@ -13,4 +13,5 @@ export default I18n.satisfies(zh).define({
   invalid_transaction_input: 'දැනටමත් විවෘත ගනුදෙනුවක් තුළ ගනුදෙනු තර්කය ආපසු ඇමතුම් ශ්‍රිතයක් විය යුතුය',
   invalid_extends_result: '$extends ක්ලයන්ට් වස්තුවක් ආපසු දිය යුතුය',
   missing_member: '{{method}} සොයාගත නොහැක',
+  record_already_exists: 'වාර්තාව දැනටමත් පවතී',
 });

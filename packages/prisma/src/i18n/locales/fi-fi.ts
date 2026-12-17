@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Jo avatussa tapahtumassa tapahtuman argumentin on oltava takaisinkutsufunktio',
   invalid_extends_result: '$extendsin on palautettava asiakasobjekti',
   missing_member: 'Kohdetta {{method}} ei löydy',
+  record_already_exists: 'Tietue on jo olemassa',
 });

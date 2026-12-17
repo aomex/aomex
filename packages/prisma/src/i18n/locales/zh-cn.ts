@@ -10,4 +10,5 @@ export const zh = I18n.define({
   invalid_transaction_input: '已打开的事务里，事务参数必须是回调函数',
   invalid_extends_result: '$extends 必须返回客户端对象',
   missing_member: '找不到 {{method}}',
+  record_already_exists: '记录已存在',
 });

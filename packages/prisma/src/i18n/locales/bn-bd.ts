@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'ইতিমধ্যে খোলা ট্রানজ্যাকশনে ট্রানজ্যাকশন আর্গুমেন্ট একটি কলব্যাক ফাংশন হতে হবে',
   invalid_extends_result: '$extends অবশ্যই একটি ক্লায়েন্ট অবজেক্ট ফেরত দেবে',
   missing_member: '{{method}} পাওয়া যায়নি',
+  record_already_exists: 'রেকর্ড ইতিমধ্যে বিদ্যমান',
 });

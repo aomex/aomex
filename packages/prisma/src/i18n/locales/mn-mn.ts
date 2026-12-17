@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Аль хэдийн нээгдсэн гүйлгээнд гүйлгээний аргумент буцаалт дуудлагын функц байх ёстой',
   invalid_extends_result: '$extends клиент объект буцаах ёстой',
   missing_member: '{{method}} олдсонгүй',
+  record_already_exists: 'Бичлэг аль хэдийн байна',
 });

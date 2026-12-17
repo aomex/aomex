@@ -16,4 +16,5 @@ export default I18n.satisfies(zh).define({
     'Dins d’una transacció ja oberta, l’argument de la transacció ha de ser una funció de crida de retorn',
   invalid_extends_result: '$extends ha de retornar un objecte client',
   missing_member: 'No s’ha trobat {{method}}',
+  record_already_exists: 'El registre ja existeix',
 });

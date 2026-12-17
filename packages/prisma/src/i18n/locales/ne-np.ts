@@ -12,4 +12,5 @@ export default I18n.satisfies(zh).define({
   invalid_transaction_input: 'खुलेको कारोबारभित्र कारोबार तर्क कलब्याक फलन हुनुपर्छ',
   invalid_extends_result: '$extends ले क्लाइन्ट वस्तु फर्काउनुपर्छ',
   missing_member: '{{method}} फेला परेन',
+  record_already_exists: 'रेकर्ड पहिले नै अवस्थित छ',
 });

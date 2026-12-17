@@ -14,4 +14,5 @@ export default I18n.satisfies(zh).define({
     'داخل معاملة مفتوحة بالفعل، يجب أن يكون وسيط المعاملة دالة رد نداء',
   invalid_extends_result: 'يجب أن تُرجع $extends كائن عميل',
   missing_member: 'تعذر العثور على {{method}}',
+  record_already_exists: 'السجل موجود بالفعل',
 });

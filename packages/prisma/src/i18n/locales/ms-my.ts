@@ -15,4 +15,5 @@ export default I18n.satisfies(zh).define({
     'Dalam transaksi yang sudah dibuka, argumen transaksi mestilah fungsi panggil balik',
   invalid_extends_result: '$extends mesti memulangkan objek klien',
   missing_member: '{{method}} tidak dijumpai',
+  record_already_exists: 'Rekod sudah wujud',
 });
