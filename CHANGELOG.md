@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.30.10](https://github.com/aomex/aomex/compare/v3.30.9...v3.30.10) (2026-12-18)
+
+
+### Bug Fixes
+
+* **cron:** 支持 SIGTERM 信号优雅停止定时任务 ([f11afc2](https://github.com/aomex/aomex/commit/f11afc2f64222d992d6c4ced52c9a93ec74cd421))
+
+
+
+
+
 ## [3.30.9](https://github.com/aomex/aomex/compare/v3.30.8...v3.30.9) (2026-12-02)
 
 
