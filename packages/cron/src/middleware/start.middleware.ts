@@ -90,11 +90,13 @@ export const start = (opts: CronsOptions) => {
       const PORT = opts.port || DEFAULT_PORT;
       server.listen(PORT);
 
-      // CTRL + C
-      // 子进程也会被立即杀死，但是task.start仍然在生产任务
-      process.once('SIGINT', async () => {
+      const onSignal = () => {
         stopTasks();
-      });
+      };
+      // CTRL + C
+      process.once('SIGINT', onSignal);
+      // docker stop / k8s 等（需自行设置足够的超时时间，否则无法优雅关闭定时任务）
+      process.once('SIGTERM', onSignal);
 
       await Promise.all(crontab.map((cron) => cron.start()));
       // 确保执行中的任务已经完成
