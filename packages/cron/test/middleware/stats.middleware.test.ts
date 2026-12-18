@@ -126,3 +126,22 @@ test('监听了无效的端口', { timeout: 9_000 }, async () => {
 
   spy.mockRestore();
 });
+
+test('收到SIGINT时断开连接并结束', { timeout: 9_000 }, async () => {
+  const connected = Promise.withResolvers<void>();
+  const server = createServer((socket) => {
+    socket.on('data', () => {
+      connected.resolve();
+    });
+  });
+  server.listen(port);
+
+  const app = new TestConsoleApp({
+    mount: [stats({ commanders: '', port })],
+  });
+  const runPromise = app.run('cron:stats');
+  await connected.promise;
+  process.emit('SIGINT');
+  await expect(runPromise).resolves.toBe(0);
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+});

@@ -17,24 +17,22 @@ export const stats = (opts: CronsOptions): ConsoleMiddleware => {
       ctx.commandMatched = true;
 
       const { port } = opts;
+      let timer: NodeJS.Timeout | undefined;
       const client = net.createConnection({ port }, () => {
         client.write(commandName);
-        const timer = setInterval(() => {
+        timer = setInterval(() => {
           client.write(commandName);
         }, 600);
-        client.on('error', () => {
-          clearInterval(timer);
-        });
-        client.on('close', () => {
-          clearInterval(timer);
-        });
       });
 
       const logSession = terminal.createSession();
 
       const { resolve, reject, promise } = Promise.withResolvers();
-      // 多次resolve不会报错
-      client.on('close', resolve);
+      // 多次resolve不会报错；error / destroy 之后都会走到 close，定时器只在这里清
+      client.on('close', () => {
+        clearInterval(timer);
+        resolve(undefined);
+      });
       client.on('error', (err) => {
         // @ts-expect-error
         if (err.code === CONNECT_REFUSED) {
@@ -43,6 +41,10 @@ export const stats = (opts: CronsOptions): ConsoleMiddleware => {
         } else {
           reject(err);
         }
+      });
+      // ConsoleApp 的 SIGINT 只 exit() 不 process.exit；必须关掉 TCP，否则 await 挂起要按第二次
+      process.once('SIGINT', () => {
+        client.destroy();
       });
       client.on('data', async (data) => {
         // 数据可能会堆积下发，直接用JSON.parse容易出错
