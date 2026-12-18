@@ -201,6 +201,35 @@ test('控制连接出错时写入 logger', async () => {
   error.mockRestore();
 });
 
+test.each(['SIGINT', 'SIGTERM'] as const)(
+  '收到%s时停止任务',
+  { timeout: 9_000 },
+  async (signal) => {
+    const stopSpy = vitest.spyOn(Cron.prototype, 'stop');
+    const startSpy = vitest
+      .spyOn(Cron.prototype, 'start')
+      .mockImplementation(async function (this: Cron) {
+        while (!this.stopping) {
+          await sleep(50);
+        }
+      });
+    const app = new TestConsoleApp({
+      mount: [
+        start({ commanders: join(testDir, 'mock', 'commanders', 'start.cmd.ts'), port }),
+      ],
+    });
+    const promise = app.run('cron:start');
+    await sleep(500);
+
+    process.emit(signal);
+    await expect(promise).resolves.toBe(0);
+    expect(stopSpy).toHaveBeenCalled();
+
+    startSpy.mockRestore();
+    stopSpy.mockRestore();
+  },
+);
+
 test('不是cron:start指令则继续往后执行', async () => {
   const spy = vitest.fn();
   const app = new TestConsoleApp({
