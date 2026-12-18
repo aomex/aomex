@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.23.0](https://github.com/aomex/aomex/compare/v4.22.0...v4.23.0) (2026-12-18)
+
+### Bug Fixes
+
+* **cron:** 支持 SIGTERM 信号优雅停止定时任务 ([d9111da](https://github.com/aomex/aomex/commit/d9111da9968e1ef40f5845cc7e7d56468ab732f2))
+
+### Features
+
+* **prisma:** 事务内通过原客户端访问时自动进入当前事务 ([e4fed6a](https://github.com/aomex/aomex/commit/e4fed6a518c0e681ac686b9e1910abbbd8a8a61e))
+* **prisma:** 新增唯一键冲突中间件与 isDuplicateKey ([4d3a350](https://github.com/aomex/aomex/commit/4d3a350b4e38081dd7ed4f0b53000a8645cec14f))
+
+
 # [4.22.0](https://github.com/aomex/aomex/compare/v4.21.0...v4.22.0) (2026-12-16)
 
 ### Features

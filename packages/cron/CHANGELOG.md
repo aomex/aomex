@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.23.0](https://github.com/aomex/aomex/compare/v4.22.0...v4.23.0) (2026-12-18)
+
+### Bug Fixes
+
+* **cron:** 支持 SIGTERM 信号优雅停止定时任务 ([d9111da](https://github.com/aomex/aomex/commit/d9111da9968e1ef40f5845cc7e7d56468ab732f2))
+
+
 # [4.22.0](https://github.com/aomex/aomex/compare/v4.21.0...v4.22.0) (2026-12-16)
 
 **Note:** Version bump only for package @aomex/cron
