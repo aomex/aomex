@@ -170,6 +170,51 @@ describe('自增', () => {
     await store.increaseValue('foo');
     await expect(store.ttlKey('foo')).resolves.toBeGreaterThan(3000);
   });
+
+  test('durationOnCreate 仅在结果为 1 时写入 TTL', async () => {
+    const store = createStore();
+    await expect(store.increaseValue('foo', { durationOnCreateMS: 5_000 })).resolves.toBe(
+      1,
+    );
+    await expect(store.ttlKey('foo')).resolves.toBeGreaterThan(3_000);
+    await expect(
+      store.increaseValue('foo', { durationOnCreateMS: 60_000 }),
+    ).resolves.toBe(2);
+    await expect(store.ttlKey('foo')).resolves.toBeLessThanOrEqual(5_000);
+  });
+
+  test('durationOnIncrement 每次加一都重设 TTL', async () => {
+    const store = createStore();
+    await expect(
+      store.increaseValue('foo', { durationOnIncrementMS: 5_000 }),
+    ).resolves.toBe(1);
+    await expect(store.ttlKey('foo')).resolves.toBeGreaterThan(3_000);
+    await expect(
+      store.increaseValue('foo', { durationOnIncrementMS: 60_000 }),
+    ).resolves.toBe(2);
+    await expect(store.ttlKey('foo')).resolves.toBeGreaterThan(50_000);
+  });
+
+  test('durationOnCreate 非法时长在加一前失败', async () => {
+    const store = createStore();
+    for (const durationOnCreateMS of [1.5, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await expect(
+        store.increaseValue('foo', { durationOnCreateMS }),
+      ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值不是整数]`);
+      await expect(store.getValue('foo')).resolves.toBeNull();
+    }
+  });
+
+  test('durationOnIncrement 非法时长在加一前失败', async () => {
+    const store = createStore();
+    await store.setValue('foo', '3');
+    for (const durationOnIncrementMS of [1.5, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await expect(
+        store.increaseValue('foo', { durationOnIncrementMS }),
+      ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值不是整数]`);
+      await expect(store.getValue('foo')).resolves.toBe('3');
+    }
+  });
 });
 
 describe('自减', () => {
@@ -294,6 +339,26 @@ describe('数组操作', () => {
     await expect(store.increaseValue('foo')).rejects.toThrowErrorMatchingInlineSnapshot(
       `[Error: 值的类型不正确]`,
     );
+  });
+
+  test('列表键带 durationOnCreate 不能自增', async () => {
+    const store = createStore();
+    await store.leftPushValue('foo', 'bar');
+    await expect(
+      store.increaseValue('foo', { durationOnCreateMS: 5_000 }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值的类型不正确]`);
+    await expect(store.ttlKey('foo')).resolves.toBe(-1);
+    await expect(store.rightPopValue('foo')).resolves.toBe('bar');
+  });
+
+  test('列表键带 durationOnIncrement 不能自增', async () => {
+    const store = createStore();
+    await store.leftPushValue('foo', 'bar');
+    await expect(
+      store.increaseValue('foo', { durationOnIncrementMS: 5_000 }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值的类型不正确]`);
+    await expect(store.ttlKey('foo')).resolves.toBe(-1);
+    await expect(store.rightPopValue('foo')).resolves.toBe('bar');
   });
 
   test('数组清空后可以自增', async () => {

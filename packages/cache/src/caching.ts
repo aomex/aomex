@@ -24,6 +24,15 @@ export namespace Caching {
 
   /** 缓存键：字符串或 `CacheKey` */
   export type Key = string | CacheKey;
+
+  /**
+   * `increment` 的可选参数，二者互斥。
+   * `durationOnCreate`：加一后的值为 `1` 时设置的过期时间；之后再加一只改数值，已有 TTL 不动。
+   * `durationOnIncrement`：每次加一都重设这段过期时间。
+   */
+  export type IncrementOptions =
+    | { durationOnCreate: DurationInput; durationOnIncrement?: never }
+    | { durationOnIncrement: DurationInput; durationOnCreate?: never };
 }
 
 /** singleFlight 临时结果：成功带值，失败带错误文案供等待方复现 */
@@ -225,15 +234,33 @@ export class Caching<T extends CacheAdapter = CacheAdapter> {
   /**
    * 将key中储存的数字值增一。如果key不存在，那么key的值会先被初始化为0，然后再执行操作。如果值包含错误的类型，或字符串类型的值不能表示为数字，那么返回一个错误。
    *
+   * 传入 `{ durationOnCreate }` 时，仅当加一结果为 `1` 才设置过期；之后再加一不刷新 TTL。
+   * 传入 `{ durationOnIncrement }` 时，每次加一都重设过期。加一与这次过期在同一次存储操作里完成。
+   *
    * ```typescript
    * await cache.increment('foo'); // 1
    * await cache.increment('foo'); // 2
    * await cache.increment('foo'); // 3
+   * await cache.increment('bar', { durationOnCreate: '12min' }); // 1，并带上过期
+   * await cache.increment('bar', { durationOnCreate: '12min' }); // 2，TTL 不动
+   * await cache.increment('baz', { durationOnIncrement: '12min' }); // 1，并带上过期
+   * await cache.increment('baz', { durationOnIncrement: '12min' }); // 2，TTL 重新计时
    * ```
    */
-  async increment(key: Caching.Key): Promise<number> {
+  async increment(key: Caching.Key, options?: Caching.IncrementOptions): Promise<number> {
     await this.ensureReady();
-    return this.adapter.increaseValue(this.resolveKey(key));
+    const resolved = this.resolveKey(key);
+    if (options === undefined) {
+      return this.adapter.increaseValue(resolved);
+    }
+    if (options.durationOnCreate !== undefined) {
+      return this.adapter.increaseValue(resolved, {
+        durationOnCreateMS: parseDuration(options.durationOnCreate),
+      });
+    }
+    return this.adapter.increaseValue(resolved, {
+      durationOnIncrementMS: parseDuration(options.durationOnIncrement),
+    });
   }
 
   /**

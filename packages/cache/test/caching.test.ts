@@ -168,7 +168,50 @@ test('自增', async () => {
   await expect(cache.increment('foo')).resolves.toBe(1);
   expect(spy).toHaveBeenLastCalledWith('foo');
 
+  await expect(cache.increment('foo', { durationOnCreate: 20 })).resolves.toBe(1);
+  expect(spy).toHaveBeenLastCalledWith('foo', { durationOnCreateMS: 20 });
+  await expect(cache.increment('bar', { durationOnCreate: '1 minute' })).resolves.toBe(1);
+  expect(spy).toHaveBeenLastCalledWith('bar', { durationOnCreateMS: 60_000 });
+  await expect(
+    cache.increment(CacheKey.key('baz'), { durationOnCreate: '2 months' }),
+  ).resolves.toBe(1);
+  expect(spy).toHaveBeenLastCalledWith(CacheKey.key('baz')['value'], {
+    durationOnCreateMS: 5_184_000_000,
+  });
+  await expect(cache.increment('qux', { durationOnIncrement: 30 })).resolves.toBe(1);
+  expect(spy).toHaveBeenLastCalledWith('qux', { durationOnIncrementMS: 30 });
+  await expect(
+    cache.increment('quux', { durationOnIncrement: '1 minute' }),
+  ).resolves.toBe(1);
+  expect(spy).toHaveBeenLastCalledWith('quux', { durationOnIncrementMS: 60_000 });
+
   spy.mockRestore();
+});
+
+test('自增 durationOnCreate 非法时长会抛错', async () => {
+  const memory = new Caching(new CacheMemoryAdapter());
+  await expect(
+    memory.increment('foo', { durationOnCreate: -1 }),
+  ).rejects.toThrowErrorMatchingInlineSnapshot(`[RangeError: 无效的时长：-1]`);
+  await expect(memory.get('foo')).resolves.toBeNull();
+  await expect(
+    memory.increment('foo', { durationOnCreate: 1.5 }),
+  ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值不是整数]`);
+  await expect(memory.get('foo')).resolves.toBeNull();
+  await internalDestroyServices();
+});
+
+test('自增 durationOnIncrement 非法时长会抛错', async () => {
+  const memory = new Caching(new CacheMemoryAdapter());
+  await expect(
+    memory.increment('foo', { durationOnIncrement: -1 }),
+  ).rejects.toThrowErrorMatchingInlineSnapshot(`[RangeError: 无效的时长：-1]`);
+  await expect(memory.get('foo')).resolves.toBeNull();
+  await expect(
+    memory.increment('foo', { durationOnIncrement: 1.5 }),
+  ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值不是整数]`);
+  await expect(memory.get('foo')).resolves.toBeNull();
+  await internalDestroyServices();
 });
 
 test('自减', async () => {

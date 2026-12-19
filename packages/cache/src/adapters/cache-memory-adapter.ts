@@ -89,8 +89,29 @@ export class CacheMemoryAdapter extends CacheAdapter {
     return popValue;
   }
 
-  override async increaseValue(key: string): Promise<number> {
-    return this.changeInteger(key, 1);
+  override async increaseValue(
+    key: string,
+    options?: CacheAdapter.IncreaseOptions,
+  ): Promise<number> {
+    if (options !== undefined) {
+      if (options.durationOnIncrementMS !== undefined) {
+        this.assertIncreaseDurationMS(options.durationOnIncrementMS);
+      }
+      if (options.durationOnCreateMS !== undefined) {
+        this.assertIncreaseDurationMS(options.durationOnCreateMS);
+      }
+    }
+    const next = this.changeInteger(key, 1);
+    if (options === undefined) return next;
+    if (options.durationOnIncrementMS !== undefined) {
+      const entry = this.data.get(key)!;
+      entry.expires = Date.now() + options.durationOnIncrementMS;
+      return next;
+    }
+    if (next !== 1) return next;
+    const entry = this.data.get(key)!;
+    entry.expires = Date.now() + options.durationOnCreateMS;
+    return next;
   }
 
   override async decreaseValue(key: string): Promise<number> {

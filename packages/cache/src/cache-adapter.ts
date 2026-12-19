@@ -1,4 +1,5 @@
 import type { AtomicFlow } from './atomic/flow';
+import { i18n } from './i18n';
 
 export abstract class CacheAdapter {
   async connect() {}
@@ -29,7 +30,16 @@ export abstract class CacheAdapter {
   ): Promise<boolean>;
   abstract deleteValue(key: string): Promise<boolean>;
   abstract deleteAllValues(): Promise<boolean>;
-  abstract increaseValue(key: string): Promise<number>;
+  /**
+   * 将 key 中的整数加一。
+   * `durationOnCreateMS`：仅当加一结果为 `1` 才设置过期；之后再加一不刷新 TTL。
+   * `durationOnIncrementMS`：每次加一都重设过期。
+   * 未传选项时对齐 Redis `INCR`：只改数值。
+   */
+  abstract increaseValue(
+    key: string,
+    options?: CacheAdapter.IncreaseOptions,
+  ): Promise<number>;
   abstract decreaseValue(key: string): Promise<number>;
   abstract expireKey(key: string, durationMS: number): Promise<boolean>;
   abstract ttlKey(key: string): Promise<number>;
@@ -44,4 +54,21 @@ export abstract class CacheAdapter {
     keys: string[],
     argv: string[],
   ): Promise<string>;
+
+  /** 加一过期时长必须是非负整数毫秒，对齐 Redis `PEXPIRE`。 */
+  protected assertIncreaseDurationMS(durationMS: number): void {
+    if (!Number.isInteger(durationMS)) {
+      throw new Error(i18n.t('not_integer'));
+    }
+    if (durationMS < 0) {
+      throw new Error(i18n.t('not_integer'));
+    }
+  }
+}
+
+export namespace CacheAdapter {
+  /** `increaseValue` 的过期选项，二者互斥。时长单位毫秒。 */
+  export type IncreaseOptions =
+    | { durationOnCreateMS: number; durationOnIncrementMS?: never }
+    | { durationOnIncrementMS: number; durationOnCreateMS?: never };
 }

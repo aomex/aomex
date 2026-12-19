@@ -10,6 +10,30 @@ import { compileFlowLua } from './compile-flow-lua';
 
 export type { RedisOptions };
 
+/** 加一；仅当结果为 1 时设置过期。ARGV[1] 为毫秒。先确认是非负整数再 INCR，避免 PEXPIRE 失败留下无 TTL 的键。 */
+const INCREASE_ON_CREATE_LUA = `
+local px = tonumber(ARGV[1])
+if px == nil or px ~= px or px < 0 or px == math.huge or px ~= math.floor(px) then
+  return redis.error_reply('ERR value is not an integer or out of range')
+end
+local n = redis.call('INCR', KEYS[1])
+if n == 1 then
+  redis.call('PEXPIRE', KEYS[1], px)
+end
+return n
+`;
+
+/** 加一；每次都重设过期。ARGV[1] 为毫秒。先确认是非负整数再 INCR。 */
+const INCREASE_ON_INCREMENT_LUA = `
+local px = tonumber(ARGV[1])
+if px == nil or px ~= px or px < 0 or px == math.huge or px ~= math.floor(px) then
+  return redis.error_reply('ERR value is not an integer or out of range')
+end
+local n = redis.call('INCR', KEYS[1])
+redis.call('PEXPIRE', KEYS[1], px)
+return n
+`;
+
 export class CacheRedisAdapter extends CacheAdapter {
   public readonly redis: Redis;
   protected version?: string;
@@ -102,8 +126,27 @@ end
     return true;
   }
 
-  override increaseValue(key: string): Promise<number> {
-    return this.redis.incr(key);
+  override async increaseValue(
+    key: string,
+    options?: CacheAdapter.IncreaseOptions,
+  ): Promise<number> {
+    if (options === undefined) {
+      return this.redis.incr(key);
+    }
+    if (options.durationOnIncrementMS !== undefined) {
+      const result = await this.evalAtomic(
+        INCREASE_ON_INCREMENT_LUA,
+        [key],
+        [String(options.durationOnIncrementMS)],
+      );
+      return Number(result);
+    }
+    const result = await this.evalAtomic(
+      INCREASE_ON_CREATE_LUA,
+      [key],
+      [String(options.durationOnCreateMS)],
+    );
+    return Number(result);
   }
 
   override decreaseValue(key: string): Promise<number> {
@@ -164,13 +207,19 @@ end
     try {
       return await redis.evalsha(sha, keys.length, ...keys, ...argv);
     } catch (error) {
+      // 取出错误文案，用来判断是不是脚本缓存失效
       const message = Error.isError(error) ? error.message : String(error);
+      // 不是 NOSCRIPT：脚本本身失败，翻译后抛出，不重试
       if (!message.includes('NOSCRIPT')) throw this.normalizeAtomicError(error);
+      // Redis 执行过 SCRIPT FLUSH 或重启后，本地 sha 已失效，需要重新 LOAD
       sha = (await redis.script('LOAD', lua)) as string;
+      // 用新 sha 覆盖本地缓存，后续调用继续走 EVALSHA
       this.atomicScriptShas.set(lua, sha);
       try {
+        // 用新 sha 再执行一次
         return await redis.evalsha(sha, keys.length, ...keys, ...argv);
       } catch (retryError) {
+        // 重试仍失败：按同样规则翻译错误后抛出，不再二次 LOAD
         throw this.normalizeAtomicError(retryError);
       }
     }

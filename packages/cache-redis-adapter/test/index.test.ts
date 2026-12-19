@@ -107,6 +107,165 @@ describe('自增', async () => {
     await store.setValue('foo', '"30"');
     await expect(() => store.increaseValue('foo')).rejects.toThrow();
   });
+
+  test('durationOnCreate 仅在结果为 1 时写入 TTL', async () => {
+    await expect(store.increaseValue('foo', { durationOnCreateMS: 5_000 })).resolves.toBe(
+      1,
+    );
+    await expect(store.ttlKey('foo')).resolves.toBeGreaterThan(3_000);
+    await expect(
+      store.increaseValue('foo', { durationOnCreateMS: 60_000 }),
+    ).resolves.toBe(2);
+    await expect(store.ttlKey('foo')).resolves.toBeLessThanOrEqual(5_000);
+  });
+
+  test('durationOnIncrement 每次加一都重设 TTL', async () => {
+    await expect(
+      store.increaseValue('foo', { durationOnIncrementMS: 5_000 }),
+    ).resolves.toBe(1);
+    await expect(store.ttlKey('foo')).resolves.toBeGreaterThan(3_000);
+    await expect(
+      store.increaseValue('foo', { durationOnIncrementMS: 60_000 }),
+    ).resolves.toBe(2);
+    await expect(store.ttlKey('foo')).resolves.toBeGreaterThan(50_000);
+  });
+
+  test('durationOnCreate 非法时长在加一前失败', async () => {
+    await expect(
+      store.increaseValue('foo', { durationOnCreateMS: Number.NaN }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值不是整数]`);
+    await expect(store.getValue('foo')).resolves.toBeNull();
+    await expect(
+      store.increaseValue('foo', { durationOnCreateMS: -1 }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值不是整数]`);
+    await expect(store.getValue('foo')).resolves.toBeNull();
+    await expect(
+      store.increaseValue('foo', { durationOnCreateMS: Number.POSITIVE_INFINITY }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值不是整数]`);
+    await expect(store.getValue('foo')).resolves.toBeNull();
+    await expect(
+      store.increaseValue('foo', { durationOnCreateMS: 1.5 }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值不是整数]`);
+    await expect(store.getValue('foo')).resolves.toBeNull();
+  });
+
+  test('durationOnIncrement 非法时长在加一前失败', async () => {
+    await expect(
+      store.increaseValue('foo', { durationOnIncrementMS: Number.NaN }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值不是整数]`);
+    await expect(store.getValue('foo')).resolves.toBeNull();
+    await expect(
+      store.increaseValue('foo', { durationOnIncrementMS: -1 }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值不是整数]`);
+    await expect(store.getValue('foo')).resolves.toBeNull();
+    await expect(
+      store.increaseValue('foo', { durationOnIncrementMS: 1.5 }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值不是整数]`);
+    await expect(store.getValue('foo')).resolves.toBeNull();
+    await expect(
+      store.increaseValue('foo', { durationOnIncrementMS: Number.POSITIVE_INFINITY }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值不是整数]`);
+    await expect(store.getValue('foo')).resolves.toBeNull();
+  });
+
+  test('durationOnCreate 在错误类型上失败', async () => {
+    await store.leftPushValue('foo', 'bar');
+    await expect(
+      store.increaseValue('foo', { durationOnCreateMS: 5_000 }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值的类型不正确]`);
+    await expect(store.ttlKey('foo')).resolves.toBe(-1);
+  });
+
+  test('durationOnIncrement 在错误类型上失败', async () => {
+    await store.leftPushValue('foo', 'bar');
+    await expect(
+      store.increaseValue('foo', { durationOnIncrementMS: 5_000 }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值的类型不正确]`);
+    await expect(store.ttlKey('foo')).resolves.toBe(-1);
+  });
+
+  test('durationOnCreate 非整数值失败且不改原值', async () => {
+    await store.setValue('foo', '1.5');
+    await expect(
+      store.increaseValue('foo', { durationOnCreateMS: 5_000 }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值不是整数]`);
+    await expect(store.getValue('foo')).resolves.toBe('1.5');
+    await expect(store.ttlKey('foo')).resolves.toBe(-1);
+  });
+
+  test('已有键上 durationOnCreate 小数时长失败且不加一', async () => {
+    await store.setValue('foo', '3');
+    await expect(
+      store.increaseValue('foo', { durationOnCreateMS: 1.5 }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值不是整数]`);
+    await expect(store.getValue('foo')).resolves.toBe('3');
+    await expect(store.ttlKey('foo')).resolves.toBe(-1);
+  });
+
+  test('durationOnCreate 为 0 时新建键立刻删除', async () => {
+    await expect(store.increaseValue('foo', { durationOnCreateMS: 0 })).resolves.toBe(1);
+    await expect(store.getValue('foo')).resolves.toBeNull();
+    await expect(store.ttlKey('foo')).resolves.toBe(-2);
+  });
+
+  test('durationOnIncrement 为 0 时键立刻删除', async () => {
+    await store.setValue('foo', '3');
+    await expect(store.increaseValue('foo', { durationOnIncrementMS: 0 })).resolves.toBe(
+      4,
+    );
+    await expect(store.getValue('foo')).resolves.toBeNull();
+    await expect(store.ttlKey('foo')).resolves.toBe(-2);
+  });
+
+  test('durationOnIncrement 非整数值失败且不改原值', async () => {
+    await store.setValue('foo', '1.5');
+    await expect(
+      store.increaseValue('foo', { durationOnIncrementMS: 5_000 }),
+    ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值不是整数]`);
+    await expect(store.getValue('foo')).resolves.toBe('1.5');
+    await expect(store.ttlKey('foo')).resolves.toBe(-1);
+  });
+
+  test('durationOnCreate 的 EVALSHA 缓存与 NOSCRIPT 恢复', async () => {
+    await expect(store.increaseValue('foo', { durationOnCreateMS: 5_000 })).resolves.toBe(
+      1,
+    );
+    await store.redis.script('FLUSH');
+    await expect(store.increaseValue('bar', { durationOnCreateMS: 5_000 })).resolves.toBe(
+      1,
+    );
+    await expect(store.ttlKey('bar')).resolves.toBeGreaterThan(3_000);
+  });
+
+  test('durationOnIncrement 的 EVALSHA 缓存与 NOSCRIPT 恢复', async () => {
+    await expect(
+      store.increaseValue('foo', { durationOnIncrementMS: 5_000 }),
+    ).resolves.toBe(1);
+    await store.redis.script('FLUSH');
+    await expect(
+      store.increaseValue('bar', { durationOnIncrementMS: 5_000 }),
+    ).resolves.toBe(1);
+    await expect(store.ttlKey('bar')).resolves.toBeGreaterThan(3_000);
+  });
+
+  test('NOSCRIPT 恢复后重试仍失败则翻译错误且不再 LOAD', async () => {
+    await expect(store.increaseValue('foo', { durationOnCreateMS: 5_000 })).resolves.toBe(
+      1,
+    );
+    await store.redis.script('FLUSH');
+    await store.leftPushValue('bar', 'keep');
+    const spy = vitest.spyOn(store.redis, 'script');
+    try {
+      await expect(
+        store.increaseValue('bar', { durationOnCreateMS: 5_000 }),
+      ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: 值的类型不正确]`);
+      expect(spy.mock.calls.filter((call) => call[0] === 'LOAD')).toHaveLength(1);
+    } finally {
+      spy.mockRestore();
+    }
+    await expect(store.ttlKey('bar')).resolves.toBe(-1);
+    await expect(store.rightPopValue('bar')).resolves.toBe('keep');
+  });
 });
 
 describe('自减', async () => {

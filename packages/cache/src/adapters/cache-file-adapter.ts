@@ -148,8 +148,19 @@ export class CacheFileAdapter extends CacheAdapter {
     return true;
   }
 
-  override async increaseValue(key: string): Promise<number> {
-    return this.changeInteger(key, 1);
+  override async increaseValue(
+    key: string,
+    options?: CacheAdapter.IncreaseOptions,
+  ): Promise<number> {
+    if (options !== undefined) {
+      if (options.durationOnIncrementMS !== undefined) {
+        this.assertIncreaseDurationMS(options.durationOnIncrementMS);
+      }
+      if (options.durationOnCreateMS !== undefined) {
+        this.assertIncreaseDurationMS(options.durationOnCreateMS);
+      }
+    }
+    return this.changeInteger(key, 1, options);
   }
 
   override async decreaseValue(key: string): Promise<number> {
@@ -305,19 +316,38 @@ export class CacheFileAdapter extends CacheAdapter {
     );
   }
 
-  /** 对齐 Redis INCR/DECR */
-  protected changeInteger(key: string, delta: number): number {
+  /** 对齐 Redis INCR/DECR。过期选项见 {@link CacheAdapter.IncreaseOptions}。 */
+  protected changeInteger(
+    key: string,
+    delta: number,
+    options?: CacheAdapter.IncreaseOptions,
+  ): number {
     return this.withImmediateTransaction(() => {
       const row = this.getRow(key, 'string');
+      let next: number;
       if (row) {
         if (!/^-?\d+$/.test(row.value)) {
           throw new Error(i18n.t('not_integer'));
         }
         const updated = this.stmts!.incr.get(delta, key) as { value: string };
-        return Number(updated.value);
+        next = Number(updated.value);
+      } else {
+        this.write(key, String(delta), 'string');
+        next = delta;
       }
-      this.write(key, String(delta), 'string');
-      return delta;
+      if (options !== undefined) {
+        if (options.durationOnIncrementMS !== undefined) {
+          const now = Date.now();
+          this.stmts!.expire.run(now + options.durationOnIncrementMS, key, now);
+        }
+        if (options.durationOnCreateMS !== undefined) {
+          if (next === 1) {
+            const now = Date.now();
+            this.stmts!.expire.run(now + options.durationOnCreateMS, key, now);
+          }
+        }
+      }
+      return next;
     });
   }
 

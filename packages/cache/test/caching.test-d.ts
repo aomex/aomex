@@ -138,6 +138,30 @@ const cacheKey = CacheKey.key('foo', 1);
   expectType<TypeEqual<number, typeof result>>(true);
   expectType<TypeEqual<number, Awaited<ReturnType<typeof cache.increment>>>>(true);
   await cache.increment(cacheKey);
+  const created = await cache.increment('a', { durationOnCreate: 20 });
+  expectType<TypeEqual<number, typeof created>>(true);
+  await cache.increment(cacheKey, { durationOnCreate: '12min' });
+  await cache.increment('a', { durationOnCreate: '1 minute' });
+  const options: Caching.IncrementOptions = { durationOnCreate: '12min' };
+  await cache.increment('a', options);
+  const refreshed = await cache.increment('a', { durationOnIncrement: 20 });
+  expectType<TypeEqual<number, typeof refreshed>>(true);
+  await cache.increment(cacheKey, { durationOnIncrement: '12min' });
+  await cache.increment('a', { durationOnIncrement: '1 minute' });
+  const incrementOptions: Caching.IncrementOptions = { durationOnIncrement: '12min' };
+  await cache.increment('a', incrementOptions);
+  // @ts-expect-error 时长不能作为第二个位置参数
+  await cache.increment('a', '12min');
+  // @ts-expect-error 必须提供其中一个时长选项
+  await cache.increment('a', {});
+  // @ts-expect-error durationOnCreate 类型错误
+  await cache.increment('a', { durationOnCreate: true });
+  // @ts-expect-error durationOnIncrement 类型错误
+  await cache.increment('a', { durationOnIncrement: true });
+  // @ts-expect-error 多余字段
+  await cache.increment('a', { durationOnCreate: 20, duration: 20 });
+  // @ts-expect-error 两个时长选项互斥
+  await cache.increment('a', { durationOnCreate: 20, durationOnIncrement: 20 });
 }
 
 // decrease
