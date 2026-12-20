@@ -216,7 +216,6 @@ test('转换为对象', async () => {
       "command": "schedule:command",
       "concurrent": 5,
       "time": "0 * * */2 * *",
-      "waitingTimeout": 10000,
     }
   `);
 });
@@ -286,60 +285,6 @@ describe('执行', () => {
     vitest.spyOn(cron.cronExpression, 'hasNext').mockImplementation(() => false);
     await cron.start();
   });
-});
-
-test('队列等待时间不能超过任务时间间隔', () => {
-  const cron = createCron({ time: '* * * * *', command: '', commanders: '' });
-
-  expect(cron.getWaitingTimeout(20_000)).toBe(10_000);
-  expect(cron.getWaitingTimeout(10_000)).toBe(10_000);
-  expect(cron.getWaitingTimeout(6_000)).toBe(6_000);
-  expect(cron.getWaitingTimeout(-30_000)).toBe(10_000);
-
-  expect(
-    createCron({
-      command: '',
-      commanders: '',
-      waitingTimeout: 40_000,
-    }).getWaitingTimeout(60_000),
-  ).toBe(40_000);
-  expect(
-    createCron({
-      command: '',
-      commanders: '',
-      waitingTimeout: '30s',
-    }).getWaitingTimeout(60_000),
-  ).toBe(30_000);
-  expect(
-    createCron({
-      command: '',
-      commanders: '',
-      waitingTimeout: '1m',
-    }).getWaitingTimeout(120_000),
-  ).toBe(60_000);
-  expect(
-    createCron({
-      command: '',
-      commanders: '',
-      waitingTimeout: 0,
-    }).getWaitingTimeout(60_000),
-  ).toBe(0);
-
-  expect(() =>
-    createCron({
-      command: '',
-      commanders: '',
-      waitingTimeout: -1,
-    }),
-  ).toThrow(/无效的时长/);
-  expect(() =>
-    createCron({
-      command: '',
-      commanders: '',
-      // @ts-expect-error 无单位字符串不是 DurationInput，运行时仍拒绝
-      waitingTimeout: '10',
-    }),
-  ).toThrow(/无效的时长/);
 });
 
 test('跨cron汇总全局运行与获胜层级', () => {

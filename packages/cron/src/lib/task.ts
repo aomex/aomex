@@ -21,23 +21,24 @@ import { releaseSlotFlow, renewSlotFlow } from '../scripts/slot-flows';
 export class Task {
   child: ChildProcess | null = null;
   readonly concurrentKey: string;
+  protected readonly epochKey: string;
   protected readonly filePath: string;
   protected readonly execArgv: string[];
   /**
-   * 并发锁定时间。非正常退出时要等20分钟才释放，正常情况下任务执行完就会立即释放。
-   * 之所以要设置这么长，是为了防止服务器卡顿时，容易造成任务双跑问题
+   * 执行槽租约。非正常退出时要等 20 分钟才释放，正常结束会立刻释放。
+   * 时间设得长，是为了服务器卡顿时不要让下一轮叠加上一轮。
+   * 同一触发时刻不重复执行由周期键保证，不靠拖住这次释放。
    */
   protected readonly concurrentExpireDuration: number = 1200_000;
+  /**
+   * 周期键比下次触发多留的时间，覆盖机器之间的时钟偏差。
+   * 下一轮用的是另一个 `currentTimestamp`，这段重叠不会挡住下一次调度。
+   */
+  protected readonly epochSkew: number = 5_000;
   /**
    * 子进程上报结束后仍未退出，超过该时间先发 SIGTERM，再过 {@link stuckKillGrace} 后 SIGKILL。
    */
   protected readonly forceKillTimeout: number = 30_000;
-  /**
-   * 调度间隔达到 {@link Cron.minStuckTimeout} 时，在下次触发前提前退出。
-   * `waitingTimeout + 5s` 从 {@link ping} 起算，只保证本轮至少独占这么久；跑到提前退出点时这段时间已经结束。
-   * 10 秒留给进程退出和缓存往返，以便下一次触发拿到槽位。
-   */
-  protected readonly stuckExitLead: number = 10_000;
   /**
    * 到达退出时间前先发 SIGTERM，到点仍未退出再 SIGKILL。
    */
@@ -47,6 +48,10 @@ export class Task {
    * 60 秒配合 {@link concurrentExpireDuration} 足够。
    */
   protected readonly leaseCheckInterval = 60_000;
+  /**
+   * 抢不到执行槽时最多等待 1 分钟。到达 {@link nextTimestamp} 后不再等待。
+   */
+  protected readonly waitingTimeout = 60_000;
 
   constructor(
     readonly cron: Cron,
@@ -54,6 +59,7 @@ export class Task {
     readonly nextTimestamp: number,
   ) {
     this.concurrentKey = `aomex-cron|v:${cron.argv}|t:${cron.time}|s:1|c:${cron.concurrent}`;
+    this.epochKey = `${this.concurrentKey}|epoch:${currentTimestamp}`;
     this.filePath = process.argv[1]!;
     // 与调度进程同一套启动参数；--config-file / --env-file 等由用户 scripts 提供并经此继承
     this.execArgv = [...process.execArgv];
@@ -131,16 +137,10 @@ export class Task {
     });
   }
 
-  getWaitingTimeout() {
-    return this.cron.getWaitingTimeout(this.nextTimestamp - this.currentTimestamp);
-  }
-
   async win(): Promise<{ slot: string; token: string } | 'lose'> {
     const { cache, globalRunningLevel, globalWinnerLevel } = this.cron;
-    const waitingTimeout = this.getWaitingTimeout();
-    const startTime = Date.now();
     const token = `${process.pid}:${Date.now()}:${randomBytes(16).toString('hex')}`;
-    const maxConcurrent = Math.min(this.cron.concurrent, 65535);
+    const maxConcurrent = this.getMaxConcurrent();
     const waitingLevel = Math.max(0, globalRunningLevel - globalWinnerLevel);
 
     // 服务器正在执行的任务越多，竞争资格就越小，优先让任务更少的服务器先获得执行权。
@@ -149,27 +149,36 @@ export class Task {
     // 正在竞争的任务，要有一定的间隔，防止同一时间大批量并发访问存储服务
     await sleep(waitingLevel * 5);
 
+    // 先占本轮周期计数。占到后不再退还，这一轮就算已经占过。
+    let claimedEpoch = false;
+
     while (true) {
+      if (this.cron.stopping) return 'lose';
+      if (this.hasReachedNextPeriod()) return 'lose';
+
+      if (!claimedEpoch) {
+        claimedEpoch = await this.claimEpoch();
+        if (!claimedEpoch) return 'lose';
+      }
+
       for (let i = 0; i < maxConcurrent; ++i) {
         if (this.cron.stopping) return 'lose';
-        if (this.getStuckDeadline() <= 0) return 'lose';
+        if (this.hasReachedNextPeriod()) return 'lose';
         const slot = `${this.concurrentKey}|slot:${i}`;
         const win = await cache.setNX(slot, token, this.concurrentExpireDuration);
         if (!win) {
           await sleep(5);
           continue;
         }
-        if (this.getStuckDeadline() <= 0) {
+        if (this.hasReachedNextPeriod()) {
           await this.releaseSlot(slot, token);
           return 'lose';
         }
         return { slot, token };
       }
 
-      if (waitingTimeout <= 0) return 'lose';
-      if (Date.now() - startTime >= waitingTimeout) return 'lose';
+      if (!this.canKeepWaiting()) return 'lose';
       await sleep(500);
-      continue;
     }
   }
 
@@ -216,16 +225,9 @@ export class Task {
 
     let timer = setTimeout(checkTask, this.leaseCheckInterval);
 
-    // 从现在起至少占槽 waitingTimeout + 5s。结束太快时，同一批还在排队的竞争者会拿到槽，把这一轮再跑一遍。
-    // 多出的 5 秒留给排队循环和存储往返。
-    const mustAfterWaitingTimeout = new Promise((resolve) => {
-      sleep(this.getWaitingTimeout() + 5_000).then(resolve);
-    });
-
     return async () => {
       isStopped = true;
       clearTimeout(timer);
-      await mustAfterWaitingTimeout;
       await this.releaseSlot(slot, token);
     };
   }
@@ -240,6 +242,51 @@ export class Task {
     child.send(message, () => {});
   }
 
+  /** 执行槽与周期计数共用的份数上限。 */
+  protected getMaxConcurrent(): number {
+    return Math.min(this.cron.concurrent, 65535);
+  }
+
+  /** 已经到达下次触发时，本轮不再抢槽。卡住超时不参与这个判断。 */
+  protected hasReachedNextPeriod(): boolean {
+    return Date.now() >= this.nextTimestamp;
+  }
+
+  /**
+   * 抢不到执行槽时是否还能继续等。
+   * 从 {@link currentTimestamp} 起尚未等满 {@link waitingTimeout}，且未到 {@link nextTimestamp}。
+   */
+  protected canKeepWaiting(): boolean {
+    return (
+      this.waitingTimeout > 0 &&
+      !this.hasReachedNextPeriod() &&
+      Date.now() - this.currentTimestamp < this.waitingTimeout
+    );
+  }
+
+  /**
+   * 周期键留到下次触发后再过 {@link epochSkew}。
+   * 调用时已经过了下次触发，则按调度间隔保留，同一 `currentTimestamp` 仍然只能占一次。
+   */
+  protected getEpochTtl(): number {
+    const untilNext = this.nextTimestamp - Date.now();
+    const span =
+      untilNext > 0 ? untilNext : Math.max(this.nextTimestamp - this.currentTimestamp, 0);
+    return span + this.epochSkew;
+  }
+
+  /**
+   * 本轮周期计数加一。不超过并发上限则占到名额。
+   * 第一次加一时写入 TTL，之后只加一、不刷新过期时间。
+   * 计数只增不减，放弃执行或任务结束都不退还。
+   */
+  protected async claimEpoch(): Promise<boolean> {
+    const count = await this.cron.cache.increment(this.epochKey, {
+      durationOnCreate: this.getEpochTtl(),
+    });
+    return count <= this.getMaxConcurrent();
+  }
+
   /** 只释放属于自己的槽位（compareAndDel，token 不一致则不动）。 */
   protected async releaseSlot(slot: string, token: string) {
     const cache = this.cron.cache;
@@ -247,18 +294,17 @@ export class Task {
   }
 
   /**
-   * 返回从现在起还要多久必须退出，单位毫秒。
+   * 已启动的子进程从现在起还要多久必须退出，单位毫秒。
    * 设置了 `stuckTimeout` 时就是该时长。
-   * 未设置时：间隔小于 20 分钟则为 20 分钟，否则为距下次触发再提前 10 秒。
-   * 整 20 分钟的调度也提前退出，否则会卡到下一次触发，槽位来不及释放。
-   * 返回值小于等于 0 表示已经到了提前退出点，本轮不应再启动。
+   * 未设置时：间隔小于 20 分钟则为 20 分钟，否则为距下次触发的剩余时间。
+   * SIGTERM 提前 {@link stuckKillGrace}，到点仍未退出再 SIGKILL。
    */
   protected getStuckDeadline(): number {
     const configured = this.cron['_stuckTimeout'];
     if (configured !== undefined) return configured;
     const interval = this.nextTimestamp - this.currentTimestamp;
     if (interval < this.cron.stuckTimeout) return this.cron.stuckTimeout;
-    return this.nextTimestamp - this.stuckExitLead - Date.now();
+    return this.nextTimestamp - Date.now();
   }
 
   /**

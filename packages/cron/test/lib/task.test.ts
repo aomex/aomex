@@ -14,6 +14,7 @@ import {
   TELL_PARENT_ENDED,
   TELL_PARENT_RENEW,
 } from '../../src/lib/constant';
+import { releaseSlotFlow } from '../../src/scripts/slot-flows';
 
 type WinResult = Awaited<ReturnType<Task['win']>>;
 
@@ -37,14 +38,35 @@ function attachLogger(cron: Cron) {
   return { warn, error };
 }
 
+function rejectRelease(cron: Cron) {
+  const atomic = cron.cache.atomic.bind(cron.cache);
+  return vitest.spyOn(cron.cache, 'atomic').mockImplementation((async (
+    ...args: Parameters<typeof atomic>
+  ) => {
+    if (args[0] === releaseSlotFlow) throw new Error('redis down');
+    return atomic(...args);
+  }) as typeof cron.cache.atomic);
+}
+
+function setWaitingTimeout(task: Task, timeout: number) {
+  // @ts-expect-error 测试里缩短内部等待时间
+  task.waitingTimeout = timeout;
+}
+
 test('抢槽抛错时把错误抛出', async () => {
   const cron = createCron({ commanders: '', command: 'foo:bar' });
   const { error } = attachLogger(cron);
   vitest.spyOn(cron.cache, 'setNX').mockRejectedValue(new Error('redis down'));
-  const task = new Task(cron, 1, 2);
+  const started = Date.now();
+  const task = new Task(cron, started, started + 60_000);
   await expect(task.consume()).rejects.toThrow('redis down');
   expect(error).not.toHaveBeenCalled();
   expect(task.child).toBeNull();
+  expect(await cron.cache.get(task['epochKey'])).toBe(1);
+  expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toBeNull();
+  vitest.restoreAllMocks();
+  await expect(new Task(cron, started, started + 60_000).win()).resolves.toBe('lose');
+  expect(await cron.cache.get(task['epochKey'])).toBe(2);
 });
 
 test('子进程 IPC 已断开时 sendToChild 用 callback 吞掉 Channel closed', async () => {
@@ -100,15 +122,20 @@ test('释放槽位时 atomic 失败会抛错，原 token 仍占着槽', async ()
     commanders: '',
     command: 'foo:bar',
     concurrent: 1,
-    waitingTimeout: 0,
   });
-  const task = new Task(cron, 1, 2);
+  const current = Date.now();
+  const task = new Task(cron, current, current + 60_000);
   const won = expectWon(await task.win());
-  vitest.spyOn(cron.cache, 'atomic').mockRejectedValue(new Error('redis down'));
+  const atomic = vitest
+    .spyOn(cron.cache, 'atomic')
+    .mockRejectedValue(new Error('redis down'));
 
   await expect(task['releaseSlot'](won.slot, won.token)).rejects.toThrow('redis down');
   expect(await cron.cache.get(won.slot)).toBe(won.token);
-  await expect(new Task(cron, 1, 2).win()).resolves.toBe('lose');
+  expect(await cron.cache.get(task['epochKey'])).toBe(1);
+  atomic.mockRestore();
+  await expect(new Task(cron, current, current + 60_000).win()).resolves.toBe('lose');
+  expect(await cron.cache.get(task['epochKey'])).toBe(2);
 });
 
 test('本轮结束时释放槽位失败会抛错，下一轮抢不到槽', { timeout: 12_000 }, async () => {
@@ -118,39 +145,39 @@ test('本轮结束时释放槽位失败会抛错，下一轮抢不到槽', { tim
     commanders: '',
     command: 'foo:bar',
     concurrent: 1,
-    waitingTimeout: 0,
   });
-  const task = new Task(cron, Date.now(), Date.now() + 60_000);
+  const started = Date.now();
+  const task = new Task(cron, started, started + 60_000);
+  setWaitingTimeout(task, 0);
   // @ts-expect-error
   task.filePath = file;
   // @ts-expect-error
   task.execArgv = ['--no-warnings'];
-  // 跳过结束后的 waitingTimeout+5s 占槽，让释放立刻发生
-  vitest.spyOn(cron, 'getWaitingTimeout').mockReturnValue(-5_000);
-  const atomic = vitest
-    .spyOn(cron.cache, 'atomic')
-    .mockRejectedValue(new Error('redis down'));
+  const atomic = rejectRelease(cron);
 
   await expect(task.consume()).rejects.toThrow('redis down');
   expect(atomic).toHaveBeenCalled();
   expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toEqual(
     expect.any(String),
   );
-  await expect(new Task(cron, Date.now(), Date.now() + 60_000).win()).resolves.toBe(
-    'lose',
+  expect(await cron.cache.get(task['epochKey'])).toBe(1);
+  await expect(new Task(cron, started, started + 60_000).win()).resolves.toBe('lose');
+  const nextRound = new Task(cron, started + 60_000, started + 120_000);
+  setWaitingTimeout(nextRound, 0);
+  await expect(nextRound.win()).resolves.toBe('lose');
+  expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toEqual(
+    expect.any(String),
   );
 });
 
-test('抢到槽后已到退出点且释放失败时抛错，槽位仍在', async () => {
+test('抢到槽后已到下次触发且释放失败时抛错，槽位仍在', async () => {
   const now = Date.now();
   const cron = createCron({
     commanders: '',
     command: 'foo:bar',
     concurrent: 1,
-    waitingTimeout: 0,
   });
   const task = new Task(cron, now, now + 3_600_000);
-  const realDeadline = task['getStuckDeadline'].bind(task);
   let tookSlot = false;
   const setNX = cron.cache.setNX.bind(cron.cache);
   vitest.spyOn(cron.cache, 'setNX').mockImplementation(async (key, value, duration) => {
@@ -159,16 +186,20 @@ test('抢到槽后已到退出点且释放失败时抛错，槽位仍在', async
     return ok;
   });
   vitest
-    .spyOn(task as unknown as { getStuckDeadline(): number }, 'getStuckDeadline')
-    .mockImplementation(() => (tookSlot ? -1 : realDeadline()));
-  vitest.spyOn(cron.cache, 'atomic').mockRejectedValue(new Error('redis down'));
+    .spyOn(task as unknown as { hasReachedNextPeriod(): boolean }, 'hasReachedNextPeriod')
+    .mockImplementation(() => tookSlot);
+  rejectRelease(cron);
 
   await expect(task.win()).rejects.toThrow('redis down');
   expect(tookSlot).toBe(true);
   expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toEqual(
     expect.any(String),
   );
+  expect(await cron.cache.get(task['epochKey'])).toBe(1);
   await expect(new Task(cron, now, now + 3_600_000).win()).resolves.toBe('lose');
+  expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toEqual(
+    expect.any(String),
+  );
 });
 
 function expectWon(result: WinResult): Extract<WinResult, { slot: string }> {
@@ -244,63 +275,300 @@ test('并发达上限', { timeout: 10_000 }, async () => {
     commanders: '',
     command: '',
     concurrent: 4,
-    waitingTimeout: 0,
   });
-  const task1 = new Task(cron, 10000, 20000);
-  const task2 = new Task(cron, 20000, 30000);
+  const current = Date.now();
+  const task1 = new Task(cron, current, current + 60_000);
+  const task2 = new Task(cron, current + 60_000, current + 120_000);
+  setWaitingTimeout(task1, 0);
+  setWaitingTimeout(task2, 0);
   expectWon(await task1.win());
   expectWon(await task1.win());
   expectWon(await task1.win());
+  expect(await cron.cache.get(task1['epochKey'])).toBe(3);
   expectWon(await task2.win());
+  expect(await cron.cache.get(task2['epochKey'])).toBe(1);
   await expect(task2.win()).resolves.toBe('lose');
+  expect(await cron.cache.get(task2['epochKey'])).toBe(2);
   await expect(task1.win()).resolves.toBe('lose');
+  expect(await cron.cache.get(task1['epochKey'])).toBe(4);
+  await expect(task1.win()).resolves.toBe('lose');
+  expect(await cron.cache.get(task1['epochKey'])).toBe(5);
 });
 
-test('任务结束后可补充排队中的任务', { timeout: 30_000 }, async () => {
-  const waitingTimeout = 3_000;
+test('本轮结束后立刻放开执行槽，同一触发不能再跑', async () => {
   const cron = createCron({
     commanders: '',
     command: '',
     concurrent: 2,
-    waitingTimeout,
   });
 
-  const task1 = new Task(cron, 10_000, 20_000);
-  const task2 = new Task(cron, 10_000, 20_000);
-  const task3 = new Task(cron, 10_000, 20_000);
-  const task4 = new Task(cron, 10_000, 20_000);
+  const started = Date.now();
+  const task1 = new Task(cron, started, started + 60_000);
+  const task2 = new Task(cron, started, started + 60_000);
   const won1 = expectWon(await task1.win());
   expectWon(await task2.win());
-  const pong = task1.ping(won1.slot, won1.token);
-  // ping() 在 waitingTimeout+5s 内仍占槽；等锁定期过后再释放，空位才能被新任务抢走
-  await sleep(waitingTimeout + 5_000);
-  await pong();
-  expectWon(await task3.win());
-  await expect(task4.win()).resolves.toBe('lose');
+  await task1.ping(won1.slot, won1.token)();
+
+  expect(await cron.cache.get(won1.slot)).toBeNull();
+  expect(await cron.cache.get(task1['epochKey'])).toBe(2);
+  await expect(new Task(cron, started, started + 60_000).win()).resolves.toBe('lose');
+  expect(await cron.cache.get(task1['epochKey'])).toBe(3);
   await expect(task1.win()).resolves.toBe('lose');
+  expect(await cron.cache.get(task1['epochKey'])).toBe(4);
+  expect(await cron.cache.get(won1.slot)).toBeNull();
+
+  const nextTask = new Task(cron, started + 60_000, started + 120_000);
+  const next = expectWon(await nextTask.win());
+  expect(next.slot).toBe(won1.slot);
+  expect(await cron.cache.get(task1['epochKey'])).toBe(4);
+  expect(await cron.cache.get(nextTask['epochKey'])).toBe(1);
 });
 
-test('任务结束后，如果还在排队期间，则仍占用名额', { timeout: 20_000 }, async () => {
+test('周期计数已满时不再抢执行槽', async () => {
+  const cron = createCron({
+    commanders: '',
+    command: 'foo:bar',
+    concurrent: 1,
+  });
+  const started = Date.now();
+  const task = new Task(cron, started, started + 60_000);
+  await cron.cache.increment(task['epochKey']);
+  const setNX = vitest.spyOn(cron.cache, 'setNX');
+  const waitedAt = Date.now();
+  await expect(task.win()).resolves.toBe('lose');
+  expect(Date.now() - waitedAt).toBeLessThan(1_000);
+  expect(setNX).not.toHaveBeenCalled();
+  expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toBeNull();
+  expect(await cron.cache.get(task['epochKey'])).toBe(2);
+});
+
+test('同一触发的后来者看到周期键后放弃', async () => {
   const cron = createCron({
     commanders: '',
     command: '',
-    concurrent: 2,
-    waitingTimeout: 3_000,
+    concurrent: 1,
   });
+  const started = Date.now();
+  const holder = new Task(cron, started, started + 60_000);
+  const won = expectWon(await holder.win());
+  const waiter = new Task(cron, started, started + 60_000).win();
+  await holder.ping(won.slot, won.token)();
+  await expect(waiter).resolves.toBe('lose');
+  expect(await cron.cache.get(won.slot)).toBeNull();
+  expect(await cron.cache.get(holder['epochKey'])).toBe(2);
+});
 
-  const task1 = new Task(cron, 10_000, 20_000);
-  const task2 = new Task(cron, 10_000, 20_000);
-  const task3 = new Task(cron, 10_000, 20_000);
-  const task4 = new Task(cron, 10_000, 20_000);
-  const won1 = expectWon(await task1.win());
-  expectWon(await task2.win());
-  const pong = task1.ping(won1.slot, won1.token);
-  const result = task3.win();
-  await pong();
-  await expect(result).resolves.toBe('lose');
-  await sleep(2_000);
-  expectWon(await task4.win());
-  await expect(task1.win()).resolves.toBe('lose');
+test('上一轮结束后，下一轮不用等满内部等待时间', async () => {
+  const cron = createCron({
+    commanders: '',
+    command: '',
+    concurrent: 1,
+  });
+  const started = Date.now();
+  const current = new Task(cron, started, started + 60_000);
+  const won = expectWon(await current.win());
+  const next = new Task(cron, started + 60_000, started + 120_000).win();
+  await current.ping(won.slot, won.token)();
+  const wonNext = expectWon(await next);
+  expect(wonNext.slot).toBe(won.slot);
+});
+
+test('周期键留到下次触发后再多留时钟容差', async () => {
+  const now = 1_700_000_000_000;
+  vitest.useFakeTimers();
+  vitest.setSystemTime(now);
+  try {
+    const cron = createCron({
+      commanders: '',
+      command: 'foo:bar',
+    });
+    const task = new Task(cron, now, now + 60_000);
+    expect(task['getEpochTtl']()).toBe(65_000);
+    const won = expectWon(await task.win());
+    expect(await cron.cache.get(task['epochKey'])).toBe(1);
+    expect(await cron.cache.ttl(task['epochKey'])).toBe(65_000);
+    expect(won.slot).toEqual(expect.any(String));
+  } finally {
+    vitest.useRealTimers();
+  }
+});
+
+test('已经过了下次触发时，周期键按调度间隔保留', async () => {
+  const now = 1_700_000_000_000;
+  vitest.useFakeTimers();
+  vitest.setSystemTime(now);
+  try {
+    const cron = createCron({
+      commanders: '',
+      command: 'foo:bar',
+    });
+    const current = now - 60_000;
+    const next = now - 1_000;
+    const task = new Task(cron, current, next);
+    expect(task['getEpochTtl']()).toBe(59_000 + 5_000);
+    await expect(task.win()).resolves.toBe('lose');
+    expect(await cron.cache.get(task['epochKey'])).toBeNull();
+    await expect(task['claimEpoch']()).resolves.toBe(true);
+    expect(await cron.cache.get(task['epochKey'])).toBe(1);
+    expect(await cron.cache.ttl(task['epochKey'])).toBe(64_000);
+  } finally {
+    vitest.useRealTimers();
+  }
+});
+
+test('下次触发与本次相同，周期键只保留时钟容差', () => {
+  const now = 1_700_000_000_000;
+  vitest.useFakeTimers();
+  vitest.setSystemTime(now + 10_000);
+  try {
+    const cron = createCron({ commanders: '', command: 'foo:bar' });
+    const task = new Task(cron, now, now);
+    expect(task['getEpochTtl']()).toBe(5_000);
+  } finally {
+    vitest.useRealTimers();
+  }
+});
+
+test('下次触发早于本次时，周期键只保留时钟容差', () => {
+  const now = 1_700_000_000_000;
+  vitest.useFakeTimers();
+  vitest.setSystemTime(now);
+  try {
+    const cron = createCron({ commanders: '', command: 'foo:bar' });
+    const task = new Task(cron, now, now - 1_000);
+    expect(task['getEpochTtl']()).toBe(5_000);
+  } finally {
+    vitest.useRealTimers();
+  }
+});
+
+test('占周期计数抛错时不占执行槽并继续抛出', async () => {
+  const cron = createCron({
+    commanders: '',
+    command: 'foo:bar',
+    concurrent: 2,
+  });
+  const started = Date.now();
+  const task = new Task(cron, started, started + 60_000);
+  vitest.spyOn(cron.cache, 'increment').mockRejectedValue(new Error('redis down'));
+  await expect(task.win()).rejects.toThrow('redis down');
+  expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toBeNull();
+  expect(await cron.cache.get(task['epochKey'])).toBeNull();
+});
+
+test('concurrent 为 2 时前两次都能占到周期计数和执行槽', async () => {
+  const cron = createCron({
+    commanders: '',
+    command: 'foo:bar',
+    concurrent: 2,
+  });
+  const started = Date.now();
+  const first = new Task(cron, started, started + 60_000);
+  const second = new Task(cron, started, started + 60_000);
+  const won1 = expectWon(await first.win());
+  const won2 = expectWon(await second.win());
+  expect(won1.slot).not.toBe(won2.slot);
+  expect(await cron.cache.get(first['epochKey'])).toBe(2);
+  await expect(new Task(cron, started, started + 60_000).win()).resolves.toBe('lose');
+  expect(await cron.cache.get(first['epochKey'])).toBe(3);
+});
+
+test('concurrent 超过 65535 时周期上限仍是 65535', async () => {
+  const cron = createCron({
+    commanders: '',
+    command: 'foo:bar',
+    concurrent: 70_000,
+  });
+  const started = Date.now();
+  const task = new Task(cron, started, started + 60_000);
+  expect(task['getMaxConcurrent']()).toBe(65_535);
+  vitest.spyOn(cron.cache, 'increment').mockResolvedValueOnce(65_535);
+  await expect(task['claimEpoch']()).resolves.toBe(true);
+  vitest.spyOn(cron.cache, 'increment').mockResolvedValueOnce(65_536);
+  await expect(task['claimEpoch']()).resolves.toBe(false);
+});
+
+test('周期计数超过上限时 claimEpoch 返回 false', async () => {
+  const cron = createCron({
+    commanders: '',
+    command: 'foo:bar',
+    concurrent: 2,
+  });
+  const started = Date.now();
+  const task = new Task(cron, started, started + 60_000);
+  await cron.cache.increment(task['epochKey']);
+  await cron.cache.increment(task['epochKey']);
+  await expect(task['claimEpoch']()).resolves.toBe(false);
+  expect(await cron.cache.get(task['epochKey'])).toBe(3);
+});
+
+test('第二次占周期计数不刷新过期时间', async () => {
+  const now = 1_700_000_000_000;
+  vitest.useFakeTimers();
+  vitest.setSystemTime(now);
+  try {
+    const cron = createCron({
+      commanders: '',
+      command: 'foo:bar',
+      concurrent: 2,
+    });
+    const task = new Task(cron, now, now + 60_000);
+    await expect(task['claimEpoch']()).resolves.toBe(true);
+    vitest.setSystemTime(now + 10_000);
+    await expect(task['claimEpoch']()).resolves.toBe(true);
+    expect(await cron.cache.ttl(task['epochKey'])).toBe(55_000);
+  } finally {
+    vitest.useRealTimers();
+  }
+});
+
+test(
+  '抢到周期计数但执行槽一直没空时，放弃后计数仍占着',
+  { timeout: 10_000 },
+  async () => {
+    const cron = createCron({
+      commanders: '',
+      command: 'foo:bar',
+      concurrent: 1,
+    });
+    const started = Date.now();
+    const task = new Task(cron, started, started + 60_000);
+    setWaitingTimeout(task, 400);
+    await cron.cache.set(`${task.concurrentKey}|slot:0`, 'busy', 60_000);
+    await expect(task.win()).resolves.toBe('lose');
+    expect(await cron.cache.get(task['epochKey'])).toBe(1);
+    expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toBe('busy');
+
+    await cron.cache.delete(`${task.concurrentKey}|slot:0`);
+    await expect(new Task(cron, started, started + 60_000).win()).resolves.toBe('lose');
+    expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toBeNull();
+  },
+);
+
+test('已有人占着本轮周期计数时，后来者不用等执行槽', async () => {
+  const cron = createCron({
+    commanders: '',
+    command: 'foo:bar',
+    concurrent: 1,
+  });
+  const started = Date.now();
+  const task = new Task(cron, started, started + 60_000);
+  setWaitingTimeout(task, 3_000);
+  await cron.cache.set(`${task.concurrentKey}|slot:0`, 'busy', 60_000);
+  const holder = task.win();
+  const deadline = Date.now() + 1_000;
+  while ((await cron.cache.get(task['epochKey'])) == null) {
+    if (Date.now() >= deadline) break;
+    await sleep(10);
+  }
+  expect(await cron.cache.get(task['epochKey'])).toBe(1);
+
+  const waitedAt = Date.now();
+  await expect(new Task(cron, started, started + 60_000).win()).resolves.toBe('lose');
+  expect(Date.now() - waitedAt).toBeLessThan(1_000);
+
+  await expect(holder).resolves.toBe('lose');
+  expect(await cron.cache.get(task['epochKey'])).toBe(2);
 });
 
 test('排队中的任务超时后被放弃', { timeout: 10_000 }, async () => {
@@ -308,18 +576,22 @@ test('排队中的任务超时后被放弃', { timeout: 10_000 }, async () => {
     commanders: '',
     command: '',
     concurrent: 1,
-    waitingTimeout: 4_000,
   });
-
-  const task1 = new Task(cron, 10000, 20000);
-  const task2 = new Task(cron, 20000, 30000);
+  const started = Date.now();
+  const task1 = new Task(cron, started, started + 60_000);
+  const nextStarted = started + 1;
+  const task2 = new Task(cron, nextStarted, nextStarted + 60_000);
+  setWaitingTimeout(task2, 4_000);
 
   const won1 = expectWon(await task1.win());
   const result = task2.win();
-  const pong = task1.ping(won1.slot, won1.token);
-  await sleep(4_500);
-  await pong();
   await expect(result).resolves.toBe('lose');
+  expect(await cron.cache.get(task2['epochKey'])).toBe(1);
+  await task1.ping(won1.slot, won1.token)();
+  await expect(new Task(cron, nextStarted, nextStarted + 60_000).win()).resolves.toBe(
+    'lose',
+  );
+  expectWon(await new Task(cron, nextStarted + 60_000, nextStarted + 120_000).win());
 });
 
 test('优先级延迟会错过排队时间', { timeout: 10_000 }, async () => {
@@ -328,24 +600,37 @@ test('优先级延迟会错过排队时间', { timeout: 10_000 }, async () => {
     commanders: '',
     command: '',
     concurrent: 1,
-    waitingTimeout: 800,
     crontab,
   });
   crontab.push(cron);
 
-  const holder = new Task(cron, 10_000, 20_000);
-  const waiter = new Task(cron, 10_000, 20_000);
+  const started = Date.now();
+  const holder = new Task(cron, started, started + 60_000);
+  const waiterStarted = started + 1;
+  const waiter = new Task(cron, waiterStarted, waiterStarted + 60_000);
+  setWaitingTimeout(waiter, 800);
   const won = expectWon(await holder.win());
 
-  // 20 个已获胜任务 → 1000ms 优先级延迟，长于 800ms 等待预算。
-  // 延迟结束后名额已空出，但排队时间已经错过。
-  for (let i = 0; i < 20; ++i) {
+  // 50 个已获胜任务 → 1000ms 优先级延迟，长于 800ms 等待预算。
+  // 延迟结束后名额已空出，但排队时间已经错过。同一触发时刻不能再靠空槽补跑。
+  for (let i = 0; i < 50; ++i) {
     cron['_tasks'].add({ pid: String(i + 1) } as Task);
   }
+  const setNX = vitest.spyOn(cron.cache, 'setNX');
   const result = waiter.win();
-  await sleep(1_200);
+  await sleep(400);
+  expect(setNX).not.toHaveBeenCalled();
+  expect(await cron.cache.get(waiter['epochKey'])).toBeNull();
+  await sleep(800);
   await cron.cache.delete(won.slot);
   await expect(result).resolves.toBe('lose');
+  expect(await cron.cache.get(waiter['epochKey'])).toBe(1);
+  expect(await cron.cache.get(won.slot)).toBeNull();
+  cron['_tasks'].clear();
+  await expect(new Task(cron, waiterStarted, waiterStarted + 60_000).win()).resolves.toBe(
+    'lose',
+  );
+  expect(await cron.cache.get(won.slot)).toBeNull();
 });
 
 test('排队中的任务在遇到cron:stop后需放弃排队', { timeout: 10_000 }, async () => {
@@ -353,17 +638,33 @@ test('排队中的任务在遇到cron:stop后需放弃排队', { timeout: 10_000
     commanders: '',
     command: '',
     concurrent: 1,
-    waitingTimeout: 40_000,
   });
 
-  const task1 = new Task(cron, 10000, 20000);
-  const task2 = new Task(cron, 20000, 30000);
+  const started = Date.now();
+  const task1 = new Task(cron, started, started + 60_000);
+  const task2 = new Task(cron, started + 60_000, started + 120_000);
 
-  expectWon(await task1.win());
+  const won1 = expectWon(await task1.win());
   const result = task2.win();
   await sleep(2000);
   cron.stop();
   await expect(result).resolves.toBe('lose');
+  expect(await cron.cache.get(task2['epochKey'])).toBe(1);
+  expect(await cron.cache.get(won1.slot)).toBe(won1.token);
+  expect(await cron.cache.get(`${task2.concurrentKey}|slot:0`)).toBe(won1.token);
+});
+
+test('尚未占周期计数时遇到停止则不写周期键', async () => {
+  const cron = createCron({
+    commanders: '',
+    command: 'foo:bar',
+  });
+  const started = Date.now();
+  const task = new Task(cron, started, started + 60_000);
+  cron.stop();
+  await expect(task.win()).resolves.toBe('lose');
+  expect(await cron.cache.get(task['epochKey'])).toBeNull();
+  expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toBeNull();
 });
 
 test('无限并发', { timeout: 15_000 }, async () => {
@@ -372,13 +673,15 @@ test('无限并发', { timeout: 15_000 }, async () => {
     command: '',
     concurrent: Infinity,
   });
-  const task = new Task(cron, 1, 2);
+  const started = Date.now();
+  const task = new Task(cron, started, started + 60_000);
   const total = 100;
   const result = await Promise.all(new Array(total).fill('').map(() => task.win()));
   expect(result.every((item) => item !== 'lose')).toBeTruthy();
   expect(new Set(result.map((item) => (item === 'lose' ? '' : item.slot))).size).toBe(
     total,
   );
+  expect(await cron.cache.get(task['epochKey'])).toBe(total);
 });
 
 test('只释放属于自己的slot', { timeout: 10_000 }, async () => {
@@ -386,10 +689,10 @@ test('只释放属于自己的slot', { timeout: 10_000 }, async () => {
     commanders: '',
     command: '',
     concurrent: 1,
-    waitingTimeout: 0,
   });
-  const task1 = new Task(cron, 10_000, 20_000);
-  const task2 = new Task(cron, 10_000, 20_000);
+  const started = Date.now();
+  const task1 = new Task(cron, started, started + 60_000);
+  const task2 = new Task(cron, started, started + 60_000);
 
   const won1 = expectWon(await task1.win());
   const pong1 = task1.ping(won1.slot, won1.token);
@@ -408,9 +711,9 @@ test('slot被抢后先通知子进程停止，约1秒后强制结束', { timeout
     commanders: '',
     command: 'foo:bar',
     concurrent: 1,
-    waitingTimeout: 0,
   });
-  const task = new Task(cron, 1, 2);
+  const started = Date.now();
+  const task = new Task(cron, started, started + 180_000);
   armIdleChild(task);
 
   const won = expectWon(await task.win());
@@ -441,9 +744,9 @@ test('租约过期后不再抢回槽位', { timeout: 90_000 }, async () => {
     commanders: '',
     command: 'foo:bar',
     concurrent: 1,
-    waitingTimeout: 0,
   });
-  const task = new Task(cron, 1, 2);
+  const started = Date.now();
+  const task = new Task(cron, started, started + 180_000);
   armIdleChild(task);
 
   const won = expectWon(await task.win());
@@ -462,7 +765,8 @@ test('租约过期后不再抢回槽位', { timeout: 90_000 }, async () => {
   // 探测到空槽时不得 setNX 写回，否则会变成最多 20 分钟的孤儿锁
   expect(await cron.cache.get(won.slot)).toBeNull();
 
-  const task2 = new Task(cron, 1, 2);
+  const nextStarted = Date.now();
+  const task2 = new Task(cron, nextStarted, nextStarted + 60_000);
   const won2 = expectWon(await task2.win());
   expect(won2.slot).toBe(won.slot);
 
@@ -542,7 +846,7 @@ function writeHangScript(prelude = '') {
 function prepareHangTask(
   task: Task,
   file: string,
-  limits: { min?: number; lead?: number; grace?: number },
+  limits: { min?: number; grace?: number },
 ) {
   // @ts-expect-error
   task.filePath = file;
@@ -552,15 +856,58 @@ function prepareHangTask(
     // @ts-expect-error
     task.cron.minStuckTimeout = limits.min;
   }
-  if (limits.lead !== undefined) {
-    // @ts-expect-error
-    task.stuckExitLead = limits.lead;
-  }
   if (limits.grace !== undefined) {
     // @ts-expect-error
     task.stuckKillGrace = limits.grace;
   }
 }
+
+test('还能等待：未到下次触发且未满 1 分钟', () => {
+  const now = 1_700_000_000_000;
+  vitest.useFakeTimers();
+  vitest.setSystemTime(now);
+  try {
+    const cron = createCron({ commanders: '', command: 'foo:bar' });
+    const long = new Task(cron, now, now + 120_000);
+    expect(long['waitingTimeout']).toBe(60_000);
+    expect(long['canKeepWaiting']()).toBe(true);
+    vitest.setSystemTime(now + 59_999);
+    expect(long['canKeepWaiting']()).toBe(true);
+    vitest.setSystemTime(now + 60_000);
+    expect(long['canKeepWaiting']()).toBe(false);
+
+    vitest.setSystemTime(now);
+    const minute = new Task(cron, now, now + 60_000);
+    expect(minute['canKeepWaiting']()).toBe(true);
+    vitest.setSystemTime(now + 60_000);
+    expect(minute['canKeepWaiting']()).toBe(false);
+
+    vitest.setSystemTime(now);
+    const short = new Task(cron, now, now + 20_000);
+    expect(short['canKeepWaiting']()).toBe(true);
+    vitest.setSystemTime(now + 19_999);
+    expect(short['canKeepWaiting']()).toBe(true);
+    vitest.setSystemTime(now + 20_000);
+    expect(short['canKeepWaiting']()).toBe(false);
+
+    vitest.setSystemTime(now);
+    expect(new Task(cron, now - 1_000, now)['canKeepWaiting']()).toBe(false);
+    expect(new Task(cron, now - 2_000, now - 1_000)['canKeepWaiting']()).toBe(false);
+
+    const shortened = new Task(cron, now, now + 20_000);
+    setWaitingTimeout(shortened, 5_000);
+    expect(shortened['canKeepWaiting']()).toBe(true);
+    vitest.setSystemTime(now + 5_000);
+    expect(shortened['canKeepWaiting']()).toBe(false);
+
+    vitest.setSystemTime(now);
+    const none = new Task(cron, now, now + 20_000);
+    setWaitingTimeout(none, 0);
+    expect(none['canKeepWaiting']()).toBe(false);
+  } finally {
+    vitest.useRealTimers();
+  }
+});
 
 test('间隔小于 20 分钟时，从启动起算满 20 分钟才到退出点', () => {
   const cron = createCron({ commanders: '', command: 'foo:bar' });
@@ -574,7 +921,6 @@ test('槽位租约固定为 20 分钟，不跟随卡住超时', { timeout: 10_00
     commanders: '',
     command: 'foo:bar',
     stuckTimeout: '5s',
-    waitingTimeout: 0,
   });
   // @ts-expect-error
   cron.minStuckTimeout = 90_000;
@@ -598,7 +944,7 @@ test('槽位租约固定为 20 分钟，不跟随卡住超时', { timeout: 10_00
   await release();
 });
 
-test('间隔达到 20 分钟时，退出点在下次触发前 10 秒', () => {
+test('间隔达到 20 分钟时，退出点就是下次触发', () => {
   const now = 1_700_000_000_000;
   vitest.useFakeTimers();
   vitest.setSystemTime(now);
@@ -606,67 +952,94 @@ test('间隔达到 20 分钟时，退出点在下次触发前 10 秒', () => {
     const cron = createCron({ commanders: '', command: 'foo:bar' });
     for (const interval of [1_200_000, 1_800_000, 3_600_000]) {
       const task = new Task(cron, now, now + interval);
-      expect(task['getStuckDeadline']()).toBe(interval - 10_000);
+      expect(task['getStuckDeadline']()).toBe(interval);
     }
   } finally {
     vitest.useRealTimers();
   }
 });
 
-test('已经晚于下次触发前 10 秒时，退出时限为负', () => {
+test('已经过了下次触发时，退出时限为负', () => {
   const now = 1_700_000_000_000;
   vitest.useFakeTimers();
   vitest.setSystemTime(now);
   try {
     const cron = createCron({ commanders: '', command: 'foo:bar' });
     const task = new Task(cron, now - 3_600_000, now - 1_000);
-    expect(task['getStuckDeadline']()).toBe(-11_000);
+    expect(task['getStuckDeadline']()).toBe(-1_000);
+    expect(new Task(cron, now - 3_600_000, now)['getStuckDeadline']()).toBe(0);
   } finally {
     vitest.useRealTimers();
   }
 });
 
-test('退出时限刚好为 0 时放弃本轮且不占槽', async () => {
+test('距下次触发刚好 stuckKillGrace 时，退出时限仍是这段剩余时间', () => {
   const now = 1_700_000_000_000;
   vitest.useFakeTimers();
   vitest.setSystemTime(now);
   try {
-    const cron = createCron({ commanders: '', command: 'foo:bar', waitingTimeout: '1h' });
-    const next = now + 10_000;
-    const task = new Task(cron, next - 3_600_000, next);
-    expect(task['getStuckDeadline']()).toBe(0);
-    await expect(task.win()).resolves.toBe('lose');
-    expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toBeNull();
+    const cron = createCron({ commanders: '', command: 'foo:bar' });
+    const grace = 1_000;
+    const task = new Task(cron, now - 3_600_000 + grace, now + grace);
+    expect(task['stuckKillGrace']).toBe(grace);
+    expect(task['getStuckDeadline']()).toBe(grace);
   } finally {
     vitest.useRealTimers();
   }
 });
 
-test('已经进入下次触发前 10 秒时不启动，也不占槽', async () => {
+test('刚好到达下次触发时放弃本轮且不占槽', async () => {
+  const now = 1_700_000_000_000;
+  vitest.useFakeTimers();
+  vitest.setSystemTime(now);
+  try {
+    const cron = createCron({ commanders: '', command: 'foo:bar' });
+    const task = new Task(cron, now - 3_600_000, now);
+    await expect(task.win()).resolves.toBe('lose');
+    expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toBeNull();
+    expect(await cron.cache.get(task['epochKey'])).toBeNull();
+  } finally {
+    vitest.useRealTimers();
+  }
+});
+
+test('已经过了下次触发时不启动，也不占槽', async () => {
   const cron = createCron({
     commanders: '',
     command: 'foo:bar',
-    waitingTimeout: '1h',
   });
   const now = Date.now();
   const task = new Task(cron, now - 3_600_000, now - 1_000);
-  expect(task['getStuckDeadline']()).toBeLessThanOrEqual(-11_000);
   const run = vitest.spyOn(task, 'runChildProcess');
   await task.consume();
   expect(run).not.toHaveBeenCalled();
   expect(task.child).toBeNull();
   expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toBeNull();
+  expect(await cron.cache.get(task['epochKey'])).toBeNull();
 });
 
-test('抢到槽时已经进入提前退出窗口则立刻释放', async () => {
+test('距下次触发不足 10 秒时仍可抢槽', async () => {
+  const cron = createCron({
+    commanders: '',
+    command: 'foo:bar',
+  });
+  const now = Date.now();
+  const task = new Task(cron, now - 3_600_000 + 5_000, now + 5_000);
+  const won = expectWon(await task.win());
+  expect(await cron.cache.get(won.slot)).toBe(won.token);
+  expect(await cron.cache.get(task['epochKey'])).toBe(1);
+  await expect(new Task(cron, now - 3_600_000 + 5_000, now + 5_000).win()).resolves.toBe(
+    'lose',
+  );
+});
+
+test('抢到执行槽时已经到达下次触发则立刻释放', async () => {
   const now = Date.now();
   const cron = createCron({
     commanders: '',
     command: 'foo:bar',
-    waitingTimeout: 0,
   });
   const task = new Task(cron, now, now + 3_600_000);
-  const realDeadline = task['getStuckDeadline'].bind(task);
   let tookSlot = false;
   const setNX = cron.cache.setNX.bind(cron.cache);
   const setNXSpy = vitest
@@ -676,31 +1049,64 @@ test('抢到槽时已经进入提前退出窗口则立刻释放', async () => {
       if (ok) tookSlot = true;
       return ok;
     });
-  const deadline = vitest
-    .spyOn(task as unknown as { getStuckDeadline(): number }, 'getStuckDeadline')
-    .mockImplementation(() => (tookSlot ? -1 : realDeadline()));
+  const reached = vitest
+    .spyOn(task as unknown as { hasReachedNextPeriod(): boolean }, 'hasReachedNextPeriod')
+    .mockImplementation(() => tookSlot);
   try {
     await expect(task.win()).resolves.toBe('lose');
     expect(tookSlot).toBe(true);
     expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toBeNull();
+    expect(await cron.cache.get(task['epochKey'])).toBe(1);
+    reached.mockRestore();
+    setNXSpy.mockRestore();
+    await expect(new Task(cron, now, now + 3_600_000).win()).resolves.toBe('lose');
+    expect(await cron.cache.get(task['epochKey'])).toBe(2);
+    expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toBeNull();
   } finally {
-    deadline.mockRestore();
+    reached.mockRestore();
     setNXSpy.mockRestore();
   }
 });
 
-test('显式 stuckTimeout 时，即使已过提前量仍会抢槽', async () => {
+test('显式 stuckTimeout 时，已经过了下次触发也不能抢槽', async () => {
   const cron = createCron({
     commanders: '',
     command: 'foo:bar',
     stuckTimeout: '5s',
-    waitingTimeout: 0,
   });
   const now = Date.now();
   const task = new Task(cron, now - 3_600_000, now - 1_000);
-  expect(task['getStuckDeadline']()).toBe(5_000);
-  const won = expectWon(await task.win());
-  expect(await cron.cache.get(won.slot)).toBe(won.token);
+  await expect(task.win()).resolves.toBe('lose');
+  expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toBeNull();
+  expect(await cron.cache.get(task['epochKey'])).toBeNull();
+});
+
+test('短间隔已经过了下次触发时也不能抢槽', async () => {
+  const cron = createCron({
+    commanders: '',
+    command: 'foo:bar',
+  });
+  const now = Date.now();
+  const task = new Task(cron, now - 10_000, now - 1_000);
+  await expect(task.win()).resolves.toBe('lose');
+  expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toBeNull();
+  expect(await cron.cache.get(task['epochKey'])).toBeNull();
+});
+
+test('等待执行槽时到达下次触发则放弃', { timeout: 5_000 }, async () => {
+  const cron = createCron({
+    commanders: '',
+    command: 'foo:bar',
+  });
+  const now = Date.now();
+  const next = now + 300;
+  const task = new Task(cron, next - 60_000, next);
+  await cron.cache.set(`${task.concurrentKey}|slot:0`, 'busy', 60_000);
+  const started = Date.now();
+  await expect(task.win()).resolves.toBe('lose');
+  expect(Date.now() - started).toBeLessThan(2_000);
+  expect(await cron.cache.get(`${task.concurrentKey}|slot:0`)).toBe('busy');
+  expect(await cron.cache.get(task['epochKey'])).toBe(1);
 });
 
 test('设置了 stuckTimeout 时按该时长计算，不再看间隔', () => {
@@ -736,7 +1142,7 @@ test('卡住超时不看 concurrent', () => {
       const short = new Task(cron, now, now + 19 * 60_000);
       expect(short['getStuckDeadline']()).toBe(1_200_000);
       const long = new Task(cron, now, now + 3_600_000);
-      expect(long['getStuckDeadline']()).toBe(3_600_000 - 10_000);
+      expect(long['getStuckDeadline']()).toBe(3_600_000);
     }
   } finally {
     vitest.useRealTimers();
@@ -878,18 +1284,70 @@ test.skipIf(process.platform === 'win32')(
   },
 );
 
-test('间隔超过最短时限时，在下次触发前提前退出', { timeout: 12_000 }, async () => {
+test(
+  '间隔达到最短时限时，在下次触发前收到 SIGTERM 后退出',
+  { timeout: 12_000 },
+  async () => {
+    const started = Date.now();
+    const cron = createCron({ commanders: '', command: 'foo:bar' });
+    const task = new Task(cron, started, started + 800);
+    prepareHangTask(task, writeHangScript(), { min: 500, grace: 50 });
+    const { warn } = attachLogger(cron);
+    await task.runChildProcess();
+    const elapsed = Date.now() - started;
+    // SIGTERM 在 750ms，默认会退出；即便拖到 SIGKILL 也应在 800ms 左右结束
+    expect(elapsed).toBeGreaterThanOrEqual(700);
+    expect(elapsed).toBeLessThan(1_200);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]![0]).toContain('卡住超过');
+  },
+);
+
+// Windows 上 child_process.kill('SIGTERM') 直接终止进程，process.on('SIGTERM') 拦不住。
+test.skipIf(process.platform === 'win32')(
+  '忽略 SIGTERM 时在下次触发点被 SIGKILL',
+  { timeout: 12_000 },
+  async () => {
+    const started = Date.now();
+    const cron = createCron({ commanders: '', command: 'foo:bar' });
+    const task = new Task(cron, started, started + 800);
+    prepareHangTask(task, writeHangScript(`process.on('SIGTERM', () => {});`), {
+      min: 500,
+      grace: 50,
+    });
+    const { warn } = attachLogger(cron);
+    await task.runChildProcess();
+    const elapsed = Date.now() - started;
+    // SIGTERM 在 750ms，忽略后应活到约 800ms 的 SIGKILL
+    expect(elapsed).toBeGreaterThanOrEqual(750);
+    expect(elapsed).toBeLessThan(1_200);
+    expect(warn).toHaveBeenCalledTimes(1);
+  },
+);
+
+test('上一轮卡住并退出后，下一轮仍能抢到槽', { timeout: 12_000 }, async () => {
   const started = Date.now();
-  const cron = createCron({ commanders: '', command: 'foo:bar' });
-  const task = new Task(cron, started, started + 20_000);
-  prepareHangTask(task, writeHangScript(), { min: 5_000, lead: 19_600, grace: 50 });
-  const { warn } = attachLogger(cron);
-  await task.runChildProcess();
-  const elapsed = Date.now() - started;
-  expect(elapsed).toBeGreaterThanOrEqual(300);
-  expect(elapsed).toBeLessThan(1_500);
-  expect(warn).toHaveBeenCalledTimes(1);
-  expect(warn.mock.calls[0]![0]).toContain('卡住超过');
+  const interval = 800;
+  const cron = createCron({
+    commanders: '',
+    command: 'foo:bar',
+  });
+  const task = new Task(cron, started, started + interval);
+  prepareHangTask(task, writeHangScript(), { min: 500, grace: 50 });
+  const won = expectWon(await task.win());
+  const pong = task.ping(won.slot, won.token);
+  try {
+    await task.runChildProcess();
+  } finally {
+    await pong();
+  }
+  expect(await cron.cache.get(won.slot)).toBeNull();
+
+  const nextStarted = started + interval;
+  const next = new Task(cron, nextStarted, nextStarted + interval);
+  const wonNext = expectWon(await next.win());
+  expect(wonNext.slot).toBe(won.slot);
+  await next.ping(wonNext.slot, wonNext.token)();
 });
 
 test('续期会推迟原退出点，并按新的时限终止', { timeout: 12_000 }, async () => {
@@ -943,10 +1401,10 @@ test('续期按完整卡住时限重算，跨过下次触发仍占槽', { timeou
     commanders: '',
     command: 'foo:bar',
     concurrent: 1,
-    waitingTimeout: 0,
   });
   const task = new Task(cron, started - 5_000, nextTimestamp);
-  // 间隔 8s ≥ 最小卡住时限，自然退出点约在触发前 400ms。
+  setWaitingTimeout(task, 0);
+  // 间隔 8s ≥ 最小卡住时限，自然退出点就是下次触发。
   // 300ms 续期改成完整 4.5s，因此会活过触发点；3.2s 的再次续期发生在触发点之后。
   prepareHangTask(
     task,
@@ -956,7 +1414,7 @@ test('续期按完整卡住时限重算，跨过下次触发仍占槽', { timeou
         `setTimeout(() => process.send(${JSON.stringify(TELL_PARENT_RENEW)}), 3_200);`,
       ].join('\n'),
     ),
-    { min: 4_500, lead: 400, grace: 40 },
+    { min: 4_500, grace: 40 },
   );
 
   const arms: { at: number; timeout: number }[] = [];
@@ -981,9 +1439,9 @@ test('续期按完整卡住时限重算，跨过下次触发仍占槽', { timeou
     ).toBe(true);
     expect(task.child!.exitCode).toBeNull();
     expect(await cron.cache.get(won.slot)).toBe(won.token);
-    await expect(new Task(cron, Date.now(), Date.now() + 60_000).win()).resolves.toBe(
-      'lose',
-    );
+    const later = new Task(cron, Date.now(), Date.now() + 60_000);
+    setWaitingTimeout(later, 0);
+    await expect(later.win()).resolves.toBe('lose');
 
     expect(await waitFor(() => arms.some((item) => item.at > nextTimestamp), 6_000)).toBe(
       true,

@@ -22,8 +22,6 @@ export class Cron {
   protected _cache?: Caching;
   protected _tasks = new Set<Task>();
   protected readonly _globalCrontab: Cron[];
-  /** 已解析成毫秒的 `waitingTimeout`。未设置时走默认 10 秒 */
-  protected readonly _waitingTimeout?: number;
   /** 已解析成毫秒的 `stuckTimeout`。未设置时为 `undefined` */
   protected readonly _stuckTimeout?: number;
   /**
@@ -38,9 +36,6 @@ export class Cron {
     public readonly logger: ConsoleApp.Logger,
   ) {
     this._globalCrontab = options.crontab;
-    if (options.waitingTimeout !== undefined) {
-      this._waitingTimeout = parseDuration(options.waitingTimeout);
-    }
     if (options.stuckTimeout !== undefined) {
       const timeout = parseDuration(options.stuckTimeout);
       if (timeout <= 0) {
@@ -119,10 +114,6 @@ export class Cron {
   /** 已解析为毫秒。未设置时为 20 分钟 */
   public get stuckTimeout(): number {
     return this._stuckTimeout ?? this.minStuckTimeout;
-  }
-
-  public getWaitingTimeout(timeDelta: number = Infinity): number {
-    return Math.max(0, Math.min(this._waitingTimeout ?? 10_000, Math.abs(timeDelta)));
   }
 
   get cache(): Caching {
@@ -215,7 +206,6 @@ export class Cron {
       time: this.time,
       argv: this.argv,
       concurrent: this.concurrent,
-      waitingTimeout: this.getWaitingTimeout(),
     };
   }
 }

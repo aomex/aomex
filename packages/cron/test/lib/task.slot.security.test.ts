@@ -34,9 +34,9 @@ test('releaseSlot：槽已被别人抢走时不得删掉新 token', async () => 
     commanders: '',
     command: 'foo:bar',
     concurrent: 1,
-    waitingTimeout: 0,
   });
-  const holder = new Task(cron, 1, 2);
+  const started = Date.now();
+  const holder = new Task(cron, started, started + 60_000);
   const won = expectWon(await holder.win());
 
   await cron.cache.set(won.slot, 'stolen-token', 900_000);
@@ -50,9 +50,9 @@ test('renewSlot：槽已被抢走时续期失败且不改写新 token', async ()
     commanders: '',
     command: 'foo:bar',
     concurrent: 1,
-    waitingTimeout: 0,
   });
-  const holder = new Task(cron, 1, 2);
+  const started = Date.now();
+  const holder = new Task(cron, started, started + 60_000);
   const won = expectWon(await holder.win());
   await cron.cache.set(won.slot, 'stolen-token', 5_000);
   const ttlBefore = await cron.cache.ttl(won.slot);
@@ -96,15 +96,16 @@ test('并发 release：只有持有原 token 的一方能删掉槽', async () =>
     commanders: '',
     command: 'foo:bar',
     concurrent: 1,
-    waitingTimeout: 0,
   });
-  const t1 = new Task(cron, 1, 2);
+  const started = Date.now();
+  const t1 = new Task(cron, started, started + 60_000);
   const won = expectWon(await t1.win());
   const oldToken = won.token;
 
-  // 模拟租约过期后新人抢到同一槽
+  // 模拟租约过期后，下一次触发抢到同一执行槽。同一触发时刻的周期键还在。
   await cron.cache.delete(won.slot);
-  const t2 = new Task(cron, 1, 2);
+  await expect(new Task(cron, started, started + 60_000).win()).resolves.toBe('lose');
+  const t2 = new Task(cron, started + 60_000, started + 120_000);
   const won2 = expectWon(await t2.win());
   expect(won2.slot).toBe(won.slot);
 
