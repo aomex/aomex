@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.24.0](https://github.com/aomex/aomex/compare/v4.23.0...v4.24.0) (2026-12-20)
+
+### Bug Fixes
+
+* **cron:** 信号 SIGINT 时断开 stats 连接以正常退出 ([d36e2b5](https://github.com/aomex/aomex/commit/d36e2b568b460af140750b2efde5457c2f999269))
+
+### Features
+
+* **cron:** 任务结束后立刻释放执行槽，同一触发改由周期计数防重跑 ([713c5d6](https://github.com/aomex/aomex/commit/713c5d69c043b2587a6841dd3734d44885e53abb))
+
+
 # [4.23.0](https://github.com/aomex/aomex/compare/v4.22.0...v4.23.0) (2026-12-18)
 
 ### Bug Fixes

@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.24.0](https://github.com/aomex/aomex/compare/v4.23.0...v4.24.0) (2026-12-20)
+
+### Features
+
+* **cache:** increment 支持 durationOnCreate 与 durationOnIncrement ([4694176](https://github.com/aomex/aomex/commit/4694176baf226351a31780c7b2f343748157c289))
+
+
 # [4.23.0](https://github.com/aomex/aomex/compare/v4.22.0...v4.23.0) (2026-12-18)
 
 **Note:** Version bump only for package @aomex/cache
