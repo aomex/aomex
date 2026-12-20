@@ -20,6 +20,7 @@ export const collectCrontab = async (opts: CronsOptions, logger: ConsoleApp.Logg
               {
                 ...opts,
                 ...middleware['options'],
+                child: { ...opts.child, ...middleware['options'].child },
                 command: builder.commands[0]!,
                 crontab: crontab,
               },

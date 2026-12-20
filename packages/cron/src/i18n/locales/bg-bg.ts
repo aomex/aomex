@@ -13,6 +13,16 @@ export default I18n.satisfies(zh).define({
     'Планираните задачи използват невалиден порт на услугата: {{port}} (валиден диапазон: 1-65535)',
   invalid_stuck_timeout:
     'Невалиден таймаут при засядане на планираната задача {{command}}: {{timeout}} (трябва да е по-голям от 0)',
+  invalid_max_old_space_size:
+    'Невалиден maxOldSpaceSize на планираната задача {{command}}: {{size}} (трябва да е цяло число по-голямо от 0, в MiB)',
+  invalid_max_old_space_size_percentage:
+    'Невалиден maxOldSpaceSize на планираната задача {{command}}: {{size}} (процентът трябва да е по-голям от 0 и не по-голям от 100, например 20%)',
+  invalid_uv_threadpool_size:
+    "Невалиден uvThreadpoolSize на планираната задача {{command}}: {{size}} (трябва да е цяло число от 1 до 1024, или 'system')",
+  invalid_v8_pool_size:
+    "Невалиден v8PoolSize на планираната задача {{command}}: {{size}} (трябва да е цяло число от 1 до 16, или 'system')",
+  invalid_malloc_arena_max:
+    "Невалиден mallocArenaMax на планираната задача {{command}}: {{size}} (трябва да е цяло число по-голямо от 0, или 'system')",
   task_not_exited:
     'Планираната задача {{command}} не приключи нормално и беше принудително спряна',
   task_stuck_timeout:

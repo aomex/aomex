@@ -12,6 +12,16 @@ export default I18n.satisfies(zh).define({
   invalid_port: 'ನಿಗದಿತ ಕಾರ್ಯಗಳು ಅಮಾನ್ಯ ಸೇವಾ ಪೋರ್ಟ್ ಅನ್ನು ಬಳಸಿವೆ: {{port}} (ಮಾನ್ಯ ವ್ಯಾಪ್ತಿ: 1-65535)',
   invalid_stuck_timeout:
     'ನಿಗದಿತ ಕಾರ್ಯ {{command}} ನ ಸಿಲುಕುವ ಕಾಲಮಿತಿ ಅಮಾನ್ಯವಾಗಿದೆ: {{timeout}} (0 ಕ್ಕಿಂತ ಹೆಚ್ಚಾಗಿರಬೇಕು)',
+  invalid_max_old_space_size:
+    'ನಿಗದಿತ ಕಾರ್ಯ {{command}} ನ maxOldSpaceSize ಅಮಾನ್ಯವಾಗಿದೆ: {{size}} (0 ಕ್ಕಿಂತ ಹೆಚ್ಚಿನ ಪೂರ್ಣಾಂಕವಾಗಿರಬೇಕು, ಘಟಕ MiB)',
+  invalid_max_old_space_size_percentage:
+    'ನಿಗದಿತ ಕಾರ್ಯ {{command}} ನ maxOldSpaceSize ಅಮಾನ್ಯವಾಗಿದೆ: {{size}} (ಶೇಕಡಾ 0 ಕ್ಕಿಂತ ಹೆಚ್ಚು ಮತ್ತು 100 ಕ್ಕಿಂತ ಹೆಚ್ಚಾಗಿರಬಾರದು, ಉದಾಹರಣೆ 20%)',
+  invalid_uv_threadpool_size:
+    "ನಿಗದಿತ ಕಾರ್ಯ {{command}} ನ uvThreadpoolSize ಅಮಾನ್ಯವಾಗಿದೆ: {{size}} (1 ರಿಂದ 1024 ವರೆಗಿನ ಪೂರ್ಣಾಂಕವಾಗಿರಬೇಕು, ಅಥವಾ 'system')",
+  invalid_v8_pool_size:
+    "ನಿಗದಿತ ಕಾರ್ಯ {{command}} ನ v8PoolSize ಅಮಾನ್ಯವಾಗಿದೆ: {{size}} (1 ರಿಂದ 16 ವರೆಗಿನ ಪೂರ್ಣಾಂಕವಾಗಿರಬೇಕು, ಅಥವಾ 'system')",
+  invalid_malloc_arena_max:
+    "ನಿಗದಿತ ಕಾರ್ಯ {{command}} ನ mallocArenaMax ಅಮಾನ್ಯವಾಗಿದೆ: {{size}} (0 ಕ್ಕಿಂತ ಹೆಚ್ಚಿನ ಪೂರ್ಣಾಂಕವಾಗಿರಬೇಕು, ಅಥವಾ 'system')",
   task_not_exited: 'ನಿಗದಿತ ಕಾರ್ಯ {{command}} ಸಾಮಾನ್ಯವಾಗಿ ನಿರ್ಗಮಿಸಲಿಲ್ಲ ಮತ್ತು ಬಲವಂತವಾಗಿ ನಿಲ್ಲಿಸಲಾಗಿದೆ',
   task_stuck_timeout: 'ನಿಗದಿತ ಕಾರ್ಯ {{command}} {{timeout}} ಗಿಂತ ಹೆಚ್ಚು ಸಿಲುಕಿ ಬಲವಂತವಾಗಿ ನಿಲ್ಲಿಸಲಾಗಿದೆ',
   task_round_failed: 'ನಿಗದಿತ ಕಾರ್ಯ {{command}} ಈ ಸುತ್ತಿನಲ್ಲಿ ವಿಫಲವಾಗಿದೆ, ವೇಳಾಪಟ್ಟಿ ಮುಂದುವರಿಯುತ್ತದೆ',

@@ -13,6 +13,16 @@ export default I18n.satisfies(zh).define({
     'As tarefas agendadas estão usando uma porta de serviço inválida: {{port}} (intervalo válido: 1-65535)',
   invalid_stuck_timeout:
     'Tempo limite de travamento inválido da tarefa agendada {{command}}: {{timeout}} (deve ser maior que 0)',
+  invalid_max_old_space_size:
+    'maxOldSpaceSize inválido da tarefa agendada {{command}}: {{size}} (deve ser um inteiro maior que 0, em MiB)',
+  invalid_max_old_space_size_percentage:
+    'maxOldSpaceSize inválido da tarefa agendada {{command}}: {{size}} (a porcentagem deve ser maior que 0 e no máximo 100, por exemplo 20%)',
+  invalid_uv_threadpool_size:
+    "uvThreadpoolSize inválido da tarefa agendada {{command}}: {{size}} (deve ser um inteiro de 1 a 1024 ou 'system')",
+  invalid_v8_pool_size:
+    "v8PoolSize inválido da tarefa agendada {{command}}: {{size}} (deve ser um inteiro de 1 a 16 ou 'system')",
+  invalid_malloc_arena_max:
+    "mallocArenaMax inválido da tarefa agendada {{command}}: {{size}} (deve ser um inteiro maior que 0 ou 'system')",
   task_not_exited:
     'A tarefa agendada {{command}} não saiu normalmente e foi encerrada à força',
   task_stuck_timeout:

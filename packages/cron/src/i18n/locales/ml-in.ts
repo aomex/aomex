@@ -13,6 +13,16 @@ export default I18n.satisfies(zh).define({
     'ഷെഡ്യൂൾ ചെയ്ത ജോലികൾ അസാധുവായ സേവന പോർട്ട് ഉപയോഗിച്ചു: {{port}} (സാധുവായ പരിധി: 1-65535)',
   invalid_stuck_timeout:
     'ഷെഡ്യൂൾ ചെയ്ത ജോലി {{command}} യുടെ കുടുങ്ങൽ സമയപരിധി അസാധുവാണ്: {{timeout}} (0-നേക്കാൾ വലുതായിരിക്കണം)',
+  invalid_max_old_space_size:
+    'ഷെഡ്യൂൾ ചെയ്ത ജോലി {{command}} യുടെ maxOldSpaceSize അസാധുവാണ്: {{size}} (0-നേക്കാൾ വലിയ പൂർണ്ണസംഖ്യയായിരിക്കണം, യൂണിറ്റ് MiB)',
+  invalid_max_old_space_size_percentage:
+    'ഷെഡ്യൂൾ ചെയ്ത ജോലി {{command}} യുടെ maxOldSpaceSize അസാധുവാണ്: {{size}} (ശതമാനം 0-നേക്കാൾ വലുതും 100-ൽ കൂടാത്തതുമായിരിക്കണം, ഉദാ. 20%)',
+  invalid_uv_threadpool_size:
+    "ഷെഡ്യൂൾ ചെയ്ത ജോലി {{command}} യുടെ uvThreadpoolSize അസാധുവാണ്: {{size}} (1 മുതൽ 1024 വരെയുള്ള പൂർണ്ണസംഖ്യയായിരിക്കണം, അല്ലെങ്കിൽ 'system')",
+  invalid_v8_pool_size:
+    "ഷെഡ്യൂൾ ചെയ്ത ജോലി {{command}} യുടെ v8PoolSize അസാധുവാണ്: {{size}} (1 മുതൽ 16 വരെയുള്ള പൂർണ്ണസംഖ്യയായിരിക്കണം, അല്ലെങ്കിൽ 'system')",
+  invalid_malloc_arena_max:
+    "ഷെഡ്യൂൾ ചെയ്ത ജോലി {{command}} യുടെ mallocArenaMax അസാധുവാണ്: {{size}} (0-നേക്കാൾ വലിയ പൂർണ്ണസംഖ്യയായിരിക്കണം, അല്ലെങ്കിൽ 'system')",
   task_not_exited:
     'ഷെഡ്യൂൾ ചെയ്ത ജോലി {{command}} സാധാരണമായി പുറത്തുകടന്നില്ല, നിർബന്ധിതമായി അവസാനിപ്പിച്ചു',
   task_stuck_timeout:

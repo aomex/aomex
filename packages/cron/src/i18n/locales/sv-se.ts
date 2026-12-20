@@ -14,6 +14,16 @@ export default I18n.satisfies(zh).define({
     'De schemalagda uppdragen använder en ogiltig tjänsteport: {{port}} (giltigt intervall: 1-65535)',
   invalid_stuck_timeout:
     'Ogiltig tidsgräns för det fastnade uppdraget {{command}}: {{timeout}} (måste vara större än 0)',
+  invalid_max_old_space_size:
+    'Ogiltigt maxOldSpaceSize för den schemalagda uppgiften {{command}}: {{size}} (måste vara ett heltal större än 0, i MiB)',
+  invalid_max_old_space_size_percentage:
+    'Ogiltigt maxOldSpaceSize för den schemalagda uppgiften {{command}}: {{size}} (procenten måste vara större än 0 och högst 100, till exempel 20%)',
+  invalid_uv_threadpool_size:
+    "Ogiltigt uvThreadpoolSize för den schemalagda uppgiften {{command}}: {{size}} (måste vara ett heltal från 1 till 1024 eller 'system')",
+  invalid_v8_pool_size:
+    "Ogiltigt v8PoolSize för den schemalagda uppgiften {{command}}: {{size}} (måste vara ett heltal från 1 till 16 eller 'system')",
+  invalid_malloc_arena_max:
+    "Ogiltigt mallocArenaMax för den schemalagda uppgiften {{command}}: {{size}} (måste vara ett heltal större än 0 eller 'system')",
   task_not_exited:
     'Det schemalagda uppdraget {{command}} avslutades inte normalt och tvingades avslutas',
   task_stuck_timeout:

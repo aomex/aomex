@@ -14,6 +14,16 @@ export default I18n.satisfies(zh).define({
     'Các tác vụ định kỳ đang dùng cổng dịch vụ không hợp lệ: {{port}} (phạm vi hợp lệ: 1-65535)',
   invalid_stuck_timeout:
     'Giới hạn thời gian bị kẹt của tác vụ định kỳ {{command}} không hợp lệ: {{timeout}} (phải lớn hơn 0)',
+  invalid_max_old_space_size:
+    'maxOldSpaceSize của tác vụ định kỳ {{command}} không hợp lệ: {{size}} (phải là số nguyên lớn hơn 0, đơn vị MiB)',
+  invalid_max_old_space_size_percentage:
+    'maxOldSpaceSize của tác vụ định kỳ {{command}} không hợp lệ: {{size}} (phần trăm phải lớn hơn 0 và không vượt quá 100, ví dụ 20%)',
+  invalid_uv_threadpool_size:
+    "uvThreadpoolSize của tác vụ định kỳ {{command}} không hợp lệ: {{size}} (phải là số nguyên từ 1 đến 1024, hoặc 'system')",
+  invalid_v8_pool_size:
+    "v8PoolSize của tác vụ định kỳ {{command}} không hợp lệ: {{size}} (phải là số nguyên từ 1 đến 16, hoặc 'system')",
+  invalid_malloc_arena_max:
+    "mallocArenaMax của tác vụ định kỳ {{command}} không hợp lệ: {{size}} (phải là số nguyên lớn hơn 0, hoặc 'system')",
   task_not_exited:
     'Tác vụ định kỳ {{command}} không thoát bình thường và đã bị buộc dừng',
   task_stuck_timeout:

@@ -13,6 +13,16 @@ export default I18n.satisfies(zh).define({
     'නියමිත කාර්යයන් අවලංගු සේවා පෝට් එකක් භාවිතා කරයි: {{port}} (වලංගු පරාසය: 1-65535)',
   invalid_stuck_timeout:
     'නියමිත කාර්යය {{command}} හි ඇණහිටීමේ කාල සීමාව අවලංගුයි: {{timeout}} (0 ට වඩා වැඩි විය යුතුය)',
+  invalid_max_old_space_size:
+    'නියමිත කාර්යය {{command}} හි maxOldSpaceSize අවලංගුයි: {{size}} (0 ට වඩා වැඩි පූර්ණ සංඛ්‍යාවක් විය යුතුය, ඒකකය MiB)',
+  invalid_max_old_space_size_percentage:
+    'නියමිත කාර්යය {{command}} හි maxOldSpaceSize අවලංගුයි: {{size}} (ප්‍රතිශතය 0 ට වඩා වැඩි විය යුතු අතර 100 ට වඩා වැඩි නොවිය යුතුය, උදා: 20%)',
+  invalid_uv_threadpool_size:
+    "නියමිත කාර්යය {{command}} හි uvThreadpoolSize අවලංගුයි: {{size}} (1 සිට 1024 දක්වා පූර්ණ සංඛ්‍යාවක් විය යුතුය, හෝ 'system')",
+  invalid_v8_pool_size:
+    "නියමිත කාර්යය {{command}} හි v8PoolSize අවලංගුයි: {{size}} (1 සිට 16 දක්වා පූර්ණ සංඛ්‍යාවක් විය යුතුය, හෝ 'system')",
+  invalid_malloc_arena_max:
+    "නියමිත කාර්යය {{command}} හි mallocArenaMax අවලංගුයි: {{size}} (0 ට වඩා වැඩි පූර්ණ සංඛ්‍යාවක් විය යුතුය, හෝ 'system')",
   task_not_exited: 'නියමිත කාර්යය {{command}} සාමාන්‍ය ලෙස නිම නොවී බලෙන් අවසන් කරන ලදී',
   task_stuck_timeout:
     'නියමිත කාර්යය {{command}} {{timeout}} ට වඩා වැඩි කාලයක් ඇණහිට බලෙන් අවසන් කරන ලදී',

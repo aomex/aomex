@@ -86,11 +86,12 @@ export class Task {
     const { promise, resolve } = Promise.withResolvers();
     const childProcess = spawn(
       process.argv0,
-      [...this.execArgv, this.filePath, ...argv],
+      [...this.execArgv, ...this.cron.getChildExecArgv(), this.filePath, ...argv],
       {
         cwd: process.cwd(),
         env: {
           ...process.env,
+          ...this.cron.getChildEnv(),
           [ENV_CRON]: '1',
           [ENV_CRON_SCHEDULE_TIME]: new Date(this.currentTimestamp).toISOString(),
           [ENV_CRON_EXECUTION_TIME]: new Date().toISOString(),

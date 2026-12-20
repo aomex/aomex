@@ -16,6 +16,24 @@ test('中间件', () => {
   expect(cron('')).toBeInstanceOf(CronMiddleware);
 });
 
+test('非法 maxOldSpaceSize 在 cron() 时拒绝', () => {
+  expect(() => cron({ time: '* * * * *', child: { maxOldSpaceSize: 1.5 } })).toThrow(
+    '定时任务 cron 的 maxOldSpaceSize 无效：1.5（必须是大于 0 的整数，单位 MiB）',
+  );
+});
+
+test('非法百分比 maxOldSpaceSize 在 cron() 时拒绝', () => {
+  expect(() => cron({ time: '* * * * *', child: { maxOldSpaceSize: '0%' } })).toThrow(
+    '定时任务 cron 的 maxOldSpaceSize 无效：0%（百分比必须大于 0 且不超过 100，例如 20%）',
+  );
+});
+
+test('非法 mallocArenaMax 在 cron() 时拒绝', () => {
+  expect(() => cron({ time: '* * * * *', child: { mallocArenaMax: 0 } })).toThrow(
+    "定时任务 cron 的 mallocArenaMax 无效：0（必须是大于 0 的整数，或 'system'）",
+  );
+});
+
 test('传递字符串为定时表达式', () => {
   const md = cron('* * * * *');
   expect(md['options']).toMatchInlineSnapshot(`

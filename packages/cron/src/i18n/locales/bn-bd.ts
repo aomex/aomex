@@ -13,6 +13,16 @@ export default I18n.satisfies(zh).define({
     'নির্ধারিত কাজগুলো একটি অবৈধ সার্ভিস পোর্ট ব্যবহার করেছে: {{port}} (বৈধ পরিসর: 1-65535)',
   invalid_stuck_timeout:
     'নির্ধারিত কাজ {{command}} এর আটকে যাওয়ার সময়সীমা অকার্যকর: {{timeout}} (০-এর বেশি হতে হবে)',
+  invalid_max_old_space_size:
+    'নির্ধারিত কাজ {{command}} এর maxOldSpaceSize অকার্যকর: {{size}} (০-এর বেশি পূর্ণসংখ্যা হতে হবে, একক MiB)',
+  invalid_max_old_space_size_percentage:
+    'নির্ধারিত কাজ {{command}} এর maxOldSpaceSize অকার্যকর: {{size}} (শতাংশ ০-এর বেশি এবং ১০০-এর বেশি হতে পারবে না, যেমন ২০%)',
+  invalid_uv_threadpool_size:
+    "নির্ধারিত কাজ {{command}} এর uvThreadpoolSize অকার্যকর: {{size}} (১ থেকে ১০২৪ পর্যন্ত পূর্ণসংখ্যা হতে হবে, অথবা 'system')",
+  invalid_v8_pool_size:
+    "নির্ধারিত কাজ {{command}} এর v8PoolSize অকার্যকর: {{size}} (১ থেকে ১৬ পর্যন্ত পূর্ণসংখ্যা হতে হবে, অথবা 'system')",
+  invalid_malloc_arena_max:
+    "নির্ধারিত কাজ {{command}} এর mallocArenaMax অকার্যকর: {{size}} (০-এর বেশি পূর্ণসংখ্যা হতে হবে, অথবা 'system')",
   task_not_exited:
     'নির্ধারিত কাজ {{command}} স্বাভাবিকভাবে বন্ধ হয়নি এবং জোরপূর্বক বন্ধ করা হয়েছে',
   task_stuck_timeout:

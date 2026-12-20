@@ -14,6 +14,16 @@ export default I18n.satisfies(zh).define({
     'Les tasques programades fan servir un port de servei no vàlid: {{port}} (interval vàlid: 1-65535)',
   invalid_stuck_timeout:
     'Temps d’espera per encallament no vàlid de la tasca programada {{command}}: {{timeout}} (ha de ser més gran que 0)',
+  invalid_max_old_space_size:
+    'maxOldSpaceSize no vàlid de la tasca programada {{command}}: {{size}} (ha de ser un enter més gran que 0, en MiB)',
+  invalid_max_old_space_size_percentage:
+    'maxOldSpaceSize no vàlid de la tasca programada {{command}}: {{size}} (el percentatge ha de ser més gran que 0 i no superior a 100, per exemple 20%)',
+  invalid_uv_threadpool_size:
+    "uvThreadpoolSize no vàlid de la tasca programada {{command}}: {{size}} (ha de ser un enter de 1 a 1024 o 'system')",
+  invalid_v8_pool_size:
+    "v8PoolSize no vàlid de la tasca programada {{command}}: {{size}} (ha de ser un enter de 1 a 16 o 'system')",
+  invalid_malloc_arena_max:
+    "mallocArenaMax no vàlid de la tasca programada {{command}}: {{size}} (ha de ser un enter més gran que 0 o 'system')",
   task_not_exited:
     'La tasca programada {{command}} no ha sortit correctament i s’ha forçat la terminació',
   task_stuck_timeout:

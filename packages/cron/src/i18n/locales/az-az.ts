@@ -14,6 +14,16 @@ export default I18n.satisfies(zh).define({
     'Planlaşdırılmış tapşırıqlar yanlış xidmət portundan istifadə edir: {{port}} (etibarlı diapazon: 1-65535)',
   invalid_stuck_timeout:
     'Planlaşdırılmış tapşırıq {{command}} üçün ilişib qalma müddəti yanlışdır: {{timeout}} (0-dan böyük olmalıdır)',
+  invalid_max_old_space_size:
+    'Planlaşdırılmış tapşırıq {{command}} üçün maxOldSpaceSize yanlışdır: {{size}} (0-dan böyük tam ədəd olmalıdır, vahid MiB)',
+  invalid_max_old_space_size_percentage:
+    'Planlaşdırılmış tapşırıq {{command}} üçün maxOldSpaceSize yanlışdır: {{size}} (faiz 0-dan böyük və 100-dən çox olmamalıdır, məsələn 20%)',
+  invalid_uv_threadpool_size:
+    "Planlaşdırılmış tapşırıq {{command}} üçün uvThreadpoolSize yanlışdır: {{size}} (1-dən 1024-ə qədər tam ədəd olmalıdır və ya 'system')",
+  invalid_v8_pool_size:
+    "Planlaşdırılmış tapşırıq {{command}} üçün v8PoolSize yanlışdır: {{size}} (1-dən 16-ya qədər tam ədəd olmalıdır və ya 'system')",
+  invalid_malloc_arena_max:
+    "Planlaşdırılmış tapşırıq {{command}} üçün mallocArenaMax yanlışdır: {{size}} (0-dan böyük tam ədəd olmalıdır və ya 'system')",
   task_not_exited:
     'Planlaşdırılmış tapşırıq {{command}} normal çıxmadı və məcburi dayandırıldı',
   task_stuck_timeout:

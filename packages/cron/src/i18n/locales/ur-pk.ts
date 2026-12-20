@@ -12,6 +12,16 @@ export default I18n.satisfies(zh).define({
   invalid_port: 'طے شدہ کاموں نے غلط سروس پورٹ استعمال کیا: {{port}} (درست حد: 1-65535)',
   invalid_stuck_timeout:
     'طے شدہ کام {{command}} کی اٹکنے کی مدت غلط ہے: {{timeout}} (0 سے بڑی ہونی چاہیے)',
+  invalid_max_old_space_size:
+    'طے شدہ کام {{command}} کا maxOldSpaceSize غلط ہے: {{size}} (0 سے بڑا عدد صحیح ہونا چاہیے، اکائی MiB)',
+  invalid_max_old_space_size_percentage:
+    'طے شدہ کام {{command}} کا maxOldSpaceSize غلط ہے: {{size}} (فیصد 0 سے بڑا اور 100 سے زیادہ نہیں ہونا چاہیے، مثلاً 20%)',
+  invalid_uv_threadpool_size:
+    "طے شدہ کام {{command}} کا uvThreadpoolSize غلط ہے: {{size}} (1 سے 1024 تک عدد صحیح ہونا چاہیے، یا 'system')",
+  invalid_v8_pool_size:
+    "طے شدہ کام {{command}} کا v8PoolSize غلط ہے: {{size}} (1 سے 16 تک عدد صحیح ہونا چاہیے، یا 'system')",
+  invalid_malloc_arena_max:
+    "طے شدہ کام {{command}} کا mallocArenaMax غلط ہے: {{size}} (0 سے بڑا عدد صحیح ہونا چاہیے، یا 'system')",
   task_not_exited:
     'طے شدہ کام {{command}} عام طور پر ختم نہیں ہوا اور زبردستی بند کر دیا گیا',
   task_stuck_timeout:

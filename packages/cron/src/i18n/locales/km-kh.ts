@@ -12,6 +12,16 @@ export default I18n.satisfies(zh).define({
   invalid_port: 'ភារកិច្ចកាលវិភាគបានប្រើច្រកសេវាមិនត្រឹមត្រូវ៖ {{port}} (ជួរដែលមានសុពលភាព៖ 1-65535)',
   invalid_stuck_timeout:
     'រយៈពេលជាប់គាំងរបស់ភារកិច្ចកាលវិភាគ {{command}} មិនត្រឹមត្រូវ៖ {{timeout}} (ត្រូវតែធំជាង 0)',
+  invalid_max_old_space_size:
+    'maxOldSpaceSize របស់ភារកិច្ចកាលវិភាគ {{command}} មិនត្រឹមត្រូវ៖ {{size}} (ត្រូវតែជាចំនួនគត់ធំជាង 0 ឯកតា MiB)',
+  invalid_max_old_space_size_percentage:
+    'maxOldSpaceSize របស់ភារកិច្ចកាលវិភាគ {{command}} មិនត្រឹមត្រូវ៖ {{size}} (ភាគរយត្រូវតែធំជាង 0 ហើយមិនលើស 100 ឧទាហរណ៍ 20%)',
+  invalid_uv_threadpool_size:
+    "uvThreadpoolSize របស់ភារកិច្ចកាលវិភាគ {{command}} មិនត្រឹមត្រូវ៖ {{size}} (ត្រូវតែជាចំនួនគត់ពី 1 ដល់ 1024 ឬ 'system')",
+  invalid_v8_pool_size:
+    "v8PoolSize របស់ភារកិច្ចកាលវិភាគ {{command}} មិនត្រឹមត្រូវ៖ {{size}} (ត្រូវតែជាចំនួនគត់ពី 1 ដល់ 16 ឬ 'system')",
+  invalid_malloc_arena_max:
+    "mallocArenaMax របស់ភារកិច្ចកាលវិភាគ {{command}} មិនត្រឹមត្រូវ៖ {{size}} (ត្រូវតែជាចំនួនគត់ធំជាង 0 ឬ 'system')",
   task_not_exited: 'ភារកិច្ចកាលវិភាគ {{command}} មិនបានចេញជាធម្មតាទេ ហើយត្រូវបានបញ្ឈប់ដោយបង្ខំ',
   task_stuck_timeout:
     'ភារកិច្ចកាលវិភាគ {{command}} ជាប់គាំងលើស {{timeout}} ហើយត្រូវបានបញ្ឈប់ដោយបង្ខំ',

@@ -13,6 +13,16 @@ export default I18n.satisfies(zh).define({
     'திட்டமிடப்பட்ட பணிகள் தவறான சேவை போர்ட்டைப் பயன்படுத்துகின்றன: {{port}} (செல்லுபடியாகும் வரம்பு: 1-65535)',
   invalid_stuck_timeout:
     'திட்டமிடப்பட்ட பணி {{command}} இன் சிக்குதல் நேர வரம்பு தவறானது: {{timeout}} (0 ஐ விட அதிகமாக இருக்க வேண்டும்)',
+  invalid_max_old_space_size:
+    'திட்டமிடப்பட்ட பணி {{command}} இன் maxOldSpaceSize தவறானது: {{size}} (0 ஐ விட அதிகமான முழு எண்ணாக இருக்க வேண்டும், அலகு MiB)',
+  invalid_max_old_space_size_percentage:
+    'திட்டமிடப்பட்ட பணி {{command}} இன் maxOldSpaceSize தவறானது: {{size}} (சதவீதம் 0 ஐ விட அதிகமாகவும் 100 ஐ விட அதிகமில்லாமலும் இருக்க வேண்டும், எடுத்துக்காட்டு 20%)',
+  invalid_uv_threadpool_size:
+    "திட்டமிடப்பட்ட பணி {{command}} இன் uvThreadpoolSize தவறானது: {{size}} (1 முதல் 1024 வரையிலான முழு எண்ணாக இருக்க வேண்டும், அல்லது 'system')",
+  invalid_v8_pool_size:
+    "திட்டமிடப்பட்ட பணி {{command}} இன் v8PoolSize தவறானது: {{size}} (1 முதல் 16 வரையிலான முழு எண்ணாக இருக்க வேண்டும், அல்லது 'system')",
+  invalid_malloc_arena_max:
+    "திட்டமிடப்பட்ட பணி {{command}} இன் mallocArenaMax தவறானது: {{size}} (0 ஐ விட அதிகமான முழு எண்ணாக இருக்க வேண்டும், அல்லது 'system')",
   task_not_exited:
     'திட்டமிடப்பட்ட பணி {{command}} சரியாக வெளியேறவில்லை, கட்டாயமாக நிறுத்தப்பட்டது',
   task_stuck_timeout:

@@ -13,6 +13,16 @@ export default I18n.satisfies(zh).define({
     'Tugas terjadual menggunakan port perkhidmatan yang tidak sah: {{port}} (julat sah: 1-65535)',
   invalid_stuck_timeout:
     'Had masa tersekat tugas terjadual {{command}} tidak sah: {{timeout}} (mesti lebih besar daripada 0)',
+  invalid_max_old_space_size:
+    'maxOldSpaceSize tugas terjadual {{command}} tidak sah: {{size}} (mesti integer lebih besar daripada 0, unit MiB)',
+  invalid_max_old_space_size_percentage:
+    'maxOldSpaceSize tugas terjadual {{command}} tidak sah: {{size}} (peratusan mesti lebih besar daripada 0 dan tidak melebihi 100, contohnya 20%)',
+  invalid_uv_threadpool_size:
+    "uvThreadpoolSize tugas terjadual {{command}} tidak sah: {{size}} (mesti integer dari 1 hingga 1024 atau 'system')",
+  invalid_v8_pool_size:
+    "v8PoolSize tugas terjadual {{command}} tidak sah: {{size}} (mesti integer dari 1 hingga 16 atau 'system')",
+  invalid_malloc_arena_max:
+    "mallocArenaMax tugas terjadual {{command}} tidak sah: {{size}} (mesti integer lebih besar daripada 0 atau 'system')",
   task_not_exited:
     'Tugas terjadual {{command}} tidak keluar secara normal dan dipaksa dihentikan',
   task_stuck_timeout:

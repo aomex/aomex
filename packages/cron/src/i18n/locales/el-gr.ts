@@ -14,6 +14,16 @@ export default I18n.satisfies(zh).define({
     'Οι προγραμματισμένες εργασίες χρησιμοποιούν μη έγκυρη θύρα υπηρεσίας: {{port}} (έγκυρο εύρος: 1-65535)',
   invalid_stuck_timeout:
     'Μη έγκυρο χρονικό όριο κολλήματος για την προγραμματισμένη εργασία {{command}}: {{timeout}} (πρέπει να είναι μεγαλύτερο από 0)',
+  invalid_max_old_space_size:
+    'Μη έγκυρο maxOldSpaceSize για την προγραμματισμένη εργασία {{command}}: {{size}} (πρέπει να είναι ακέραιος μεγαλύτερος από 0, σε MiB)',
+  invalid_max_old_space_size_percentage:
+    'Μη έγκυρο maxOldSpaceSize για την προγραμματισμένη εργασία {{command}}: {{size}} (το ποσοστό πρέπει να είναι μεγαλύτερο από 0 και έως 100, για παράδειγμα 20%)',
+  invalid_uv_threadpool_size:
+    "Μη έγκυρο uvThreadpoolSize για την προγραμματισμένη εργασία {{command}}: {{size}} (πρέπει να είναι ακέραιος από 1 έως 1024 ή 'system')",
+  invalid_v8_pool_size:
+    "Μη έγκυρο v8PoolSize για την προγραμματισμένη εργασία {{command}}: {{size}} (πρέπει να είναι ακέραιος από 1 έως 16 ή 'system')",
+  invalid_malloc_arena_max:
+    "Μη έγκυρο mallocArenaMax για την προγραμματισμένη εργασία {{command}}: {{size}} (πρέπει να είναι ακέραιος μεγαλύτερος από 0 ή 'system')",
   task_not_exited:
     'Η προγραμματισμένη εργασία {{command}} δεν τερματίστηκε κανονικά και τερματίστηκε αναγκαστικά',
   task_stuck_timeout:

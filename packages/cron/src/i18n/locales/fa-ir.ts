@@ -13,6 +13,16 @@ export default I18n.satisfies(zh).define({
     'وظایف زمان‌بندی‌شده از پورت سرویس نامعتبر استفاده کرده‌اند: {{port}} (محدوده معتبر: 1-65535)',
   invalid_stuck_timeout:
     'مهلت گیر کردن وظیفه زمان‌بندی‌شده {{command}} نامعتبر است: {{timeout}} (باید بزرگ‌تر از ۰ باشد)',
+  invalid_max_old_space_size:
+    'maxOldSpaceSize وظیفه زمان‌بندی‌شده {{command}} نامعتبر است: {{size}} (باید عدد صحیح بزرگ‌تر از ۰ باشد، واحد MiB)',
+  invalid_max_old_space_size_percentage:
+    'maxOldSpaceSize وظیفه زمان‌بندی‌شده {{command}} نامعتبر است: {{size}} (درصد باید بزرگ‌تر از ۰ و حداکثر ۱۰۰ باشد، مثلاً ۲۰%)',
+  invalid_uv_threadpool_size:
+    "uvThreadpoolSize وظیفه زمان‌بندی‌شده {{command}} نامعتبر است: {{size}} (باید عدد صحیح از ۱ تا ۱۰۲۴ باشد یا 'system')",
+  invalid_v8_pool_size:
+    "v8PoolSize وظیفه زمان‌بندی‌شده {{command}} نامعتبر است: {{size}} (باید عدد صحیح از ۱ تا ۱۶ باشد یا 'system')",
+  invalid_malloc_arena_max:
+    "mallocArenaMax وظیفه زمان‌بندی‌شده {{command}} نامعتبر است: {{size}} (باید عدد صحیح بزرگ‌تر از ۰ باشد یا 'system')",
   task_not_exited:
     'وظیفه زمان‌بندی‌شده {{command}} به‌صورت عادی خارج نشد و به‌اجبار خاتمه یافت',
   task_stuck_timeout:

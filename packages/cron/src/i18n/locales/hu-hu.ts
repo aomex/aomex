@@ -14,6 +14,16 @@ export default I18n.satisfies(zh).define({
     'Az ütemezett feladatok érvénytelen szolgáltatási portot használnak: {{port}} (érvényes tartomány: 1-65535)',
   invalid_stuck_timeout:
     'Az ütemezett feladat {{command}} beragadási időkorlátja érvénytelen: {{timeout}} (0-nál nagyobbnak kell lennie)',
+  invalid_max_old_space_size:
+    'Az ütemezett feladat {{command}} maxOldSpaceSize értéke érvénytelen: {{size}} (0-nál nagyobb egész számnak kell lennie, mértékegység: MiB)',
+  invalid_max_old_space_size_percentage:
+    'Az ütemezett feladat {{command}} maxOldSpaceSize értéke érvénytelen: {{size}} (a százaléknak 0-nál nagyobbnak és legfeljebb 100-nak kell lennie, például 20%)',
+  invalid_uv_threadpool_size:
+    "Az ütemezett feladat {{command}} uvThreadpoolSize értéke érvénytelen: {{size}} (1 és 1024 közötti egész számnak kell lennie, vagy 'system')",
+  invalid_v8_pool_size:
+    "Az ütemezett feladat {{command}} v8PoolSize értéke érvénytelen: {{size}} (1 és 16 közötti egész számnak kell lennie, vagy 'system')",
+  invalid_malloc_arena_max:
+    "Az ütemezett feladat {{command}} mallocArenaMax értéke érvénytelen: {{size}} (0-nál nagyobb egész számnak kell lennie, vagy 'system')",
   task_not_exited:
     'Az ütemezett feladat {{command}} nem fejeződött be normálisan, ezért kényszerítve leállítottuk',
   task_stuck_timeout:

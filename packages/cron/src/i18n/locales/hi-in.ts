@@ -13,6 +13,16 @@ export default I18n.satisfies(zh).define({
     'निर्धारित कार्यों ने एक अमान्य सेवा पोर्ट का उपयोग किया: {{port}} (मान्य सीमा: 1-65535)',
   invalid_stuck_timeout:
     'निर्धारित कार्य {{command}} की अटकने की समय सीमा अमान्य है: {{timeout}} (0 से बड़ी होनी चाहिए)',
+  invalid_max_old_space_size:
+    'निर्धारित कार्य {{command}} का maxOldSpaceSize अमान्य है: {{size}} (0 से बड़ा पूर्णांक होना चाहिए, इकाई MiB)',
+  invalid_max_old_space_size_percentage:
+    'निर्धारित कार्य {{command}} का maxOldSpaceSize अमान्य है: {{size}} (प्रतिशत 0 से बड़ा और 100 से अधिक नहीं होना चाहिए, उदाहरण 20%)',
+  invalid_uv_threadpool_size:
+    "निर्धारित कार्य {{command}} का uvThreadpoolSize अमान्य है: {{size}} (1 से 1024 तक का पूर्णांक होना चाहिए, या 'system')",
+  invalid_v8_pool_size:
+    "निर्धारित कार्य {{command}} का v8PoolSize अमान्य है: {{size}} (1 से 16 तक का पूर्णांक होना चाहिए, या 'system')",
+  invalid_malloc_arena_max:
+    "निर्धारित कार्य {{command}} का mallocArenaMax अमान्य है: {{size}} (0 से बड़ा पूर्णांक होना चाहिए, या 'system')",
   task_not_exited:
     'निर्धारित कार्य {{command}} सामान्य रूप से बाहर नहीं निकला और जबरन समाप्त कर दिया गया',
   task_stuck_timeout:

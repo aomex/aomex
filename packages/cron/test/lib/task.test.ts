@@ -1546,6 +1546,10 @@ test(
     task.filePath = script;
 
     await task.runChildProcess();
-    expect(JSON.parse(readFileSync(outFile, 'utf8'))).toEqual(['--no-warnings']);
+    expect(JSON.parse(readFileSync(outFile, 'utf8'))).toEqual([
+      '--no-warnings',
+      '--optimize-for-size',
+      '--v8-pool-size=1',
+    ]);
   },
 );

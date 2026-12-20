@@ -14,6 +14,16 @@ export default I18n.satisfies(zh).define({
     'Zaplanowane zadania używają nieprawidłowego portu usługi: {{port}} (prawidłowy zakres: 1-65535)',
   invalid_stuck_timeout:
     'Nieprawidłowy limit czasu utknięcia zaplanowanego zadania {{command}}: {{timeout}} (musi być większy od 0)',
+  invalid_max_old_space_size:
+    'Nieprawidłowy maxOldSpaceSize zaplanowanego zadania {{command}}: {{size}} (musi być liczbą całkowitą większą od 0, w MiB)',
+  invalid_max_old_space_size_percentage:
+    'Nieprawidłowy maxOldSpaceSize zaplanowanego zadania {{command}}: {{size}} (procent musi być większy od 0 i nie większy niż 100, na przykład 20%)',
+  invalid_uv_threadpool_size:
+    "Nieprawidłowy uvThreadpoolSize zaplanowanego zadania {{command}}: {{size}} (musi być liczbą całkowitą od 1 do 1024 lub 'system')",
+  invalid_v8_pool_size:
+    "Nieprawidłowy v8PoolSize zaplanowanego zadania {{command}}: {{size}} (musi być liczbą całkowitą od 1 do 16 lub 'system')",
+  invalid_malloc_arena_max:
+    "Nieprawidłowy mallocArenaMax zaplanowanego zadania {{command}}: {{size}} (musi być liczbą całkowitą większą od 0 lub 'system')",
   task_not_exited:
     'Zaplanowane zadanie {{command}} nie zakończyło się normalnie i zostało wymuszone',
   task_stuck_timeout:

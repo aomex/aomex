@@ -13,6 +13,16 @@ export default I18n.satisfies(zh).define({
     'အချိန်ဇယားတင်အလုပ်များသည် မမှန်ကန်သော ဝန်ဆောင်မှုပို့တ်ကို အသုံးပြုထားသည်: {{port}} (အကျုံးဝင်သော အပိုင်းအခြား: 1-65535)',
   invalid_stuck_timeout:
     'အချိန်ဇယားတင်အလုပ် {{command}} ၏ ရပ်တန့်ချိန်ကန့်သတ်ချက် မမှန်ကန်ပါ: {{timeout}} (၀ ထက်ကြီးရမည်)',
+  invalid_max_old_space_size:
+    'အချိန်ဇယားတင်အလုပ် {{command}} ၏ maxOldSpaceSize မမှန်ကန်ပါ: {{size}} (၀ ထက်ကြီးသော ကိန်းပြည့် ဖြစ်ရမည်၊ ယူနစ် MiB)',
+  invalid_max_old_space_size_percentage:
+    'အချိန်ဇယားတင်အလုပ် {{command}} ၏ maxOldSpaceSize မမှန်ကန်ပါ: {{size}} (ရာခိုင်နှုန်းသည် ၀ ထက်ကြီးပြီး ၁၀၀ ထက်မပိုရ၊ ဥပမာ ၂၀%)',
+  invalid_uv_threadpool_size:
+    "အချိန်ဇယားတင်အလုပ် {{command}} ၏ uvThreadpoolSize မမှန်ကန်ပါ: {{size}} (၁ မှ ၁၀၂၄ အထိ ကိန်းပြည့် ဖြစ်ရမည်၊ သို့မဟုတ် 'system')",
+  invalid_v8_pool_size:
+    "အချိန်ဇယားတင်အလုပ် {{command}} ၏ v8PoolSize မမှန်ကန်ပါ: {{size}} (၁ မှ ၁၆ အထိ ကိန်းပြည့် ဖြစ်ရမည်၊ သို့မဟုတ် 'system')",
+  invalid_malloc_arena_max:
+    "အချိန်ဇယားတင်အလုပ် {{command}} ၏ mallocArenaMax မမှန်ကန်ပါ: {{size}} (၀ ထက်ကြီးသော ကိန်းပြည့် ဖြစ်ရမည်၊ သို့မဟုတ် 'system')",
   task_not_exited: 'အချိန်ဇယားတင်အလုပ် {{command}} သည် ပုံမှန်မထွက်ဘဲ အတင်းရပ်ဆိုင်းခဲ့သည်',
   task_stuck_timeout:
     'အချိန်ဇယားတင်အလုပ် {{command}} သည် {{timeout}} ထက်ပို၍ ရပ်တန့်နေသဖြင့် အတင်းရပ်ဆိုင်းခဲ့သည်',

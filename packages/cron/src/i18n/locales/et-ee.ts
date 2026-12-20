@@ -13,6 +13,16 @@ export default I18n.satisfies(zh).define({
     'Ajastatud ülesanded kasutavad kehtetut teenuse porti: {{port}} (kehtiv vahemik: 1-65535)',
   invalid_stuck_timeout:
     'Ajastatud ülesande {{command}} kinnijäämise ajalõpp on vigane: {{timeout}} (peab olema suurem kui 0)',
+  invalid_max_old_space_size:
+    'Ajastatud ülesande {{command}} maxOldSpaceSize on vigane: {{size}} (peab olema täisarv suurem kui 0, ühik MiB)',
+  invalid_max_old_space_size_percentage:
+    'Ajastatud ülesande {{command}} maxOldSpaceSize on vigane: {{size}} (protsent peab olema suurem kui 0 ja mitte suurem kui 100, näiteks 20%)',
+  invalid_uv_threadpool_size:
+    "Ajastatud ülesande {{command}} uvThreadpoolSize on vigane: {{size}} (peab olema täisarv vahemikus 1 kuni 1024 või 'system')",
+  invalid_v8_pool_size:
+    "Ajastatud ülesande {{command}} v8PoolSize on vigane: {{size}} (peab olema täisarv vahemikus 1 kuni 16 või 'system')",
+  invalid_malloc_arena_max:
+    "Ajastatud ülesande {{command}} mallocArenaMax on vigane: {{size}} (peab olema täisarv suurem kui 0 või 'system')",
   task_not_exited:
     'Ajastatud ülesanne {{command}} ei lõppenud normaalselt ja see sunniti lõpetama',
   task_stuck_timeout:

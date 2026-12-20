@@ -13,6 +13,16 @@ export default I18n.satisfies(zh).define({
     'Zakazani zadaci koriste nevažeći port usluge: {{port}} (važeći raspon: 1-65535)',
   invalid_stuck_timeout:
     'Nevaljano vremensko ograničenje zaglavljivanja zakazanog zadatka {{command}}: {{timeout}} (mora biti veće od 0)',
+  invalid_max_old_space_size:
+    'Nevaljan maxOldSpaceSize zakazanog zadatka {{command}}: {{size}} (mora biti cijeli broj veći od 0, u MiB)',
+  invalid_max_old_space_size_percentage:
+    'Nevaljan maxOldSpaceSize zakazanog zadatka {{command}}: {{size}} (postotak mora biti veći od 0 i najviše 100, na primjer 20%)',
+  invalid_uv_threadpool_size:
+    "Nevaljan uvThreadpoolSize zakazanog zadatka {{command}}: {{size}} (mora biti cijeli broj od 1 do 1024 ili 'system')",
+  invalid_v8_pool_size:
+    "Nevaljan v8PoolSize zakazanog zadatka {{command}}: {{size}} (mora biti cijeli broj od 1 do 16 ili 'system')",
+  invalid_malloc_arena_max:
+    "Nevaljan mallocArenaMax zakazanog zadatka {{command}}: {{size}} (mora biti cijeli broj veći od 0 ili 'system')",
   task_not_exited:
     'Zakazani zadatak {{command}} nije normalno završio pa je prisilno prekinut',
   task_stuck_timeout:

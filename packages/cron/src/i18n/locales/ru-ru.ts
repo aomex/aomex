@@ -14,6 +14,16 @@ export default I18n.satisfies(zh).define({
     'Запланированные задачи используют недопустимый порт службы: {{port}} (допустимый диапазон: 1-65535)',
   invalid_stuck_timeout:
     'Недопустимый тайм-аут зависания запланированной задачи {{command}}: {{timeout}} (должно быть больше 0)',
+  invalid_max_old_space_size:
+    'Недопустимый maxOldSpaceSize запланированной задачи {{command}}: {{size}} (должно быть целым числом больше 0, в МиБ)',
+  invalid_max_old_space_size_percentage:
+    'Недопустимый maxOldSpaceSize запланированной задачи {{command}}: {{size}} (процент должен быть больше 0 и не больше 100, например 20%)',
+  invalid_uv_threadpool_size:
+    "Недопустимый uvThreadpoolSize запланированной задачи {{command}}: {{size}} (должно быть целым числом от 1 до 1024, или 'system')",
+  invalid_v8_pool_size:
+    "Недопустимый v8PoolSize запланированной задачи {{command}}: {{size}} (должно быть целым числом от 1 до 16, или 'system')",
+  invalid_malloc_arena_max:
+    "Недопустимый mallocArenaMax запланированной задачи {{command}}: {{size}} (должно быть целым числом больше 0, или 'system')",
   task_not_exited:
     'Запланированная задача {{command}} не завершилась нормально и была принудительно остановлена',
   task_stuck_timeout:

@@ -14,6 +14,16 @@ export default I18n.satisfies(zh).define({
     'De planlagte opgaver bruger en ugyldig tjenesteport: {{port}} (gyldigt interval: 1-65535)',
   invalid_stuck_timeout:
     'Ugyldig timeout for den fastlåste opgave {{command}}: {{timeout}} (skal være større end 0)',
+  invalid_max_old_space_size:
+    'Ugyldigt maxOldSpaceSize for den planlagte opgave {{command}}: {{size}} (skal være et heltal større end 0, i MiB)',
+  invalid_max_old_space_size_percentage:
+    'Ugyldigt maxOldSpaceSize for den planlagte opgave {{command}}: {{size}} (procenten skal være større end 0 og højst 100, f.eks. 20%)',
+  invalid_uv_threadpool_size:
+    "Ugyldigt uvThreadpoolSize for den planlagte opgave {{command}}: {{size}} (skal være et heltal fra 1 til 1024 eller 'system')",
+  invalid_v8_pool_size:
+    "Ugyldigt v8PoolSize for den planlagte opgave {{command}}: {{size}} (skal være et heltal fra 1 til 16 eller 'system')",
+  invalid_malloc_arena_max:
+    "Ugyldigt mallocArenaMax for den planlagte opgave {{command}}: {{size}} (skal være et heltal større end 0 eller 'system')",
   task_not_exited:
     'Den planlagte opgave {{command}} afsluttede ikke normalt og blev tvangslukket',
   task_stuck_timeout:

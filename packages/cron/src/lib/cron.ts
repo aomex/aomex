@@ -6,6 +6,7 @@ import type { CronsOptions, CronOptions } from './type';
 import * as cronParser from 'cron-parser';
 import { Task } from './task';
 import { i18n } from '../i18n';
+import { ChildOptions } from './child-options';
 import { TELL_CHILD_STOP } from './constant';
 
 export class Cron {
@@ -36,6 +37,7 @@ export class Cron {
     public readonly logger: ConsoleApp.Logger,
   ) {
     this._globalCrontab = options.crontab;
+    ChildOptions.assert(options.child, options.command);
     if (options.stuckTimeout !== undefined) {
       const timeout = parseDuration(options.stuckTimeout);
       if (timeout <= 0) {
@@ -207,5 +209,26 @@ export class Cron {
       argv: this.argv,
       concurrent: this.concurrent,
     };
+  }
+
+  /**
+   * 子进程要追加的 Node 启动参数。放在继承来的 `process.execArgv` 之后，后者覆盖前者。
+   *
+   * `optimizeForSize` 默认 `true`；`maxOldSpaceSize` 不设置则不注入；
+   * `v8PoolSize` 默认 `1`。
+   * 有默认值的参数设为 `'system'` 时不注入对应开关。
+   */
+  getChildExecArgv(): string[] {
+    return ChildOptions.toExecArgv(this.options.child);
+  }
+
+  /**
+   * 子进程要覆盖的环境变量。写在继承来的 `process.env` 之后，后者覆盖前者。
+   *
+   * `uvThreadpoolSize` 默认 `2`；`mallocArenaMax` 默认 `2`。
+   * 设为 `'system'` 时不写入对应环境变量。
+   */
+  getChildEnv(): { UV_THREADPOOL_SIZE?: string; MALLOC_ARENA_MAX?: string } {
+    return ChildOptions.toEnv(this.options.child);
   }
 }

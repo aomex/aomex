@@ -1,5 +1,6 @@
 import { ConsoleMiddleware } from '@aomex/console';
 import type { CronOptions } from '../lib/type';
+import { ChildOptions } from '../lib/child-options';
 import {
   ENV_CRON,
   ENV_CRON_EXECUTION_TIME,
@@ -140,5 +141,7 @@ export class CronMiddleware extends ConsoleMiddleware<CropProps> {
  * 如果传递字符串，则为cron时间表达式（支持秒）。如：`1-10,20 * * * *`
  */
 export const cron = (options: CronOptions | string): CronMiddleware => {
-  return new CronMiddleware(typeof options === 'string' ? { time: options } : options);
+  const resolved = typeof options === 'string' ? { time: options } : options;
+  ChildOptions.assert(resolved.child, 'cron');
+  return new CronMiddleware(resolved);
 };

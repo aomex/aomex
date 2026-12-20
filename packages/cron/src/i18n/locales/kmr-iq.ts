@@ -13,6 +13,16 @@ export default I18n.satisfies(zh).define({
     'Karên plankirî porta xizmetê ya nederbasdar bi kar tînin: {{port}} (rêza derbasdar: 1-65535)',
   invalid_stuck_timeout:
     'Sînorê dema asêbûnê yê karê plankirî {{command}} nederbasdar e: {{timeout}} (divê ji 0 mezintir be)',
+  invalid_max_old_space_size:
+    'maxOldSpaceSize ya karê plankirî {{command}} nederbasdar e: {{size}} (divê hejmareke tam a ji 0 mezintir be, yekîne MiB)',
+  invalid_max_old_space_size_percentage:
+    'maxOldSpaceSize ya karê plankirî {{command}} nederbasdar e: {{size}} (rêje divê ji 0 mezintir û ji 100 ne zêdetir be, wek 20%)',
+  invalid_uv_threadpool_size:
+    "uvThreadpoolSize ya karê plankirî {{command}} nederbasdar e: {{size}} (divê hejmareke tam ji 1 heta 1024 be an 'system')",
+  invalid_v8_pool_size:
+    "v8PoolSize ya karê plankirî {{command}} nederbasdar e: {{size}} (divê hejmareke tam ji 1 heta 16 be an 'system')",
+  invalid_malloc_arena_max:
+    "mallocArenaMax ya karê plankirî {{command}} nederbasdar e: {{size}} (divê hejmareke tam a ji 0 mezintir be an 'system')",
   task_not_exited:
     'Karê plankirî {{command}} bi awayekî asayî derneket û bi zorê hat sekinandin',
   task_stuck_timeout:

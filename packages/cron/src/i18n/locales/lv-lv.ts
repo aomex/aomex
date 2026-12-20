@@ -14,6 +14,16 @@ export default I18n.satisfies(zh).define({
     'Ieplānotie uzdevumi izmanto nederīgu pakalpojuma portu: {{port}} (derīgs diapazons: 1-65535)',
   invalid_stuck_timeout:
     'Ieplānotā uzdevuma {{command}} iestrēgšanas laika limits ir nederīgs: {{timeout}} (jābūt lielākam par 0)',
+  invalid_max_old_space_size:
+    'Ieplānotā uzdevuma {{command}} maxOldSpaceSize ir nederīgs: {{size}} (jābūt veselam skaitlim, kas lielāks par 0, MiB)',
+  invalid_max_old_space_size_percentage:
+    'Ieplānotā uzdevuma {{command}} maxOldSpaceSize ir nederīgs: {{size}} (procentam jābūt lielākam par 0 un ne lielākam par 100, piemēram, 20%)',
+  invalid_uv_threadpool_size:
+    "Ieplānotā uzdevuma {{command}} uvThreadpoolSize ir nederīgs: {{size}} (jābūt veselam skaitlim no 1 līdz 1024 vai 'system')",
+  invalid_v8_pool_size:
+    "Ieplānotā uzdevuma {{command}} v8PoolSize ir nederīgs: {{size}} (jābūt veselam skaitlim no 1 līdz 16 vai 'system')",
+  invalid_malloc_arena_max:
+    "Ieplānotā uzdevuma {{command}} mallocArenaMax ir nederīgs: {{size}} (jābūt veselam skaitlim, kas lielāks par 0 vai 'system')",
   task_not_exited:
     'Ieplānotais uzdevums {{command}} neizgāja normāli un tika piespiedu kārtā pārtraukts',
   task_stuck_timeout:

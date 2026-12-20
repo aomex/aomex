@@ -14,6 +14,16 @@ export default I18n.satisfies(zh).define({
     'Las tareas programadas usan un puerto de servicio no válido: {{port}} (rango válido: 1-65535)',
   invalid_stuck_timeout:
     'Tiempo de espera por atasco no válido de la tarea programada {{command}}: {{timeout}} (debe ser mayor que 0)',
+  invalid_max_old_space_size:
+    'maxOldSpaceSize no válido de la tarea programada {{command}}: {{size}} (debe ser un entero mayor que 0, en MiB)',
+  invalid_max_old_space_size_percentage:
+    'maxOldSpaceSize no válido de la tarea programada {{command}}: {{size}} (el porcentaje debe ser mayor que 0 y no superior a 100, por ejemplo 20%)',
+  invalid_uv_threadpool_size:
+    "uvThreadpoolSize no válido de la tarea programada {{command}}: {{size}} (debe ser un entero de 1 a 1024 o 'system')",
+  invalid_v8_pool_size:
+    "v8PoolSize no válido de la tarea programada {{command}}: {{size}} (debe ser un entero de 1 a 16 o 'system')",
+  invalid_malloc_arena_max:
+    "mallocArenaMax no válido de la tarea programada {{command}}: {{size}} (debe ser un entero mayor que 0 o 'system')",
   task_not_exited:
     'La tarea programada {{command}} no salió correctamente y se forzó su finalización',
   task_stuck_timeout:

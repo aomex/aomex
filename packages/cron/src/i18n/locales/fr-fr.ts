@@ -14,6 +14,16 @@ export default I18n.satisfies(zh).define({
     'Les tâches planifiées utilisent un port de service invalide : {{port}} (plage valide : 1-65535)',
   invalid_stuck_timeout:
     'Délai de blocage invalide pour la tâche planifiée {{command}} : {{timeout}} (doit être supérieur à 0)',
+  invalid_max_old_space_size:
+    'maxOldSpaceSize invalide pour la tâche planifiée {{command}} : {{size}} (doit être un entier supérieur à 0, en MiB)',
+  invalid_max_old_space_size_percentage:
+    'maxOldSpaceSize invalide pour la tâche planifiée {{command}} : {{size}} (le pourcentage doit être supérieur à 0 et au plus égal à 100, par exemple 20%)',
+  invalid_uv_threadpool_size:
+    "uvThreadpoolSize invalide pour la tâche planifiée {{command}} : {{size}} (doit être un entier de 1 à 1024 ou 'system')",
+  invalid_v8_pool_size:
+    "v8PoolSize invalide pour la tâche planifiée {{command}} : {{size}} (doit être un entier de 1 à 16 ou 'system')",
+  invalid_malloc_arena_max:
+    "mallocArenaMax invalide pour la tâche planifiée {{command}} : {{size}} (doit être un entier supérieur à 0 ou 'system')",
   task_not_exited:
     'La tâche planifiée {{command}} ne s’est pas terminée normalement et a été arrêtée de force',
   task_stuck_timeout:
