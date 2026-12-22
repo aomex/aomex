@@ -12,7 +12,7 @@ import { type ValidatorSchema } from '@aomex/common';
 export declare const prismaEnum: {};
 
 export declare const prismaInput: {
-  lowercase: ValidatorSchema<{
+  readonly lowercase: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -20,7 +20,7 @@ export declare const prismaInput: {
      */
     id: IntValidator<number | Validator.TOptional>;
   }>;
-  UPPERCASE: ValidatorSchema<{
+  readonly UPPERCASE: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -28,7 +28,7 @@ export declare const prismaInput: {
      */
     id: IntValidator<number | Validator.TOptional>;
   }>;
-  camelCase: ValidatorSchema<{
+  readonly camelCase: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -36,7 +36,7 @@ export declare const prismaInput: {
      */
     id: IntValidator<number | Validator.TOptional>;
   }>;
-  PascalCase: ValidatorSchema<{
+  readonly PascalCase: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -44,7 +44,7 @@ export declare const prismaInput: {
      */
     id: IntValidator<number | Validator.TOptional>;
   }>;
-  Titlecase: ValidatorSchema<{
+  readonly Titlecase: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -52,7 +52,7 @@ export declare const prismaInput: {
      */
     id: IntValidator<number | Validator.TOptional>;
   }>;
-  snake_case: ValidatorSchema<{
+  readonly snake_case: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -60,7 +60,7 @@ export declare const prismaInput: {
      */
     id: IntValidator<number | Validator.TOptional>;
   }>;
-  Complete_Case: ValidatorSchema<{
+  readonly Complete_Case: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -71,7 +71,7 @@ export declare const prismaInput: {
 };
 
 export declare const prismaOutput: {
-  lowercase: ValidatorSchema<{
+  readonly lowercase: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -79,7 +79,7 @@ export declare const prismaOutput: {
      */
     id: IntValidator<number>;
   }>;
-  UPPERCASE: ValidatorSchema<{
+  readonly UPPERCASE: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -87,7 +87,7 @@ export declare const prismaOutput: {
      */
     id: IntValidator<number>;
   }>;
-  camelCase: ValidatorSchema<{
+  readonly camelCase: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -95,7 +95,7 @@ export declare const prismaOutput: {
      */
     id: IntValidator<number>;
   }>;
-  PascalCase: ValidatorSchema<{
+  readonly PascalCase: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -103,7 +103,7 @@ export declare const prismaOutput: {
      */
     id: IntValidator<number>;
   }>;
-  Titlecase: ValidatorSchema<{
+  readonly Titlecase: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -111,7 +111,7 @@ export declare const prismaOutput: {
      */
     id: IntValidator<number>;
   }>;
-  snake_case: ValidatorSchema<{
+  readonly snake_case: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -119,7 +119,7 @@ export declare const prismaOutput: {
      */
     id: IntValidator<number>;
   }>;
-  Complete_Case: ValidatorSchema<{
+  readonly Complete_Case: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *

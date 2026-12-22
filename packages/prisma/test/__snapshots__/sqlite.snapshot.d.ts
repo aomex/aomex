@@ -12,7 +12,7 @@ import { type ValidatorSchema } from '@aomex/common';
 export declare const prismaEnum: {};
 
 export declare const prismaInput: {
-  user: ValidatorSchema<{
+  readonly user: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -263,7 +263,7 @@ export declare const prismaInput: {
      */
     byt_de: BufferValidator<Validator.TOptional | Buffer<ArrayBufferLike>>;
   }>;
-  profile: ValidatorSchema<{
+  readonly profile: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -277,7 +277,7 @@ export declare const prismaInput: {
      */
     user_id: IntValidator<number>;
   }>;
-  post: ValidatorSchema<{
+  readonly post: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -297,7 +297,7 @@ export declare const prismaInput: {
      */
     name: StringValidator<string>;
   }>;
-  AliasTableName: ValidatorSchema<{
+  readonly AliasTableName: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -308,7 +308,7 @@ export declare const prismaInput: {
 };
 
 export declare const prismaOutput: {
-  user: ValidatorSchema<{
+  readonly user: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -559,7 +559,7 @@ export declare const prismaOutput: {
      */
     byt_de: BufferValidator<Buffer<ArrayBufferLike>>;
   }>;
-  profile: ValidatorSchema<{
+  readonly profile: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -573,7 +573,7 @@ export declare const prismaOutput: {
      */
     user_id: IntValidator<number>;
   }>;
-  post: ValidatorSchema<{
+  readonly post: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *
@@ -593,7 +593,7 @@ export declare const prismaOutput: {
      */
     name: StringValidator<string>;
   }>;
-  AliasTableName: ValidatorSchema<{
+  readonly AliasTableName: ValidatorSchema<{
     /**
      * Prisma类型：`Int`
      *

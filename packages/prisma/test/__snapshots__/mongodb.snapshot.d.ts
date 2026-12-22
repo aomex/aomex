@@ -14,7 +14,7 @@ export declare const prismaEnum: {
 };
 
 export declare const prismaInput: {
-  user: ValidatorSchema<{
+  readonly user: ValidatorSchema<{
     /**
      * Prisma类型：`String`
      *
@@ -323,7 +323,7 @@ export declare const prismaInput: {
       }[]
     >;
   }>;
-  profile: ValidatorSchema<{
+  readonly profile: ValidatorSchema<{
     /**
      * Prisma类型：`String`
      *
@@ -337,7 +337,7 @@ export declare const prismaInput: {
      */
     user_id: StringValidator<string>;
   }>;
-  post: ValidatorSchema<{
+  readonly post: ValidatorSchema<{
     /**
      * Prisma类型：`String`
      *
@@ -357,7 +357,7 @@ export declare const prismaInput: {
      */
     name: StringValidator<string>;
   }>;
-  AliasTableName: ValidatorSchema<{
+  readonly AliasTableName: ValidatorSchema<{
     /**
      * Prisma类型：`String`
      *
@@ -368,7 +368,7 @@ export declare const prismaInput: {
 };
 
 export declare const prismaOutput: {
-  user: ValidatorSchema<{
+  readonly user: ValidatorSchema<{
     /**
      * Prisma类型：`String`
      *
@@ -661,7 +661,7 @@ export declare const prismaOutput: {
       }[]
     >;
   }>;
-  profile: ValidatorSchema<{
+  readonly profile: ValidatorSchema<{
     /**
      * Prisma类型：`String`
      *
@@ -675,7 +675,7 @@ export declare const prismaOutput: {
      */
     user_id: StringValidator<string>;
   }>;
-  post: ValidatorSchema<{
+  readonly post: ValidatorSchema<{
     /**
      * Prisma类型：`String`
      *
@@ -695,7 +695,7 @@ export declare const prismaOutput: {
      */
     name: StringValidator<string>;
   }>;
-  AliasTableName: ValidatorSchema<{
+  readonly AliasTableName: ValidatorSchema<{
     /**
      * Prisma类型：`String`
      *

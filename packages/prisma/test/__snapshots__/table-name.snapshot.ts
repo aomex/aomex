@@ -12,178 +12,276 @@ import { rule, schema, type ValidatorSchema } from '@aomex/common';
 
 export const prismaEnum = {};
 
-const lowercaseInputColumns = {
-  /**
-   * Prisma类型：`Int`
-   *
-   * 数据库默认值：`autoincrement()`
-   */
-  id: rule.int().optional(),
-};
-const lowercaseInputSchema: ValidatorSchema<typeof lowercaseInputColumns> =
-  schema(lowercaseInputColumns).asName('lowercaseInput');
+function lowercaseInputSchema() {
+  const lowercaseInputColumns = {
+    /**
+     * Prisma类型：`Int`
+     *
+     * 数据库默认值：`autoincrement()`
+     */
+    id: rule.int().optional(),
+  };
+  return schema(lowercaseInputColumns).asName('lowercaseInput') as ValidatorSchema<
+    typeof lowercaseInputColumns
+  >;
+}
 
-const lowercaseOutputColumns = {
-  /**
-   * Prisma类型：`Int`
-   *
-   * 数据库默认值：`autoincrement()`
-   */
-  id: rule.int(),
-};
-const lowercaseOutputSchema: ValidatorSchema<typeof lowercaseOutputColumns> =
-  schema(lowercaseOutputColumns).asName('lowercaseOutput');
+let lowercaseInputSchemaCache: ReturnType<typeof lowercaseInputSchema> | undefined;
 
-const UPPERCASEInputColumns = {
-  /**
-   * Prisma类型：`Int`
-   *
-   * 数据库默认值：`autoincrement()`
-   */
-  id: rule.int().optional(),
-};
-const UPPERCASEInputSchema: ValidatorSchema<typeof UPPERCASEInputColumns> =
-  schema(UPPERCASEInputColumns).asName('UPPERCASEInput');
+function lowercaseOutputSchema() {
+  const lowercaseOutputColumns = {
+    /**
+     * Prisma类型：`Int`
+     *
+     * 数据库默认值：`autoincrement()`
+     */
+    id: rule.int(),
+  };
+  return schema(lowercaseOutputColumns).asName('lowercaseOutput') as ValidatorSchema<
+    typeof lowercaseOutputColumns
+  >;
+}
 
-const UPPERCASEOutputColumns = {
-  /**
-   * Prisma类型：`Int`
-   *
-   * 数据库默认值：`autoincrement()`
-   */
-  id: rule.int(),
-};
-const UPPERCASEOutputSchema: ValidatorSchema<typeof UPPERCASEOutputColumns> =
-  schema(UPPERCASEOutputColumns).asName('UPPERCASEOutput');
+let lowercaseOutputSchemaCache: ReturnType<typeof lowercaseOutputSchema> | undefined;
 
-const camelCaseInputColumns = {
-  /**
-   * Prisma类型：`Int`
-   *
-   * 数据库默认值：`autoincrement()`
-   */
-  id: rule.int().optional(),
-};
-const camelCaseInputSchema: ValidatorSchema<typeof camelCaseInputColumns> =
-  schema(camelCaseInputColumns).asName('camelCaseInput');
+function UPPERCASEInputSchema() {
+  const UPPERCASEInputColumns = {
+    /**
+     * Prisma类型：`Int`
+     *
+     * 数据库默认值：`autoincrement()`
+     */
+    id: rule.int().optional(),
+  };
+  return schema(UPPERCASEInputColumns).asName('UPPERCASEInput') as ValidatorSchema<
+    typeof UPPERCASEInputColumns
+  >;
+}
 
-const camelCaseOutputColumns = {
-  /**
-   * Prisma类型：`Int`
-   *
-   * 数据库默认值：`autoincrement()`
-   */
-  id: rule.int(),
-};
-const camelCaseOutputSchema: ValidatorSchema<typeof camelCaseOutputColumns> =
-  schema(camelCaseOutputColumns).asName('camelCaseOutput');
+let UPPERCASEInputSchemaCache: ReturnType<typeof UPPERCASEInputSchema> | undefined;
 
-const PascalCaseInputColumns = {
-  /**
-   * Prisma类型：`Int`
-   *
-   * 数据库默认值：`autoincrement()`
-   */
-  id: rule.int().optional(),
-};
-const PascalCaseInputSchema: ValidatorSchema<typeof PascalCaseInputColumns> =
-  schema(PascalCaseInputColumns).asName('PascalCaseInput');
+function UPPERCASEOutputSchema() {
+  const UPPERCASEOutputColumns = {
+    /**
+     * Prisma类型：`Int`
+     *
+     * 数据库默认值：`autoincrement()`
+     */
+    id: rule.int(),
+  };
+  return schema(UPPERCASEOutputColumns).asName('UPPERCASEOutput') as ValidatorSchema<
+    typeof UPPERCASEOutputColumns
+  >;
+}
 
-const PascalCaseOutputColumns = {
-  /**
-   * Prisma类型：`Int`
-   *
-   * 数据库默认值：`autoincrement()`
-   */
-  id: rule.int(),
-};
-const PascalCaseOutputSchema: ValidatorSchema<typeof PascalCaseOutputColumns> = schema(
-  PascalCaseOutputColumns,
-).asName('PascalCaseOutput');
+let UPPERCASEOutputSchemaCache: ReturnType<typeof UPPERCASEOutputSchema> | undefined;
 
-const TitlecaseInputColumns = {
-  /**
-   * Prisma类型：`Int`
-   *
-   * 数据库默认值：`autoincrement()`
-   */
-  id: rule.int().optional(),
-};
-const TitlecaseInputSchema: ValidatorSchema<typeof TitlecaseInputColumns> =
-  schema(TitlecaseInputColumns).asName('TitlecaseInput');
+function camelCaseInputSchema() {
+  const camelCaseInputColumns = {
+    /**
+     * Prisma类型：`Int`
+     *
+     * 数据库默认值：`autoincrement()`
+     */
+    id: rule.int().optional(),
+  };
+  return schema(camelCaseInputColumns).asName('camelCaseInput') as ValidatorSchema<
+    typeof camelCaseInputColumns
+  >;
+}
 
-const TitlecaseOutputColumns = {
-  /**
-   * Prisma类型：`Int`
-   *
-   * 数据库默认值：`autoincrement()`
-   */
-  id: rule.int(),
-};
-const TitlecaseOutputSchema: ValidatorSchema<typeof TitlecaseOutputColumns> =
-  schema(TitlecaseOutputColumns).asName('TitlecaseOutput');
+let camelCaseInputSchemaCache: ReturnType<typeof camelCaseInputSchema> | undefined;
 
-const snake_caseInputColumns = {
-  /**
-   * Prisma类型：`Int`
-   *
-   * 数据库默认值：`autoincrement()`
-   */
-  id: rule.int().optional(),
-};
-const snake_caseInputSchema: ValidatorSchema<typeof snake_caseInputColumns> =
-  schema(snake_caseInputColumns).asName('snake_caseInput');
+function camelCaseOutputSchema() {
+  const camelCaseOutputColumns = {
+    /**
+     * Prisma类型：`Int`
+     *
+     * 数据库默认值：`autoincrement()`
+     */
+    id: rule.int(),
+  };
+  return schema(camelCaseOutputColumns).asName('camelCaseOutput') as ValidatorSchema<
+    typeof camelCaseOutputColumns
+  >;
+}
 
-const snake_caseOutputColumns = {
-  /**
-   * Prisma类型：`Int`
-   *
-   * 数据库默认值：`autoincrement()`
-   */
-  id: rule.int(),
-};
-const snake_caseOutputSchema: ValidatorSchema<typeof snake_caseOutputColumns> = schema(
-  snake_caseOutputColumns,
-).asName('snake_caseOutput');
+let camelCaseOutputSchemaCache: ReturnType<typeof camelCaseOutputSchema> | undefined;
 
-const Complete_CaseInputColumns = {
-  /**
-   * Prisma类型：`Int`
-   *
-   * 数据库默认值：`autoincrement()`
-   */
-  id: rule.int().optional(),
-};
-const Complete_CaseInputSchema: ValidatorSchema<typeof Complete_CaseInputColumns> =
-  schema(Complete_CaseInputColumns).asName('Complete_CaseInput');
+function PascalCaseInputSchema() {
+  const PascalCaseInputColumns = {
+    /**
+     * Prisma类型：`Int`
+     *
+     * 数据库默认值：`autoincrement()`
+     */
+    id: rule.int().optional(),
+  };
+  return schema(PascalCaseInputColumns).asName('PascalCaseInput') as ValidatorSchema<
+    typeof PascalCaseInputColumns
+  >;
+}
 
-const Complete_CaseOutputColumns = {
-  /**
-   * Prisma类型：`Int`
-   *
-   * 数据库默认值：`autoincrement()`
-   */
-  id: rule.int(),
-};
-const Complete_CaseOutputSchema: ValidatorSchema<typeof Complete_CaseOutputColumns> =
-  schema(Complete_CaseOutputColumns).asName('Complete_CaseOutput');
+let PascalCaseInputSchemaCache: ReturnType<typeof PascalCaseInputSchema> | undefined;
+
+function PascalCaseOutputSchema() {
+  const PascalCaseOutputColumns = {
+    /**
+     * Prisma类型：`Int`
+     *
+     * 数据库默认值：`autoincrement()`
+     */
+    id: rule.int(),
+  };
+  return schema(PascalCaseOutputColumns).asName('PascalCaseOutput') as ValidatorSchema<
+    typeof PascalCaseOutputColumns
+  >;
+}
+
+let PascalCaseOutputSchemaCache: ReturnType<typeof PascalCaseOutputSchema> | undefined;
+
+function TitlecaseInputSchema() {
+  const TitlecaseInputColumns = {
+    /**
+     * Prisma类型：`Int`
+     *
+     * 数据库默认值：`autoincrement()`
+     */
+    id: rule.int().optional(),
+  };
+  return schema(TitlecaseInputColumns).asName('TitlecaseInput') as ValidatorSchema<
+    typeof TitlecaseInputColumns
+  >;
+}
+
+let TitlecaseInputSchemaCache: ReturnType<typeof TitlecaseInputSchema> | undefined;
+
+function TitlecaseOutputSchema() {
+  const TitlecaseOutputColumns = {
+    /**
+     * Prisma类型：`Int`
+     *
+     * 数据库默认值：`autoincrement()`
+     */
+    id: rule.int(),
+  };
+  return schema(TitlecaseOutputColumns).asName('TitlecaseOutput') as ValidatorSchema<
+    typeof TitlecaseOutputColumns
+  >;
+}
+
+let TitlecaseOutputSchemaCache: ReturnType<typeof TitlecaseOutputSchema> | undefined;
+
+function snake_caseInputSchema() {
+  const snake_caseInputColumns = {
+    /**
+     * Prisma类型：`Int`
+     *
+     * 数据库默认值：`autoincrement()`
+     */
+    id: rule.int().optional(),
+  };
+  return schema(snake_caseInputColumns).asName('snake_caseInput') as ValidatorSchema<
+    typeof snake_caseInputColumns
+  >;
+}
+
+let snake_caseInputSchemaCache: ReturnType<typeof snake_caseInputSchema> | undefined;
+
+function snake_caseOutputSchema() {
+  const snake_caseOutputColumns = {
+    /**
+     * Prisma类型：`Int`
+     *
+     * 数据库默认值：`autoincrement()`
+     */
+    id: rule.int(),
+  };
+  return schema(snake_caseOutputColumns).asName('snake_caseOutput') as ValidatorSchema<
+    typeof snake_caseOutputColumns
+  >;
+}
+
+let snake_caseOutputSchemaCache: ReturnType<typeof snake_caseOutputSchema> | undefined;
+
+function Complete_CaseInputSchema() {
+  const Complete_CaseInputColumns = {
+    /**
+     * Prisma类型：`Int`
+     *
+     * 数据库默认值：`autoincrement()`
+     */
+    id: rule.int().optional(),
+  };
+  return schema(Complete_CaseInputColumns).asName(
+    'Complete_CaseInput',
+  ) as ValidatorSchema<typeof Complete_CaseInputColumns>;
+}
+
+let Complete_CaseInputSchemaCache:
+  ReturnType<typeof Complete_CaseInputSchema> | undefined;
+
+function Complete_CaseOutputSchema() {
+  const Complete_CaseOutputColumns = {
+    /**
+     * Prisma类型：`Int`
+     *
+     * 数据库默认值：`autoincrement()`
+     */
+    id: rule.int(),
+  };
+  return schema(Complete_CaseOutputColumns).asName(
+    'Complete_CaseOutput',
+  ) as ValidatorSchema<typeof Complete_CaseOutputColumns>;
+}
+
+let Complete_CaseOutputSchemaCache:
+  ReturnType<typeof Complete_CaseOutputSchema> | undefined;
 
 export const prismaInput = {
-  lowercase: lowercaseInputSchema,
-  UPPERCASE: UPPERCASEInputSchema,
-  camelCase: camelCaseInputSchema,
-  PascalCase: PascalCaseInputSchema,
-  Titlecase: TitlecaseInputSchema,
-  snake_case: snake_caseInputSchema,
-  Complete_Case: Complete_CaseInputSchema,
+  get lowercase() {
+    return (lowercaseInputSchemaCache ||= lowercaseInputSchema());
+  },
+  get UPPERCASE() {
+    return (UPPERCASEInputSchemaCache ||= UPPERCASEInputSchema());
+  },
+  get camelCase() {
+    return (camelCaseInputSchemaCache ||= camelCaseInputSchema());
+  },
+  get PascalCase() {
+    return (PascalCaseInputSchemaCache ||= PascalCaseInputSchema());
+  },
+  get Titlecase() {
+    return (TitlecaseInputSchemaCache ||= TitlecaseInputSchema());
+  },
+  get snake_case() {
+    return (snake_caseInputSchemaCache ||= snake_caseInputSchema());
+  },
+  get Complete_Case() {
+    return (Complete_CaseInputSchemaCache ||= Complete_CaseInputSchema());
+  },
 };
 
 export const prismaOutput = {
-  lowercase: lowercaseOutputSchema,
-  UPPERCASE: UPPERCASEOutputSchema,
-  camelCase: camelCaseOutputSchema,
-  PascalCase: PascalCaseOutputSchema,
-  Titlecase: TitlecaseOutputSchema,
-  snake_case: snake_caseOutputSchema,
-  Complete_Case: Complete_CaseOutputSchema,
+  get lowercase() {
+    return (lowercaseOutputSchemaCache ||= lowercaseOutputSchema());
+  },
+  get UPPERCASE() {
+    return (UPPERCASEOutputSchemaCache ||= UPPERCASEOutputSchema());
+  },
+  get camelCase() {
+    return (camelCaseOutputSchemaCache ||= camelCaseOutputSchema());
+  },
+  get PascalCase() {
+    return (PascalCaseOutputSchemaCache ||= PascalCaseOutputSchema());
+  },
+  get Titlecase() {
+    return (TitlecaseOutputSchemaCache ||= TitlecaseOutputSchema());
+  },
+  get snake_case() {
+    return (snake_caseOutputSchemaCache ||= snake_caseOutputSchema());
+  },
+  get Complete_Case() {
+    return (Complete_CaseOutputSchemaCache ||= Complete_CaseOutputSchema());
+  },
 };

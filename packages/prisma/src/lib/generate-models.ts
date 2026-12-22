@@ -3,6 +3,23 @@ import { parseFields } from './parse-fields';
 import { toIdent } from './to-ident';
 import { toObjectKey } from './to-object-key';
 
+/** 生成按需创建的 schema 工厂；用 columns 断言保住声明类型，避免推断成 NormalizeFieldTable */
+const generateLazySchema = (
+  schemaName: string,
+  columnsName: string,
+  schemaLabel: string,
+  fields: string[],
+) => {
+  return `
+  function ${schemaName}() {
+    const ${columnsName} = {
+      ${fields.join('\n')}
+    };
+    return schema(${columnsName}).asName(${JSON.stringify(schemaLabel)}) as ValidatorSchema<typeof ${columnsName}>;
+  }
+  `;
+};
+
 export const generateModels = (origin: readonly DMMF.Model[]) => {
   const getters = origin.map((model) => {
     const ident = toIdent(model.name);
@@ -13,23 +30,25 @@ export const generateModels = (origin: readonly DMMF.Model[]) => {
     const outputColumnsName = `${ident}OutputColumns`;
     const inputSchemaName = `${ident}InputSchema`;
     const outputSchemaName = `${ident}OutputSchema`;
+    const inputCacheName = `${inputSchemaName}Cache`;
+    const outputCacheName = `${outputSchemaName}Cache`;
 
     const columns = `
-    const ${inputColumnsName} = {
-      ${inputFields.join('\n')}
-    };
-    const ${inputSchemaName}: ValidatorSchema<typeof ${inputColumnsName}> = schema(${inputColumnsName}).asName(${JSON.stringify(`${model.name}Input`)});
+    ${generateLazySchema(inputSchemaName, inputColumnsName, `${model.name}Input`, inputFields)}
+    let ${inputCacheName}: ReturnType<typeof ${inputSchemaName}> | undefined;
 
-    const ${outputColumnsName} = {
-      ${outputFields.join('\n')}
-    };
-    const ${outputSchemaName}: ValidatorSchema<typeof ${outputColumnsName}> = schema(${outputColumnsName}).asName(${JSON.stringify(`${model.name}Output`)});
+    ${generateLazySchema(outputSchemaName, outputColumnsName, `${model.name}Output`, outputFields)}
+    let ${outputCacheName}: ReturnType<typeof ${outputSchemaName}> | undefined;
     `;
 
     return {
       columns,
-      inputGetter: `${modelKey}: ${inputSchemaName},`,
-      outputGetter: `${modelKey}: ${outputSchemaName},`,
+      inputGetter: `get ${modelKey}() {
+        return (${inputCacheName} ||= ${inputSchemaName}());
+      },`,
+      outputGetter: `get ${modelKey}() {
+        return (${outputCacheName} ||= ${outputSchemaName}());
+      },`,
     };
   });
 

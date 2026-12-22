@@ -31,10 +31,20 @@ test('奇怪 model 名在 map 中按原始名报价', () => {
     } as unknown as DMMF.Model,
   ]);
 
-  expect(content).toContain('"foo-bar": foo_barInputSchema');
-  expect(content).toContain('"foo-bar": foo_barOutputSchema');
+  expect(content).toMatch(/get\s+"foo-bar"\s*\(\)/);
+  expect(content).toContain('foo_barInputSchemaCache ||= foo_barInputSchema()');
+  expect(content).toContain('foo_barOutputSchemaCache ||= foo_barOutputSchema()');
   expect(content).toContain('.asName("foo-barInput")');
   expect(content).toContain('.asName("foo-barOutput")');
+  expect(content).toContain('function foo_barInputSchema()');
+  expect(content).not.toContain('create_foo_barInputSchema');
+});
+
+test('无 model 时仍导出空的 prismaInput/prismaOutput', () => {
+  const content = generateModels([]);
+  expect(content).toContain('export const prismaInput');
+  expect(content).toContain('export const prismaOutput');
+  expect(content).not.toContain('get ');
 });
 
 test('奇怪 enum 名在 prismaEnum 中按原始名报价', () => {

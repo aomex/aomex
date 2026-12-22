@@ -42,9 +42,22 @@ test.each(['mysql', 'postgresql', 'mongodb', 'sqlite', 'table-name'])(
     expect(tsContent).toContain('export const prismaInput');
     expect(tsContent).toContain('export const prismaOutput');
     expect(tsContent).toContain('export const prismaEnum');
+    expect(tsContent).toMatch(/get \w+\(\)|get "/);
+    expect(tsContent).toMatch(/function \w+InputSchema\(\)/);
+    expect(tsContent).toMatch(/function \w+OutputSchema\(\)/);
+    expect(tsContent).not.toMatch(/function create_\w+Schema\(\)/);
+    expect(tsContent).toMatch(/\w+InputSchemaCache \|\|=/);
+    expect(tsContent).toMatch(/\w+OutputSchemaCache \|\|=/);
+    expect(tsContent).toMatch(/as ValidatorSchema<typeof \w+Columns>/);
+    expect(tsContent).not.toContain('const created');
+    expect(dts).not.toContain('NormalizeFieldTable');
     expect(tsContent).not.toContain('PrismaGeneratedSchemas');
     expect(tsContent).not.toContain('definePrismaSchema');
     expect(tsContent).not.toContain('export const generated');
+    expect(dts).toContain('ValidatorSchema');
+    expect(dts).not.toMatch(/prismaInput:\s*any/);
+    expect(dts).not.toMatch(/prismaOutput:\s*any/);
+    expect(dts).not.toMatch(/readonly \w+: any/);
 
     if (provider !== 'table-name') {
       // 两行 /// 注释进入 documentation 后须仍是完整 JSDoc，并带换行
