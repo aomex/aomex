@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.25.0](https://github.com/aomex/aomex/compare/v4.24.0...v4.25.0) (2026-12-22)
+
+### Features
+
+* **cron:** 支持为任务子进程配置 Node 启动参数 ([f0b069e](https://github.com/aomex/aomex/commit/f0b069e34ed70821f2bb860c98a2a3a69b5496aa))
+
+### Performance Improvements
+
+* **prisma:** prismaInput/prismaOutput 改为 getter 懒加载 ([db2f669](https://github.com/aomex/aomex/commit/db2f669ba03d21cd166304714679ad3f2c880f48))
+
+
 # [4.24.0](https://github.com/aomex/aomex/compare/v4.23.0...v4.24.0) (2026-12-20)
 
 ### Bug Fixes
