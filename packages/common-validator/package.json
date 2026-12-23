@@ -1,6 +1,6 @@
 {
   "name": "@aomex/common-validator",
-  "version": "4.25.0",
+  "version": "4.25.1",
   "description": "aomex验证器",
   "scripts": {
     "prepublishOnly": "tsdown"

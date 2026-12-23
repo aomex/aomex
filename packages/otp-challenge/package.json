@@ -1,6 +1,6 @@
 {
   "name": "@aomex/otp-challenge",
-  "version": "4.25.0",
+  "version": "4.25.1",
   "description": "一次性验证码挑战",
   "repository": "git@github.com:aomex/aomex.git",
   "homepage": "https://aomex.js.org",

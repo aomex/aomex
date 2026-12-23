@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [4.25.1](https://github.com/aomex/aomex/compare/v4.25.0...v4.25.1) (2026-12-23)
+
+### Bug Fixes
+
+* 发布npm时，未带上多语言包 ([a837920](https://github.com/aomex/aomex/commit/a8379200c9c2356a50787f6f3b8847512b5190b4))
+
+
 # [4.25.0](https://github.com/aomex/aomex/compare/v4.24.0...v4.25.0) (2026-12-22)
 
 ### Performance Improvements

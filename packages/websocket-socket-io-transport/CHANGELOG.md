@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [4.25.1](https://github.com/aomex/aomex/compare/v4.25.0...v4.25.1) (2026-12-23)
+
+**Note:** Version bump only for package @aomex/websocket-socket-io-transport
+
+
+
+
+
 # [4.25.0](https://github.com/aomex/aomex/compare/v4.24.0...v4.25.0) (2026-12-22)
 
 **Note:** Version bump only for package @aomex/websocket-socket-io-transport
