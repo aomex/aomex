@@ -1,7 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
 import { ValidateResult, type TransformedValidator, Validator } from '../base';
-import { DateTime } from 'luxon';
 
 export declare namespace DateValidator {
   export interface Options<T = Date> extends Validator.Options<T> {
@@ -67,12 +66,12 @@ export class DateValidator<T = Date> extends Validator<T> {
     return validator;
   }
 
-  protected validateValue(
+  protected async validateValue(
     value: any,
     _key: string,
     label: string,
-  ): ValidateResult.Any<Date> {
-    const date = this.toDate(value);
+  ): Promise<ValidateResult.Any<Date>> {
+    const date = await this.toDate(value);
     if (date === false || date.toString() === 'Invalid Date') {
       return ValidateResult.deny(i18n.t('validator.date.must_be_date', { label }));
     }
@@ -84,7 +83,7 @@ export class DateValidator<T = Date> extends Validator<T> {
     return ValidateResult.accept(date);
   }
 
-  protected toDate(value: any): false | Date {
+  protected async toDate(value: any): Promise<false | Date> {
     const { parseFromTimestamp = true, formats } = this.config;
 
     if (value instanceof Date) return value;
@@ -96,18 +95,18 @@ export class DateValidator<T = Date> extends Validator<T> {
     ) {
       const timestamp = value.toString();
       // unix时间戳
-      if (timestamp.length === 10)
-        return DateTime.fromSeconds(Number(timestamp)).toJSDate();
+      if (timestamp.length === 10) return new Date(Number(timestamp) * 1000);
       // 带毫秒的时间戳
-      if (timestamp.length === 13)
-        return DateTime.fromMillis(Number(timestamp)).toJSDate();
+      if (timestamp.length === 13) return new Date(Number(timestamp));
       // 带毫秒的unix时间戳
       if (timestamp.length === 14 && regUnixTimeWithMS.test(timestamp)) {
-        return DateTime.fromSeconds(Number(timestamp)).toJSDate();
+        return new Date(Number(timestamp) * 1000);
       }
     }
 
     if (typeof value === 'string') {
+      // 仅非数字字符串才加载 luxon，时间戳路径不拉起该依赖
+      const { DateTime } = await import('luxon');
       if (formats && formats.length) {
         for (const format of formats) {
           const date = DateTime.fromFormat(value, format, { setZone: true });
