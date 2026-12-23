@@ -76,13 +76,12 @@ export const parseFields = (fields: readonly DMMF.Field[], isInput: boolean) => 
       if (field.hasDefaultValue || !field.isRequired) {
         validator += '.optional()';
       }
-      if (!field.hasDefaultValue && !field.isRequired) {
+      // 可空只看 `?`；`@default` 只让写入可省略，不取消 nullable
+      if (!field.isRequired) {
         validator += '.nullable()';
       }
-    } else {
-      if (!field.isRequired && !field.hasDefaultValue) {
-        validator += '.nullable()';
-      }
+    } else if (!field.isRequired) {
+      validator += '.nullable()';
     }
 
     if (field.documentation) {

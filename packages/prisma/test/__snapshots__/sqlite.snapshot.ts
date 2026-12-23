@@ -50,6 +50,13 @@ function userInputSchema() {
     name_de_empty: rule.string().allowEmptyString().optional(),
 
     /**
+     * Prisma类型：`String?`
+     *
+     * 数据库默认值：`""`
+     */
+    name_nu_de_empty: rule.string().allowEmptyString().optional().nullable(),
+
+    /**
      * Prisma类型：`Int`
      *
      * 数据库默认值：
@@ -131,7 +138,7 @@ function userInputSchema() {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v1())`
      */
-    uu_1_nu: rule.uuid(['v1']).optional(),
+    uu_1_nu: rule.uuid(['v1']).optional().nullable(),
 
     /**
      * Prisma类型：`String`
@@ -145,7 +152,7 @@ function userInputSchema() {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v2())`
      */
-    uu_2_nu: rule.uuid(['v2']).optional(),
+    uu_2_nu: rule.uuid(['v2']).optional().nullable(),
 
     /**
      * Prisma类型：`String`
@@ -159,7 +166,7 @@ function userInputSchema() {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v3())`
      */
-    uu_3_nu: rule.uuid(['v3']).optional(),
+    uu_3_nu: rule.uuid(['v3']).optional().nullable(),
 
     /**
      * Prisma类型：`String`
@@ -173,7 +180,7 @@ function userInputSchema() {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v4())`
      */
-    uu_4_nu: rule.uuid(['v4']).optional(),
+    uu_4_nu: rule.uuid(['v4']).optional().nullable(),
 
     /**
      * Prisma类型：`String`
@@ -187,7 +194,7 @@ function userInputSchema() {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v5())`
      */
-    uu_5_nu: rule.uuid(['v5']).optional(),
+    uu_5_nu: rule.uuid(['v5']).optional().nullable(),
 
     /**
      * Prisma类型：`String`
@@ -201,7 +208,7 @@ function userInputSchema() {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v6())`
      */
-    uu_6_nu: rule.string().optional(),
+    uu_6_nu: rule.string().optional().nullable(),
 
     /**
      * Prisma类型：`String`
@@ -351,6 +358,13 @@ function userOutputSchema() {
     name_de_empty: rule.string(),
 
     /**
+     * Prisma类型：`String?`
+     *
+     * 数据库默认值：`""`
+     */
+    name_nu_de_empty: rule.string().nullable(),
+
+    /**
      * Prisma类型：`Int`
      *
      * 数据库默认值：
@@ -432,7 +446,7 @@ function userOutputSchema() {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v1())`
      */
-    uu_1_nu: rule.uuid(['v1']),
+    uu_1_nu: rule.uuid(['v1']).nullable(),
 
     /**
      * Prisma类型：`String`
@@ -446,7 +460,7 @@ function userOutputSchema() {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v2())`
      */
-    uu_2_nu: rule.uuid(['v2']),
+    uu_2_nu: rule.uuid(['v2']).nullable(),
 
     /**
      * Prisma类型：`String`
@@ -460,7 +474,7 @@ function userOutputSchema() {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v3())`
      */
-    uu_3_nu: rule.uuid(['v3']),
+    uu_3_nu: rule.uuid(['v3']).nullable(),
 
     /**
      * Prisma类型：`String`
@@ -474,7 +488,7 @@ function userOutputSchema() {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v4())`
      */
-    uu_4_nu: rule.uuid(['v4']),
+    uu_4_nu: rule.uuid(['v4']).nullable(),
 
     /**
      * Prisma类型：`String`
@@ -488,7 +502,7 @@ function userOutputSchema() {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v5())`
      */
-    uu_5_nu: rule.uuid(['v5']),
+    uu_5_nu: rule.uuid(['v5']).nullable(),
 
     /**
      * Prisma类型：`String`
@@ -502,7 +516,7 @@ function userOutputSchema() {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v6())`
      */
-    uu_6_nu: rule.string(),
+    uu_6_nu: rule.string().nullable(),
 
     /**
      * Prisma类型：`String`

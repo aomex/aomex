@@ -46,6 +46,12 @@ export declare const prismaInput: {
      */
     name_de_empty: StringValidator<string | Validator.TOptional>;
     /**
+     * Prisma类型：`String?`
+     *
+     * 数据库默认值：`""`
+     */
+    name_nu_de_empty: StringValidator<string | Validator.TOptional | null>;
+    /**
      * Prisma类型：`String[]`
      *
      * 数据库默认值：
@@ -399,6 +405,12 @@ export declare const prismaOutput: {
      * 数据库默认值：`""`
      */
     name_de_empty: StringValidator<string>;
+    /**
+     * Prisma类型：`String?`
+     *
+     * 数据库默认值：`""`
+     */
+    name_nu_de_empty: StringValidator<string | null>;
     /**
      * Prisma类型：`String[]`
      *

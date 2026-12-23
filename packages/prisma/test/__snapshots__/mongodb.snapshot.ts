@@ -184,6 +184,13 @@ function userInputSchema() {
     name_de_empty: rule.string().allowEmptyString().optional(),
 
     /**
+     * Prisma类型：`String?`
+     *
+     * 数据库默认值：`""`
+     */
+    name_nu_de_empty: rule.string().allowEmptyString().optional().nullable(),
+
+    /**
      * Prisma类型：`String[]`
      *
      * 数据库默认值：
@@ -483,6 +490,13 @@ function userOutputSchema() {
      * 数据库默认值：`""`
      */
     name_de_empty: rule.string(),
+
+    /**
+     * Prisma类型：`String?`
+     *
+     * 数据库默认值：`""`
+     */
+    name_nu_de_empty: rule.string().nullable(),
 
     /**
      * Prisma类型：`String[]`

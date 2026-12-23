@@ -44,6 +44,12 @@ export declare const prismaInput: {
      */
     name_de_empty: StringValidator<string | Validator.TOptional>;
     /**
+     * Prisma类型：`String?`
+     *
+     * 数据库默认值：`""`
+     */
+    name_nu_de_empty: StringValidator<string | Validator.TOptional | null>;
+    /**
      * Prisma类型：`Int`
      *
      * 数据库默认值：
@@ -114,7 +120,7 @@ export declare const prismaInput: {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v1())`
      */
-    uu_1_nu: UuidValidator<string | Validator.TOptional>;
+    uu_1_nu: UuidValidator<string | Validator.TOptional | null>;
     /**
      * Prisma类型：`String`
      *
@@ -126,7 +132,7 @@ export declare const prismaInput: {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v2())`
      */
-    uu_2_nu: UuidValidator<string | Validator.TOptional>;
+    uu_2_nu: UuidValidator<string | Validator.TOptional | null>;
     /**
      * Prisma类型：`String`
      *
@@ -138,7 +144,7 @@ export declare const prismaInput: {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v3())`
      */
-    uu_3_nu: UuidValidator<string | Validator.TOptional>;
+    uu_3_nu: UuidValidator<string | Validator.TOptional | null>;
     /**
      * Prisma类型：`String`
      *
@@ -150,7 +156,7 @@ export declare const prismaInput: {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v4())`
      */
-    uu_4_nu: UuidValidator<string | Validator.TOptional>;
+    uu_4_nu: UuidValidator<string | Validator.TOptional | null>;
     /**
      * Prisma类型：`String`
      *
@@ -162,7 +168,7 @@ export declare const prismaInput: {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v5())`
      */
-    uu_5_nu: UuidValidator<string | Validator.TOptional>;
+    uu_5_nu: UuidValidator<string | Validator.TOptional | null>;
     /**
      * Prisma类型：`String`
      *
@@ -174,7 +180,7 @@ export declare const prismaInput: {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v6())`
      */
-    uu_6_nu: StringValidator<string | Validator.TOptional>;
+    uu_6_nu: StringValidator<string | Validator.TOptional | null>;
     /**
      * Prisma类型：`String`
      *
@@ -340,6 +346,12 @@ export declare const prismaOutput: {
      */
     name_de_empty: StringValidator<string>;
     /**
+     * Prisma类型：`String?`
+     *
+     * 数据库默认值：`""`
+     */
+    name_nu_de_empty: StringValidator<string | null>;
+    /**
      * Prisma类型：`Int`
      *
      * 数据库默认值：
@@ -410,7 +422,7 @@ export declare const prismaOutput: {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v1())`
      */
-    uu_1_nu: UuidValidator<string>;
+    uu_1_nu: UuidValidator<string | null>;
     /**
      * Prisma类型：`String`
      *
@@ -422,7 +434,7 @@ export declare const prismaOutput: {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v2())`
      */
-    uu_2_nu: UuidValidator<string>;
+    uu_2_nu: UuidValidator<string | null>;
     /**
      * Prisma类型：`String`
      *
@@ -434,7 +446,7 @@ export declare const prismaOutput: {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v3())`
      */
-    uu_3_nu: UuidValidator<string>;
+    uu_3_nu: UuidValidator<string | null>;
     /**
      * Prisma类型：`String`
      *
@@ -446,7 +458,7 @@ export declare const prismaOutput: {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v4())`
      */
-    uu_4_nu: UuidValidator<string>;
+    uu_4_nu: UuidValidator<string | null>;
     /**
      * Prisma类型：`String`
      *
@@ -458,7 +470,7 @@ export declare const prismaOutput: {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v5())`
      */
-    uu_5_nu: UuidValidator<string>;
+    uu_5_nu: UuidValidator<string | null>;
     /**
      * Prisma类型：`String`
      *
@@ -470,7 +482,7 @@ export declare const prismaOutput: {
      *
      * 数据库默认值：`dbgenerated(uuid_generate_v6())`
      */
-    uu_6_nu: StringValidator<string>;
+    uu_6_nu: StringValidator<string | null>;
     /**
      * Prisma类型：`String`
      *
