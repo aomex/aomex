@@ -1,11 +1,16 @@
 import { execFile } from 'node:child_process';
 import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { describe, expect, test } from 'vitest';
 import { DateValidator, toDocument, ValidateResult } from '../../../src';
 
 const execFileAsync = promisify(execFile);
 const validatorRoot = join(dirname(import.meta.dirname), '..', '..');
+/** Windows 上 ESM import() 不接受 `D:\...`，必须用 file:// URL */
+const dateValidatorModule = pathToFileURL(
+  join(validatorRoot, 'src/validators/date.ts'),
+).href;
 
 const runInChild = async (source: string) => {
   const { stdout } = await execFileAsync(
@@ -424,7 +429,7 @@ describe('luxon 懒加载', () => {
   test('导入 DateValidator 时不加载 luxon', async () => {
     const stdout = await runInChild(`
       ${luxonLoadCheck}
-      await import(${JSON.stringify(join(validatorRoot, 'src/validators/date.ts'))});
+      await import(${JSON.stringify(dateValidatorModule)});
       console.log(luxonLoaded() ? 'loaded' : 'lazy');
     `);
     expect(stdout).toBe('lazy');
@@ -433,7 +438,7 @@ describe('luxon 懒加载', () => {
   test('解析时间戳时不加载 luxon', async () => {
     const stdout = await runInChild(`
       ${luxonLoadCheck}
-      const { DateValidator } = await import(${JSON.stringify(join(validatorRoot, 'src/validators/date.ts'))});
+      const { DateValidator } = await import(${JSON.stringify(dateValidatorModule)});
       const result = await new DateValidator()['validate'](1711257956199);
       console.log(result.data instanceof Date && !luxonLoaded() ? 'lazy' : 'loaded');
     `);
@@ -443,7 +448,7 @@ describe('luxon 懒加载', () => {
   test('解析 ISO 字符串时才加载 luxon', async () => {
     const stdout = await runInChild(`
       ${luxonLoadCheck}
-      const { DateValidator } = await import(${JSON.stringify(join(validatorRoot, 'src/validators/date.ts'))});
+      const { DateValidator } = await import(${JSON.stringify(dateValidatorModule)});
       const result = await new DateValidator()['validate']('2022-02-02T00:00:00.000Z');
       console.log(result.data instanceof Date && luxonLoaded() ? 'loaded' : 'lazy');
     `);

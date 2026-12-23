@@ -1,11 +1,17 @@
 import { execFile } from 'node:child_process';
 import { rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { expect, test } from 'vitest';
 
 const execFileAsync = promisify(execFile);
 const cronRoot = join(dirname(import.meta.dirname), '..');
+/** Windows 上 ESM import 不接受 `D:\...`，必须用 file:// URL */
+const moduleHref = (file: string) => pathToFileURL(file).href;
+const cronIndexModule = moduleHref(join(cronRoot, 'src/index.ts'));
+const appForAliveModule = moduleHref(join(cronRoot, 'test/mock/app-for-alive.ts'));
+const consoleTestingModule = moduleHref(join(cronRoot, '../console/src/testing.ts'));
 
 const runInChild = async (source: string) => {
   const { stdout } = await execFileAsync(
@@ -26,7 +32,7 @@ const cacheCheck = `
 test('导入 @aomex/cron 时不加载 cron-parser', async () => {
   const stdout = await runInChild(`
     import { createRequire } from 'node:module';
-    await import(${JSON.stringify(join(cronRoot, 'src/index.ts'))});
+    await import(${JSON.stringify(cronIndexModule)});
     ${cacheCheck}
     console.log(loaded ? 'loaded' : 'lazy');
   `);
@@ -36,7 +42,7 @@ test('导入 @aomex/cron 时不加载 cron-parser', async () => {
 test('导入任务 CLI 入口时不加载 cron-parser', async () => {
   const stdout = await runInChild(`
     import { createRequire } from 'node:module';
-    await import(${JSON.stringify(join(cronRoot, 'test/mock/app-for-alive.ts'))});
+    await import(${JSON.stringify(appForAliveModule)});
     ${cacheCheck}
     console.log(loaded ? 'loaded' : 'lazy');
   `);
@@ -47,8 +53,8 @@ test('执行业务指令时不加载 cron-parser', async () => {
   const stdout = await runInChild(`
     import { createRequire } from 'node:module';
     import { Commander, commanders } from '@aomex/console';
-    import { TestConsoleApp } from ${JSON.stringify(join(cronRoot, '../console/src/testing.ts'))};
-    import { crons } from ${JSON.stringify(join(cronRoot, 'src/index.ts'))};
+    import { TestConsoleApp } from ${JSON.stringify(consoleTestingModule)};
+    import { crons } from ${JSON.stringify(cronIndexModule)};
     const commander = new Commander();
     commander.create('ping', { action() {} });
     const app = new TestConsoleApp({
@@ -66,7 +72,7 @@ test('执行任务子进程指令时不加载 cron-parser', async () => {
     import { createRequire } from 'node:module';
     import { readFileSync } from 'node:fs';
     import { join } from 'node:path';
-    const { appForAlive } = await import(${JSON.stringify(join(cronRoot, 'test/mock/app-for-alive.ts'))});
+    const { appForAlive } = await import(${JSON.stringify(appForAliveModule)});
     const logFile = ${JSON.stringify(join(cronRoot, 'test/mock/commanders/alive.log'))};
     void appForAlive.run('schedule:alive');
     let started = false;
@@ -91,8 +97,8 @@ test('执行任务子进程指令时不加载 cron-parser', async () => {
 test('执行 cron:eject 时才加载 cron-parser', async () => {
   const stdout = await runInChild(`
     import { createRequire } from 'node:module';
-    import { TestConsoleApp } from ${JSON.stringify(join(cronRoot, '../console/src/testing.ts'))};
-    import { crons } from ${JSON.stringify(join(cronRoot, 'src/index.ts'))};
+    import { TestConsoleApp } from ${JSON.stringify(consoleTestingModule)};
+    import { crons } from ${JSON.stringify(cronIndexModule)};
     const app = new TestConsoleApp({
       mount: [crons({
         commanders: ${JSON.stringify(join(cronRoot, 'test/mock/commanders/eject.cmd.ts'))},
@@ -109,8 +115,8 @@ test('执行 cron:eject 时才加载 cron-parser', async () => {
 test('执行 cron:start 时才加载 cron-parser', async () => {
   const stdout = await runInChild(`
     import { createRequire } from 'node:module';
-    import { TestConsoleApp } from ${JSON.stringify(join(cronRoot, '../console/src/testing.ts'))};
-    import { crons } from ${JSON.stringify(join(cronRoot, 'src/index.ts'))};
+    import { TestConsoleApp } from ${JSON.stringify(consoleTestingModule)};
+    import { crons } from ${JSON.stringify(cronIndexModule)};
     const app = new TestConsoleApp({
       mount: [crons({
         commanders: ${JSON.stringify(join(cronRoot, 'test/mock/commanders/empty.cmd.ts'))},
@@ -139,8 +145,8 @@ const unusedPortSource = `
 test('执行 cron:stop 时不加载 cron-parser', async () => {
   const stdout = await runInChild(`
     import { createRequire } from 'node:module';
-    import { TestConsoleApp } from ${JSON.stringify(join(cronRoot, '../console/src/testing.ts'))};
-    import { crons } from ${JSON.stringify(join(cronRoot, 'src/index.ts'))};
+    import { TestConsoleApp } from ${JSON.stringify(consoleTestingModule)};
+    import { crons } from ${JSON.stringify(cronIndexModule)};
     ${unusedPortSource}
     const app = new TestConsoleApp({
       mount: [crons({ commanders: '', port })],
@@ -156,8 +162,8 @@ test('执行 cron:stop 时不加载 cron-parser', async () => {
 test('执行 cron:stats 时不加载 cron-parser', async () => {
   const stdout = await runInChild(`
     import { createRequire } from 'node:module';
-    import { TestConsoleApp } from ${JSON.stringify(join(cronRoot, '../console/src/testing.ts'))};
-    import { crons } from ${JSON.stringify(join(cronRoot, 'src/index.ts'))};
+    import { TestConsoleApp } from ${JSON.stringify(consoleTestingModule)};
+    import { crons } from ${JSON.stringify(cronIndexModule)};
     ${unusedPortSource}
     const app = new TestConsoleApp({
       mount: [crons({ commanders: '', port })],
@@ -174,8 +180,8 @@ test('收集 help 文档时加载 cron-parser', async () => {
   const stdout = await runInChild(`
     import { createRequire } from 'node:module';
     import { collectConsoleDocument } from '@aomex/console';
-    import { TestConsoleApp } from ${JSON.stringify(join(cronRoot, '../console/src/testing.ts'))};
-    import { crons } from ${JSON.stringify(join(cronRoot, 'src/index.ts'))};
+    import { TestConsoleApp } from ${JSON.stringify(consoleTestingModule)};
+    import { crons } from ${JSON.stringify(cronIndexModule)};
     await collectConsoleDocument({
       document: {},
       middlewareList: [crons({ commanders: '', port: 9786 })],
@@ -190,8 +196,8 @@ test('收集 help 文档时加载 cron-parser', async () => {
 test('无参数帮助时加载 cron-parser', async () => {
   const stdout = await runInChild(`
     import { createRequire } from 'node:module';
-    import { TestConsoleApp } from ${JSON.stringify(join(cronRoot, '../console/src/testing.ts'))};
-    import { crons } from ${JSON.stringify(join(cronRoot, 'src/index.ts'))};
+    import { TestConsoleApp } from ${JSON.stringify(consoleTestingModule)};
+    import { crons } from ${JSON.stringify(cronIndexModule)};
     const app = new TestConsoleApp({
       mount: [crons({ commanders: '', port: 9786 })],
     });
@@ -206,8 +212,8 @@ test('无参数帮助时加载 cron-parser', async () => {
 test('传入 --help 时加载 cron-parser', async () => {
   const stdout = await runInChild(`
     import { createRequire } from 'node:module';
-    import { TestConsoleApp } from ${JSON.stringify(join(cronRoot, '../console/src/testing.ts'))};
-    import { crons } from ${JSON.stringify(join(cronRoot, 'src/index.ts'))};
+    import { TestConsoleApp } from ${JSON.stringify(consoleTestingModule)};
+    import { crons } from ${JSON.stringify(cronIndexModule)};
     const app = new TestConsoleApp({
       mount: [crons({ commanders: '', port: 9786 })],
     });
@@ -221,8 +227,8 @@ test('传入 --help 时加载 cron-parser', async () => {
 test('未知指令推荐时加载 cron-parser', async () => {
   const stdout = await runInChild(`
     import { createRequire } from 'node:module';
-    import { TestConsoleApp } from ${JSON.stringify(join(cronRoot, '../console/src/testing.ts'))};
-    import { crons } from ${JSON.stringify(join(cronRoot, 'src/index.ts'))};
+    import { TestConsoleApp } from ${JSON.stringify(consoleTestingModule)};
+    import { crons } from ${JSON.stringify(cronIndexModule)};
     const app = new TestConsoleApp({
       mount: [crons({ commanders: '', port: 9786 })],
     });
