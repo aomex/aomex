@@ -2,23 +2,21 @@ import { terminal, type ConsoleMiddleware } from '@aomex/console';
 import { middleware } from '@aomex/common';
 import type { CronsOptions, ServerWriteData } from '../lib/type';
 import net from 'node:net';
-import { CONNECT_REFUSED } from '../lib/constant';
+import { COMMAND_CRON_STOP, CONNECT_REFUSED } from '../lib/constant';
 import { bytes, sleep } from '@aomex/internal-tools';
 import formatDuration from 'format-duration';
 import pidusage from 'pidusage';
 import { i18n } from '../i18n';
 
-const commandName = 'cron:stop';
-
 export const stop = (opts: CronsOptions): ConsoleMiddleware => {
   return middleware.console({
     fn: async (ctx, next) => {
-      if (ctx.input.command !== commandName) return next();
+      if (ctx.input.command !== COMMAND_CRON_STOP) return next();
       ctx.commandMatched = true;
 
       const { port } = opts;
       const client = net.createConnection({ port }, () => {
-        client.write(commandName);
+        client.write(COMMAND_CRON_STOP);
       });
 
       const logSession = terminal.createSession();
@@ -117,7 +115,9 @@ export const stop = (opts: CronsOptions): ConsoleMiddleware => {
           resolve(undefined);
         } else {
           reject(
-            new Error(`[cron:stop] ${err instanceof Error ? err.message : String(err)}`),
+            new Error(
+              `[${COMMAND_CRON_STOP}] ${err instanceof Error ? err.message : String(err)}`,
+            ),
           );
         }
       });
@@ -152,7 +152,7 @@ export const stop = (opts: CronsOptions): ConsoleMiddleware => {
     },
     help: {
       onDocument(doc) {
-        doc[commandName] = { summary: i18n.t('stop') };
+        doc[COMMAND_CRON_STOP] = { summary: i18n.t('stop') };
       },
     },
   });

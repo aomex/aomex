@@ -3,13 +3,12 @@ import type { ConsoleMiddleware } from '@aomex/console';
 import { collectCrontab } from '../lib/collect-crontab';
 import type { CronsOptions } from '../lib/type';
 import { i18n } from '../i18n';
-
-const commandName = 'cron:eject';
+import { COMMAND_CRON_EJECT } from '../lib/constant';
 
 export const eject = (opts: CronsOptions): ConsoleMiddleware => {
   return middleware.console({
     fn: async (ctx, next) => {
-      if (ctx.input.command !== commandName) return next();
+      if (ctx.input.command !== COMMAND_CRON_EJECT) return next();
 
       ctx.commandMatched = true;
       const crontab = await collectCrontab(opts, ctx.logger);
@@ -17,7 +16,7 @@ export const eject = (opts: CronsOptions): ConsoleMiddleware => {
     },
     help: {
       onDocument(doc) {
-        doc[commandName] = {
+        doc[COMMAND_CRON_EJECT] = {
           summary: i18n.t('eject'),
         };
       },

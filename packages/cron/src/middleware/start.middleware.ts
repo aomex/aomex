@@ -3,13 +3,16 @@ import { collectCrontab as collectCrontab } from '../lib/collect-crontab';
 import type { CronsOptions, ServerWriteData } from '../lib/type';
 import net, { Socket } from 'node:net';
 import { i18n } from '../i18n';
-
-const commandName = 'cron:start';
+import {
+  COMMAND_CRON_START,
+  COMMAND_CRON_STATS,
+  COMMAND_CRON_STOP,
+} from '../lib/constant';
 
 export const start = (opts: CronsOptions) => {
   return middleware.console({
     fn: async (ctx, next) => {
-      if (ctx.input.command !== commandName) return next();
+      if (ctx.input.command !== COMMAND_CRON_START) return next();
 
       ctx.commandMatched = true;
       if (!Number.isInteger(opts.port) || opts.port < 1 || opts.port > 65535) {
@@ -76,10 +79,10 @@ export const start = (opts: CronsOptions) => {
       const server = net.createServer(async (socket) => {
         socket.on('data', async (data) => {
           switch (data.toString()) {
-            case 'cron:stop':
+            case COMMAND_CRON_STOP:
               await sendStopMessages(socket);
               break;
-            case 'cron:stats':
+            case COMMAND_CRON_STATS:
               sendStatsMessage(socket);
               break;
           }
@@ -113,7 +116,7 @@ export const start = (opts: CronsOptions) => {
     },
     help: {
       onDocument(doc) {
-        doc[commandName] = { summary: i18n.t('start') };
+        doc[COMMAND_CRON_START] = { summary: i18n.t('start') };
       },
     },
   });

@@ -1,5 +1,10 @@
 export const CONNECT_REFUSED = 'ECONNREFUSED';
 
+export const COMMAND_CRON_START = 'cron:start';
+export const COMMAND_CRON_EJECT = 'cron:eject';
+export const COMMAND_CRON_STOP = 'cron:stop';
+export const COMMAND_CRON_STATS = 'cron:stats';
+
 export const ENV_CRON = 'AOMEX_CRON';
 export const ENV_CRON_SCHEDULE_TIME = 'AOMEX_CRON_SCHEDULE_TIME';
 export const ENV_CRON_EXECUTION_TIME = 'AOMEX_CRON_EXECUTION_TIME';

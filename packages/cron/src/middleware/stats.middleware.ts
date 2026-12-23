@@ -4,24 +4,22 @@ import type { CronsOptions, ServerWriteData } from '../lib/type';
 import net from 'node:net';
 import pidusage from 'pidusage';
 import { bytes } from '@aomex/internal-tools';
-import { CONNECT_REFUSED } from '../lib/constant';
+import { COMMAND_CRON_STATS, CONNECT_REFUSED } from '../lib/constant';
 import formatDuration from 'format-duration';
 import { i18n } from '../i18n';
-
-const commandName = 'cron:stats';
 
 export const stats = (opts: CronsOptions): ConsoleMiddleware => {
   return middleware.console({
     fn: async (ctx, next) => {
-      if (ctx.input.command !== commandName) return next();
+      if (ctx.input.command !== COMMAND_CRON_STATS) return next();
       ctx.commandMatched = true;
 
       const { port } = opts;
       let timer: NodeJS.Timeout | undefined;
       const client = net.createConnection({ port }, () => {
-        client.write(commandName);
+        client.write(COMMAND_CRON_STATS);
         timer = setInterval(() => {
-          client.write(commandName);
+          client.write(COMMAND_CRON_STATS);
         }, 600);
       });
 
@@ -100,7 +98,7 @@ export const stats = (opts: CronsOptions): ConsoleMiddleware => {
     },
     help: {
       onDocument(doc) {
-        doc[commandName] = { summary: i18n.t('stats') };
+        doc[COMMAND_CRON_STATS] = { summary: i18n.t('stats') };
       },
     },
   });
