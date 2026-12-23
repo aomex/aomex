@@ -118,4 +118,5 @@ npm create aomex
 | Name                            | Version                                              | Desc                       |
 | ------------------------------- | ---------------------------------------------------- | -------------------------- |
 | [prisma](./packages/prisma)     | ![npm](https://img.shields.io/npm/v/@aomex/prisma)   | 从 Prisma 表结构生成验证器 |
+| [drizzle](./packages/drizzle)   | ![npm](https://img.shields.io/npm/v/@aomex/drizzle)  | 与 drizzle 深度集成        |
 | [mongoose](./packages/mongoose) | ![npm](https://img.shields.io/npm/v/@aomex/mongoose) | 与 mongoose 深度集成       |

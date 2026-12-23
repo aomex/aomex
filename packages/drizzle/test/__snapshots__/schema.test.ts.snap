@@ -1,0 +1,2327 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`drizzleEnum > 接受枚举值，拒绝其它值 1`] = `
+{
+  "required": true,
+  "schema": {
+    "enum": [
+      "sad",
+      "ok",
+      "happy",
+    ],
+    "type": "string",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > mysql / sqlite 代表列 1`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer",
+      },
+      "name": {
+        "maxLength": 4,
+        "type": "string",
+      },
+      "role": {
+        "enum": [
+          "a",
+          "b",
+        ],
+        "type": "string",
+      },
+    },
+    "required": [
+      "name",
+      "role",
+    ],
+    "type": "object",
+    "x-ref": "membersInput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > mysql / sqlite 代表列 2`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer",
+      },
+      "name": {
+        "maxLength": 4,
+        "type": "string",
+      },
+      "role": {
+        "enum": [
+          "a",
+          "b",
+        ],
+        "type": "string",
+      },
+    },
+    "required": [
+      "id",
+      "name",
+      "role",
+    ],
+    "type": "object",
+    "x-ref": "membersOutput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > mysql / sqlite 代表列 3`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "active": {
+        "type": "boolean",
+      },
+      "buf": {
+        "format": "byte",
+        "type": [
+          "string",
+          "null",
+        ],
+      },
+      "flag": {
+        "type": [
+          "string",
+          "null",
+        ],
+      },
+      "id": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer",
+      },
+      "meta": {
+        "anyOf": [
+          {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object",
+              },
+              {
+                "items": {},
+                "type": "array",
+              },
+            ],
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "name": {
+        "type": "string",
+      },
+      "role": {
+        "anyOf": [
+          {
+            "enum": [
+              "a",
+              "b",
+            ],
+            "type": "string",
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "ts": {
+        "format": "date-time",
+        "type": "string",
+      },
+    },
+    "required": [
+      "name",
+      "active",
+      "ts",
+    ],
+    "type": "object",
+    "x-ref": "notesInput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > mysql / sqlite 代表列 4`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "active": {
+        "type": "boolean",
+      },
+      "buf": {
+        "format": "byte",
+        "type": [
+          "string",
+          "null",
+        ],
+      },
+      "flag": {
+        "type": [
+          "string",
+          "null",
+        ],
+      },
+      "id": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer",
+      },
+      "meta": {
+        "anyOf": [
+          {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object",
+              },
+              {
+                "items": {},
+                "type": "array",
+              },
+            ],
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "name": {
+        "type": "string",
+      },
+      "role": {
+        "anyOf": [
+          {
+            "enum": [
+              "a",
+              "b",
+            ],
+            "type": "string",
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "ts": {
+        "format": "date-time",
+        "type": "string",
+      },
+    },
+    "required": [
+      "id",
+      "name",
+      "active",
+      "ts",
+      "buf",
+      "meta",
+      "role",
+      "flag",
+    ],
+    "type": "object",
+    "x-ref": "notesOutput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > mysql 列类型变体 1`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "active": {
+        "type": "boolean",
+      },
+      "big53": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer",
+      },
+      "big64": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "maximum": 9223372036854776000,
+        "minimum": -9223372036854776000,
+        "type": "integer",
+      },
+      "bin": {
+        "maxLength": 2,
+        "type": "string",
+      },
+      "ch": {
+        "maxLength": 2,
+        "minLength": 2,
+        "type": "string",
+      },
+      "day": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "dayStr": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "type": "string",
+      },
+      "dbl": {
+        "type": "number",
+      },
+      "deci": {
+        "pattern": "^[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?$",
+        "type": "string",
+      },
+      "deciBig": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "maximum": 9999999999,
+        "minimum": -9999999999,
+        "type": "integer",
+      },
+      "deciNum": {
+        "type": "number",
+      },
+      "dt": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "dtStr": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}[ T](?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d{1,6})?)?(?:[+-]\\d{2}:\\d{2})?$",
+        "type": "string",
+      },
+      "flo": {
+        "maximum": 3.4028234663852886e+38,
+        "minimum": -3.4028234663852886e+38,
+        "type": "number",
+      },
+      "medium": {
+        "maximum": 8388607,
+        "minimum": -8388608,
+        "type": "integer",
+      },
+      "meta": {
+        "anyOf": [
+          {
+            "additionalProperties": true,
+            "type": "object",
+          },
+          {
+            "items": {},
+            "type": "array",
+          },
+        ],
+      },
+      "real": {
+        "type": "number",
+      },
+      "role": {
+        "enum": [
+          "a",
+          "b",
+        ],
+        "type": "string",
+      },
+      "roleVc": {
+        "enum": [
+          "a",
+          "b",
+        ],
+        "type": "string",
+      },
+      "serial": {
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null",
+        ],
+      },
+      "small": {
+        "maximum": 32767,
+        "minimum": -32768,
+        "type": "integer",
+      },
+      "tiny": {
+        "maximum": 127,
+        "minimum": -128,
+        "type": "integer",
+      },
+      "tm": {
+        "pattern": "^-?\\d{1,3}:[0-5]\\d:[0-5]\\d(?:\\.\\d{1,6})?$",
+        "type": "string",
+      },
+      "ts": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "tsStr": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}[ T](?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d{1,6})?)?(?:[+-]\\d{2}:\\d{2})?$",
+        "type": "string",
+      },
+      "txt": {
+        "type": "string",
+      },
+      "txtEnum": {
+        "enum": [
+          "p",
+          "q",
+        ],
+        "type": "string",
+      },
+      "vbin": {
+        "maxLength": 4,
+        "type": "string",
+      },
+      "yr": {
+        "type": "integer",
+      },
+    },
+    "required": [
+      "tiny",
+      "small",
+      "medium",
+      "big53",
+      "big64",
+      "flo",
+      "dbl",
+      "real",
+      "deci",
+      "deciNum",
+      "deciBig",
+      "ch",
+      "txt",
+      "txtEnum",
+      "roleVc",
+      "bin",
+      "vbin",
+      "meta",
+      "day",
+      "dayStr",
+      "dt",
+      "dtStr",
+      "ts",
+      "tsStr",
+      "tm",
+      "yr",
+      "active",
+      "role",
+    ],
+    "type": "object",
+    "x-ref": "mysql_typesInput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > mysql 列类型变体 2`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "active": {
+        "type": "boolean",
+      },
+      "big53": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer",
+      },
+      "big64": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "maximum": 9223372036854776000,
+        "minimum": -9223372036854776000,
+        "type": "integer",
+      },
+      "bin": {
+        "maxLength": 2,
+        "type": "string",
+      },
+      "ch": {
+        "maxLength": 2,
+        "minLength": 2,
+        "type": "string",
+      },
+      "day": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "dayStr": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "type": "string",
+      },
+      "dbl": {
+        "type": "number",
+      },
+      "deci": {
+        "pattern": "^[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?$",
+        "type": "string",
+      },
+      "deciBig": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "maximum": 9999999999,
+        "minimum": -9999999999,
+        "type": "integer",
+      },
+      "deciNum": {
+        "type": "number",
+      },
+      "dt": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "dtStr": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}[ T](?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d{1,6})?)?(?:[+-]\\d{2}:\\d{2})?$",
+        "type": "string",
+      },
+      "flo": {
+        "maximum": 3.4028234663852886e+38,
+        "minimum": -3.4028234663852886e+38,
+        "type": "number",
+      },
+      "medium": {
+        "maximum": 8388607,
+        "minimum": -8388608,
+        "type": "integer",
+      },
+      "meta": {
+        "anyOf": [
+          {
+            "additionalProperties": true,
+            "type": "object",
+          },
+          {
+            "items": {},
+            "type": "array",
+          },
+        ],
+      },
+      "real": {
+        "type": "number",
+      },
+      "role": {
+        "enum": [
+          "a",
+          "b",
+        ],
+        "type": "string",
+      },
+      "roleVc": {
+        "enum": [
+          "a",
+          "b",
+        ],
+        "type": "string",
+      },
+      "serial": {
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null",
+        ],
+      },
+      "small": {
+        "maximum": 32767,
+        "minimum": -32768,
+        "type": "integer",
+      },
+      "tiny": {
+        "maximum": 127,
+        "minimum": -128,
+        "type": "integer",
+      },
+      "tm": {
+        "pattern": "^-?\\d{1,3}:[0-5]\\d:[0-5]\\d(?:\\.\\d{1,6})?$",
+        "type": "string",
+      },
+      "ts": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "tsStr": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}[ T](?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d{1,6})?)?(?:[+-]\\d{2}:\\d{2})?$",
+        "type": "string",
+      },
+      "txt": {
+        "type": "string",
+      },
+      "txtEnum": {
+        "enum": [
+          "p",
+          "q",
+        ],
+        "type": "string",
+      },
+      "vbin": {
+        "maxLength": 4,
+        "type": "string",
+      },
+      "yr": {
+        "type": "integer",
+      },
+    },
+    "required": [
+      "tiny",
+      "small",
+      "medium",
+      "serial",
+      "big53",
+      "big64",
+      "flo",
+      "dbl",
+      "real",
+      "deci",
+      "deciNum",
+      "deciBig",
+      "ch",
+      "txt",
+      "txtEnum",
+      "roleVc",
+      "bin",
+      "vbin",
+      "meta",
+      "day",
+      "dayStr",
+      "dt",
+      "dtStr",
+      "ts",
+      "tsStr",
+      "tm",
+      "yr",
+      "active",
+      "role",
+    ],
+    "type": "object",
+    "x-ref": "mysql_typesOutput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > pg 列类型变体 1`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "big53": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer",
+      },
+      "bigSerial53": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer",
+      },
+      "bigSerial64": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "maximum": 9223372036854776000,
+        "minimum": -9223372036854776000,
+        "type": [
+          "integer",
+          "null",
+        ],
+      },
+      "bits": {
+        "pattern": "^[01]{3}$",
+        "type": "string",
+      },
+      "clock": {
+        "pattern": "^(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d{1,6})?|24:00:00(?:\\.0{1,6})?)$",
+        "type": "string",
+      },
+      "day": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "type": "string",
+      },
+      "dayObj": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "dbl": {
+        "type": "number",
+      },
+      "ip": {
+        "type": "string",
+      },
+      "mac": {
+        "pattern": "^(?:[0-9A-Fa-f]{2}([:-]))(?:[0-9A-Fa-f]{2}\\1){4}[0-9A-Fa-f]{2}$|^[0-9A-Fa-f]{4}([:.])[0-9A-Fa-f]{4}\\2[0-9A-Fa-f]{4}$|^[0-9A-Fa-f]{12}$",
+        "type": "string",
+      },
+      "mac8": {
+        "pattern": "^(?:[0-9A-Fa-f]{2}([:-]))(?:[0-9A-Fa-f]{2}\\1){6}[0-9A-Fa-f]{2}$|^[0-9A-Fa-f]{4}([:.])(?:[0-9A-Fa-f]{4}\\2){2}[0-9A-Fa-f]{4}$|^[0-9A-Fa-f]{16}$",
+        "type": "string",
+      },
+      "meta": {
+        "anyOf": [
+          {
+            "additionalProperties": true,
+            "type": "object",
+          },
+          {
+            "items": {},
+            "type": "array",
+          },
+        ],
+      },
+      "metaBin": {
+        "anyOf": [
+          {
+            "additionalProperties": true,
+            "type": "object",
+          },
+          {
+            "items": {},
+            "type": "array",
+          },
+        ],
+      },
+      "metas": {
+        "items": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object",
+            },
+            {
+              "items": {},
+              "type": "array",
+            },
+          ],
+        },
+        "type": "array",
+      },
+      "mood": {
+        "enum": [
+          "sad",
+          "ok",
+        ],
+        "type": "string",
+      },
+      "moods": {
+        "items": {
+          "enum": [
+            "sad",
+            "ok",
+          ],
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "net": {
+        "type": "string",
+      },
+      "numBig": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "type": "integer",
+      },
+      "qty": {
+        "type": "number",
+      },
+      "small": {
+        "maximum": 32767,
+        "minimum": -32768,
+        "type": "integer",
+      },
+      "smallSerial": {
+        "maximum": 32767,
+        "minimum": -32768,
+        "type": "integer",
+      },
+      "span": {
+        "pattern": "^(?:[+-]?infinity|.*\\d.*)$",
+        "type": "string",
+      },
+      "sparse": {
+        "type": "string",
+      },
+      "txtEnum": {
+        "enum": [
+          "p",
+          "q",
+        ],
+        "type": "string",
+      },
+      "vc": {
+        "type": "string",
+      },
+      "vcEnum": {
+        "enum": [
+          "x",
+          "y",
+        ],
+        "type": "string",
+      },
+    },
+    "required": [
+      "small",
+      "big53",
+      "dbl",
+      "qty",
+      "numBig",
+      "day",
+      "dayObj",
+      "clock",
+      "span",
+      "ip",
+      "net",
+      "mac",
+      "mac8",
+      "vc",
+      "vcEnum",
+      "txtEnum",
+      "meta",
+      "metaBin",
+      "metas",
+      "mood",
+      "moods",
+      "bits",
+      "sparse",
+    ],
+    "type": "object",
+    "x-ref": "pg_typesInput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > pg 列类型变体 2`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "big53": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer",
+      },
+      "bigSerial53": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer",
+      },
+      "bigSerial64": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "maximum": 9223372036854776000,
+        "minimum": -9223372036854776000,
+        "type": [
+          "integer",
+          "null",
+        ],
+      },
+      "bits": {
+        "pattern": "^[01]{3}$",
+        "type": "string",
+      },
+      "clock": {
+        "pattern": "^(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d{1,6})?|24:00:00(?:\\.0{1,6})?)$",
+        "type": "string",
+      },
+      "day": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "type": "string",
+      },
+      "dayObj": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "dbl": {
+        "type": "number",
+      },
+      "ip": {
+        "type": "string",
+      },
+      "mac": {
+        "pattern": "^(?:[0-9A-Fa-f]{2}([:-]))(?:[0-9A-Fa-f]{2}\\1){4}[0-9A-Fa-f]{2}$|^[0-9A-Fa-f]{4}([:.])[0-9A-Fa-f]{4}\\2[0-9A-Fa-f]{4}$|^[0-9A-Fa-f]{12}$",
+        "type": "string",
+      },
+      "mac8": {
+        "pattern": "^(?:[0-9A-Fa-f]{2}([:-]))(?:[0-9A-Fa-f]{2}\\1){6}[0-9A-Fa-f]{2}$|^[0-9A-Fa-f]{4}([:.])(?:[0-9A-Fa-f]{4}\\2){2}[0-9A-Fa-f]{4}$|^[0-9A-Fa-f]{16}$",
+        "type": "string",
+      },
+      "meta": {
+        "anyOf": [
+          {
+            "additionalProperties": true,
+            "type": "object",
+          },
+          {
+            "items": {},
+            "type": "array",
+          },
+        ],
+      },
+      "metaBin": {
+        "anyOf": [
+          {
+            "additionalProperties": true,
+            "type": "object",
+          },
+          {
+            "items": {},
+            "type": "array",
+          },
+        ],
+      },
+      "metas": {
+        "items": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object",
+            },
+            {
+              "items": {},
+              "type": "array",
+            },
+          ],
+        },
+        "type": "array",
+      },
+      "mood": {
+        "enum": [
+          "sad",
+          "ok",
+        ],
+        "type": "string",
+      },
+      "moods": {
+        "items": {
+          "enum": [
+            "sad",
+            "ok",
+          ],
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "net": {
+        "type": "string",
+      },
+      "numBig": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "type": "integer",
+      },
+      "qty": {
+        "type": "number",
+      },
+      "small": {
+        "maximum": 32767,
+        "minimum": -32768,
+        "type": "integer",
+      },
+      "smallSerial": {
+        "maximum": 32767,
+        "minimum": -32768,
+        "type": "integer",
+      },
+      "span": {
+        "pattern": "^(?:[+-]?infinity|.*\\d.*)$",
+        "type": "string",
+      },
+      "sparse": {
+        "type": "string",
+      },
+      "txtEnum": {
+        "enum": [
+          "p",
+          "q",
+        ],
+        "type": "string",
+      },
+      "vc": {
+        "type": "string",
+      },
+      "vcEnum": {
+        "enum": [
+          "x",
+          "y",
+        ],
+        "type": "string",
+      },
+    },
+    "required": [
+      "small",
+      "smallSerial",
+      "big53",
+      "bigSerial53",
+      "bigSerial64",
+      "dbl",
+      "qty",
+      "numBig",
+      "day",
+      "dayObj",
+      "clock",
+      "span",
+      "ip",
+      "net",
+      "mac",
+      "mac8",
+      "vc",
+      "vcEnum",
+      "txtEnum",
+      "meta",
+      "metaBin",
+      "metas",
+      "mood",
+      "moods",
+      "bits",
+      "sparse",
+    ],
+    "type": "object",
+    "x-ref": "pg_typesOutput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > point / line / geometry / vector 1`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "geo": {
+        "items": false,
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "type": "number",
+          },
+          {
+            "type": "number",
+          },
+        ],
+        "type": "array",
+      },
+      "geoxy": {
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "number",
+          },
+          "y": {
+            "type": "number",
+          },
+        },
+        "required": [
+          "x",
+          "y",
+        ],
+        "type": "object",
+      },
+      "half": {
+        "items": {
+          "type": "number",
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array",
+      },
+      "ln": {
+        "items": false,
+        "maxItems": 3,
+        "minItems": 3,
+        "prefixItems": [
+          {
+            "type": "number",
+          },
+          {
+            "type": "number",
+          },
+          {
+            "type": "number",
+          },
+        ],
+        "type": "array",
+      },
+      "lnabc": {
+        "additionalProperties": false,
+        "properties": {
+          "a": {
+            "type": "number",
+          },
+          "b": {
+            "type": "number",
+          },
+          "c": {
+            "type": "number",
+          },
+        },
+        "required": [
+          "a",
+          "b",
+          "c",
+        ],
+        "type": "object",
+      },
+      "pt": {
+        "items": false,
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "type": "number",
+          },
+          {
+            "type": "number",
+          },
+        ],
+        "type": "array",
+      },
+      "ptxy": {
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "number",
+          },
+          "y": {
+            "type": "number",
+          },
+        },
+        "required": [
+          "x",
+          "y",
+        ],
+        "type": "object",
+      },
+      "vec": {
+        "items": {
+          "type": "number",
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array",
+      },
+    },
+    "required": [
+      "pt",
+      "ptxy",
+      "ln",
+      "lnabc",
+      "geo",
+      "geoxy",
+      "vec",
+      "half",
+    ],
+    "type": "object",
+    "x-ref": "shapesInput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > point / line / geometry / vector 2`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "geo": {
+        "items": false,
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "type": "number",
+          },
+          {
+            "type": "number",
+          },
+        ],
+        "type": "array",
+      },
+      "geoxy": {
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "number",
+          },
+          "y": {
+            "type": "number",
+          },
+        },
+        "required": [
+          "x",
+          "y",
+        ],
+        "type": "object",
+      },
+      "half": {
+        "items": {
+          "type": "number",
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array",
+      },
+      "ln": {
+        "items": false,
+        "maxItems": 3,
+        "minItems": 3,
+        "prefixItems": [
+          {
+            "type": "number",
+          },
+          {
+            "type": "number",
+          },
+          {
+            "type": "number",
+          },
+        ],
+        "type": "array",
+      },
+      "lnabc": {
+        "additionalProperties": false,
+        "properties": {
+          "a": {
+            "type": "number",
+          },
+          "b": {
+            "type": "number",
+          },
+          "c": {
+            "type": "number",
+          },
+        },
+        "required": [
+          "a",
+          "b",
+          "c",
+        ],
+        "type": "object",
+      },
+      "pt": {
+        "items": false,
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "type": "number",
+          },
+          {
+            "type": "number",
+          },
+        ],
+        "type": "array",
+      },
+      "ptxy": {
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "number",
+          },
+          "y": {
+            "type": "number",
+          },
+        },
+        "required": [
+          "x",
+          "y",
+        ],
+        "type": "object",
+      },
+      "vec": {
+        "items": {
+          "type": "number",
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array",
+      },
+    },
+    "required": [
+      "pt",
+      "ptxy",
+      "ln",
+      "lnabc",
+      "geo",
+      "geoxy",
+      "vec",
+      "half",
+    ],
+    "type": "object",
+    "x-ref": "shapesOutput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > singlestore 列类型变体 1`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "active": {
+        "type": "boolean",
+      },
+      "big53": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer",
+      },
+      "big64": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "maximum": 9223372036854776000,
+        "minimum": -9223372036854776000,
+        "type": "integer",
+      },
+      "bin": {
+        "maxLength": 2,
+        "type": "string",
+      },
+      "ch": {
+        "maxLength": 2,
+        "minLength": 2,
+        "type": "string",
+      },
+      "day": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "dayStr": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "type": "string",
+      },
+      "dbl": {
+        "type": "number",
+      },
+      "deci": {
+        "pattern": "^[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?$",
+        "type": "string",
+      },
+      "deciBig": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "maximum": 9999999999,
+        "minimum": -9999999999,
+        "type": "integer",
+      },
+      "deciNum": {
+        "type": "number",
+      },
+      "dt": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "dtStr": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}[ T](?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d{1,6})?)?(?:Z|[+-](?:0\\d|1[0-5])(?::?[0-5]\\d)?)?$",
+        "type": "string",
+      },
+      "flo": {
+        "maximum": 3.4028234663852886e+38,
+        "minimum": -3.4028234663852886e+38,
+        "type": "number",
+      },
+      "medium": {
+        "maximum": 8388607,
+        "minimum": -8388608,
+        "type": "integer",
+      },
+      "meta": {
+        "anyOf": [
+          {
+            "additionalProperties": true,
+            "type": "object",
+          },
+          {
+            "items": {},
+            "type": "array",
+          },
+        ],
+      },
+      "n": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer",
+      },
+      "real": {
+        "type": "number",
+      },
+      "role": {
+        "enum": [
+          "a",
+          "b",
+        ],
+        "type": "string",
+      },
+      "serial": {
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null",
+        ],
+      },
+      "small": {
+        "maximum": 32767,
+        "minimum": -32768,
+        "type": "integer",
+      },
+      "tiny": {
+        "maximum": 127,
+        "minimum": -128,
+        "type": "integer",
+      },
+      "tm": {
+        "pattern": "^-?\\d{1,3}:[0-5]\\d:[0-5]\\d(?:\\.\\d{1,6})?$",
+        "type": "string",
+      },
+      "ts": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "tsStr": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}[ T](?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d{1,6})?)?(?:Z|[+-](?:0\\d|1[0-5])(?::?[0-5]\\d)?)?$",
+        "type": "string",
+      },
+      "txt": {
+        "type": "string",
+      },
+      "vbin": {
+        "maxLength": 4,
+        "type": "string",
+      },
+      "vc": {
+        "maxLength": 4,
+        "type": "string",
+      },
+      "vec": {
+        "items": {
+          "type": "number",
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array",
+      },
+      "yr": {
+        "type": "integer",
+      },
+    },
+    "required": [
+      "tiny",
+      "small",
+      "medium",
+      "n",
+      "big53",
+      "big64",
+      "flo",
+      "dbl",
+      "real",
+      "yr",
+      "deci",
+      "deciNum",
+      "deciBig",
+      "ch",
+      "vc",
+      "txt",
+      "bin",
+      "vbin",
+      "meta",
+      "day",
+      "dayStr",
+      "dt",
+      "dtStr",
+      "ts",
+      "tsStr",
+      "tm",
+      "active",
+      "vec",
+      "role",
+    ],
+    "type": "object",
+    "x-ref": "ss_typesInput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > singlestore 列类型变体 2`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "active": {
+        "type": "boolean",
+      },
+      "big53": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer",
+      },
+      "big64": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "maximum": 9223372036854776000,
+        "minimum": -9223372036854776000,
+        "type": "integer",
+      },
+      "bin": {
+        "maxLength": 2,
+        "type": "string",
+      },
+      "ch": {
+        "maxLength": 2,
+        "minLength": 2,
+        "type": "string",
+      },
+      "day": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "dayStr": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "type": "string",
+      },
+      "dbl": {
+        "type": "number",
+      },
+      "deci": {
+        "pattern": "^[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?$",
+        "type": "string",
+      },
+      "deciBig": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "maximum": 9999999999,
+        "minimum": -9999999999,
+        "type": "integer",
+      },
+      "deciNum": {
+        "type": "number",
+      },
+      "dt": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "dtStr": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}[ T](?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d{1,6})?)?(?:Z|[+-](?:0\\d|1[0-5])(?::?[0-5]\\d)?)?$",
+        "type": "string",
+      },
+      "flo": {
+        "maximum": 3.4028234663852886e+38,
+        "minimum": -3.4028234663852886e+38,
+        "type": "number",
+      },
+      "medium": {
+        "maximum": 8388607,
+        "minimum": -8388608,
+        "type": "integer",
+      },
+      "meta": {
+        "anyOf": [
+          {
+            "additionalProperties": true,
+            "type": "object",
+          },
+          {
+            "items": {},
+            "type": "array",
+          },
+        ],
+      },
+      "n": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer",
+      },
+      "real": {
+        "type": "number",
+      },
+      "role": {
+        "enum": [
+          "a",
+          "b",
+        ],
+        "type": "string",
+      },
+      "serial": {
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null",
+        ],
+      },
+      "small": {
+        "maximum": 32767,
+        "minimum": -32768,
+        "type": "integer",
+      },
+      "tiny": {
+        "maximum": 127,
+        "minimum": -128,
+        "type": "integer",
+      },
+      "tm": {
+        "pattern": "^-?\\d{1,3}:[0-5]\\d:[0-5]\\d(?:\\.\\d{1,6})?$",
+        "type": "string",
+      },
+      "ts": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "tsStr": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}[ T](?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d{1,6})?)?(?:Z|[+-](?:0\\d|1[0-5])(?::?[0-5]\\d)?)?$",
+        "type": "string",
+      },
+      "txt": {
+        "type": "string",
+      },
+      "vbin": {
+        "maxLength": 4,
+        "type": "string",
+      },
+      "vc": {
+        "maxLength": 4,
+        "type": "string",
+      },
+      "vec": {
+        "items": {
+          "type": "number",
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array",
+      },
+      "yr": {
+        "type": "integer",
+      },
+    },
+    "required": [
+      "tiny",
+      "small",
+      "medium",
+      "serial",
+      "n",
+      "big53",
+      "big64",
+      "flo",
+      "dbl",
+      "real",
+      "yr",
+      "deci",
+      "deciNum",
+      "deciBig",
+      "ch",
+      "vc",
+      "txt",
+      "bin",
+      "vbin",
+      "meta",
+      "day",
+      "dayStr",
+      "dt",
+      "dtStr",
+      "ts",
+      "tsStr",
+      "tm",
+      "active",
+      "vec",
+      "role",
+    ],
+    "type": "object",
+    "x-ref": "ss_typesOutput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > sqlite 列类型变体 1`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "active": {
+        "type": "boolean",
+      },
+      "blobBig": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "maximum": 9223372036854776000,
+        "minimum": -9223372036854776000,
+        "type": "integer",
+      },
+      "blobBuf": {
+        "format": "byte",
+        "type": "string",
+      },
+      "blobDefault": {
+        "format": "byte",
+        "type": "string",
+      },
+      "blobJson": {
+        "anyOf": [
+          {
+            "additionalProperties": true,
+            "type": "object",
+          },
+          {
+            "items": {},
+            "type": "array",
+          },
+        ],
+      },
+      "metaText": {
+        "anyOf": [
+          {
+            "additionalProperties": true,
+            "type": "object",
+          },
+          {
+            "items": {},
+            "type": "array",
+          },
+        ],
+      },
+      "n": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer",
+      },
+      "name": {
+        "type": "string",
+      },
+      "num": {
+        "pattern": "^[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?$",
+        "type": "string",
+      },
+      "numBig": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "type": "integer",
+      },
+      "numNum": {
+        "type": "number",
+      },
+      "r": {
+        "type": "number",
+      },
+      "role": {
+        "enum": [
+          "x",
+          "y",
+        ],
+        "type": "string",
+      },
+      "ts": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "tsMs": {
+        "format": "date-time",
+        "type": "string",
+      },
+    },
+    "required": [
+      "n",
+      "r",
+      "name",
+      "role",
+      "metaText",
+      "active",
+      "num",
+      "numNum",
+      "numBig",
+      "blobDefault",
+      "blobJson",
+      "blobBuf",
+      "blobBig",
+      "ts",
+      "tsMs",
+    ],
+    "type": "object",
+    "x-ref": "sqlite_typesInput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > sqlite 列类型变体 2`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "active": {
+        "type": "boolean",
+      },
+      "blobBig": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "maximum": 9223372036854776000,
+        "minimum": -9223372036854776000,
+        "type": "integer",
+      },
+      "blobBuf": {
+        "format": "byte",
+        "type": "string",
+      },
+      "blobDefault": {
+        "format": "byte",
+        "type": "string",
+      },
+      "blobJson": {
+        "anyOf": [
+          {
+            "additionalProperties": true,
+            "type": "object",
+          },
+          {
+            "items": {},
+            "type": "array",
+          },
+        ],
+      },
+      "metaText": {
+        "anyOf": [
+          {
+            "additionalProperties": true,
+            "type": "object",
+          },
+          {
+            "items": {},
+            "type": "array",
+          },
+        ],
+      },
+      "n": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer",
+      },
+      "name": {
+        "type": "string",
+      },
+      "num": {
+        "pattern": "^[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?$",
+        "type": "string",
+      },
+      "numBig": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "type": "integer",
+      },
+      "numNum": {
+        "type": "number",
+      },
+      "r": {
+        "type": "number",
+      },
+      "role": {
+        "enum": [
+          "x",
+          "y",
+        ],
+        "type": "string",
+      },
+      "ts": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "tsMs": {
+        "format": "date-time",
+        "type": "string",
+      },
+    },
+    "required": [
+      "n",
+      "r",
+      "name",
+      "role",
+      "metaText",
+      "active",
+      "num",
+      "numNum",
+      "numBig",
+      "blobDefault",
+      "blobJson",
+      "blobBuf",
+      "blobBig",
+      "ts",
+      "tsMs",
+    ],
+    "type": "object",
+    "x-ref": "sqlite_typesOutput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > users 表的 input / output 1`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "active": {
+        "type": "boolean",
+      },
+      "age": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer",
+      },
+      "amount": {
+        "pattern": "^(?:[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?|NaN)$",
+        "type": "string",
+      },
+      "big": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "maximum": 9223372036854776000,
+        "minimum": -9223372036854776000,
+        "type": "integer",
+      },
+      "code": {
+        "maxLength": 2,
+        "minLength": 2,
+        "type": "string",
+      },
+      "codes": {
+        "items": {
+          "type": "string",
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null",
+        ],
+      },
+      "created": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "createdStr": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}[ T](?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d{1,6})?)?(?:Z|[+-](?:0\\d|1[0-5])(?::?[0-5]\\d)?)?$",
+        "type": [
+          "string",
+          "null",
+        ],
+      },
+      "email": {
+        "maxLength": 8,
+        "type": "string",
+      },
+      "extra": {
+        "anyOf": [
+          {
+            "anyOf": [
+              {
+                "items": {},
+                "type": "array",
+              },
+              {
+                "type": "boolean",
+              },
+              {
+                "type": "integer",
+              },
+              {
+                "type": "number",
+              },
+              {
+                "type": "object",
+              },
+              {
+                "type": "string",
+              },
+            ],
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "id": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer",
+      },
+      "meta": {
+        "anyOf": [
+          {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object",
+              },
+              {
+                "items": {},
+                "type": "array",
+              },
+            ],
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "mood": {
+        "anyOf": [
+          {
+            "enum": [
+              "sad",
+              "ok",
+              "happy",
+            ],
+            "type": "string",
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "name": {
+        "type": "string",
+      },
+      "nick": {
+        "type": [
+          "string",
+          "null",
+        ],
+      },
+      "score": {
+        "maximum": 3.4028234663852886e+38,
+        "minimum": -3.4028234663852886e+38,
+        "type": "number",
+      },
+      "tags": {
+        "items": {
+          "type": "string",
+        },
+        "type": [
+          "array",
+          "null",
+        ],
+      },
+      "uid": {
+        "format": "uuid",
+        "type": "string",
+      },
+    },
+    "required": [
+      "name",
+      "email",
+      "code",
+      "uid",
+      "active",
+      "score",
+      "amount",
+      "big",
+    ],
+    "type": "object",
+    "x-ref": "usersInput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > users 表的 input / output 2`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "active": {
+        "type": "boolean",
+      },
+      "age": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer",
+      },
+      "always": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": [
+          "integer",
+          "null",
+        ],
+      },
+      "amount": {
+        "pattern": "^(?:[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?|NaN)$",
+        "type": "string",
+      },
+      "big": {
+        "example": "922337203685475807",
+        "format": "int64",
+        "maximum": 9223372036854776000,
+        "minimum": -9223372036854776000,
+        "type": "integer",
+      },
+      "code": {
+        "maxLength": 2,
+        "minLength": 2,
+        "type": "string",
+      },
+      "codes": {
+        "items": {
+          "type": "string",
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null",
+        ],
+      },
+      "created": {
+        "format": "date-time",
+        "type": "string",
+      },
+      "createdStr": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}[ T](?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d{1,6})?)?(?:Z|[+-](?:0\\d|1[0-5])(?::?[0-5]\\d)?)?$",
+        "type": [
+          "string",
+          "null",
+        ],
+      },
+      "email": {
+        "maxLength": 8,
+        "type": "string",
+      },
+      "extra": {
+        "anyOf": [
+          {
+            "anyOf": [
+              {
+                "items": {},
+                "type": "array",
+              },
+              {
+                "type": "boolean",
+              },
+              {
+                "type": "integer",
+              },
+              {
+                "type": "number",
+              },
+              {
+                "type": "object",
+              },
+              {
+                "type": "string",
+              },
+            ],
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "id": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer",
+      },
+      "ident": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer",
+      },
+      "meta": {
+        "anyOf": [
+          {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object",
+              },
+              {
+                "items": {},
+                "type": "array",
+              },
+            ],
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "mood": {
+        "anyOf": [
+          {
+            "enum": [
+              "sad",
+              "ok",
+              "happy",
+            ],
+            "type": "string",
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "name": {
+        "type": "string",
+      },
+      "nick": {
+        "type": [
+          "string",
+          "null",
+        ],
+      },
+      "score": {
+        "maximum": 3.4028234663852886e+38,
+        "minimum": -3.4028234663852886e+38,
+        "type": "number",
+      },
+      "tags": {
+        "items": {
+          "type": "string",
+        },
+        "type": [
+          "array",
+          "null",
+        ],
+      },
+      "uid": {
+        "format": "uuid",
+        "type": "string",
+      },
+    },
+    "required": [
+      "id",
+      "name",
+      "nick",
+      "age",
+      "email",
+      "code",
+      "uid",
+      "active",
+      "score",
+      "amount",
+      "big",
+      "created",
+      "createdStr",
+      "meta",
+      "tags",
+      "codes",
+      "mood",
+      "extra",
+      "always",
+      "ident",
+    ],
+    "type": "object",
+    "x-ref": "usersOutput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > 空表 1`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": true,
+    "type": "object",
+    "x-ref": "emptyInput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > 空表 2`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": true,
+    "type": "object",
+    "x-ref": "emptyOutput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > 视图 output，含非列字段 1`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer",
+      },
+      "name": {
+        "type": "string",
+      },
+    },
+    "required": [
+      "id",
+      "name",
+    ],
+    "type": "object",
+    "x-ref": "adultsOutput",
+  },
+}
+`;
+
+exports[`drizzleInput / drizzleOutput 文档快照 > 视图 output，含非列字段 2`] = `
+{
+  "required": true,
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "maximum": 2147483647,
+        "minimum": -2147483648,
+        "type": "integer",
+      },
+      "label": {
+        "anyOf": [
+          {
+            "items": {},
+            "type": "array",
+          },
+          {
+            "type": "boolean",
+          },
+          {
+            "type": "integer",
+          },
+          {
+            "type": "number",
+          },
+          {
+            "type": "object",
+          },
+          {
+            "type": "string",
+          },
+        ],
+      },
+    },
+    "required": [
+      "id",
+      "label",
+    ],
+    "type": "object",
+    "x-ref": "labeledOutput",
+  },
+}
+`;
