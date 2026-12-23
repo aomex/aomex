@@ -12,6 +12,15 @@
 - 包管理：`pnpm`
 - 仓库为 monorepo，改动尽量落在对应 `packages/*`，避免无必要跨包耦合
 
+## 构建与发布（i18n 语言包）
+
+`zh-CN` / `en-US` / `en-GB` 随主包同步打入；其余语言运行时经 `loadI18nLocale(import.meta.url, file)` 懒加载 `locales/${file}.js`（兼容 `dist/` 与 `dist/strategies/` 这类嵌套入口）。发布包必须带上编译后的 `dist/locales`，否则非中英语言会静默回退英文。
+
+- 根目录与各包的 `tsdown.config.ts` **必须**从仓库根 `tsdown.shared.ts` 导入 `defineConfig`（路径带 `.ts` 后缀），**禁止**直接 `from 'tsdown'`
+- 该封装会在主构建完成后把 `src/i18n/locales` 编到 `dist/locales`；没有语言目录的包走同一封装即可，钩子会自行跳过
+- **禁止**把语言包并进主入口，也禁止再手写一份平行的 locale 编译钩子或 `prepublishOnly` 脚本
+- 新建包若新增独立 `tsdown.config.ts`，同样必须走这套封装
+
 ## 存储与缓存
 
 有键值、TTL、计数、封禁态等存储需求时：**尽量复用 `@aomex/cache`**。

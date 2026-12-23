@@ -10,6 +10,7 @@ export {
   createEnvReader,
   type EnvReader,
   createI18n,
+  loadI18nLocale,
   ensureI18nLanguage,
   resolveI18nLanguage,
   i18nLanguageAlias,

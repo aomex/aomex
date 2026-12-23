@@ -1,4 +1,5 @@
 import { I18n } from '@i18nx/node';
+import { isMissingLocaleModule } from './load-i18n-locale';
 
 /**
  * 框架支持的语言标签（BCP 47）。
@@ -191,7 +192,6 @@ type I18nMessageTree<T> = T extends string
  * 例如 `fr-BE` / `fr-CA` 都读 `fr-fr`。
  */
 const I18N_LOCALE_FILE_ALIAS = {
-  'en-GB': 'en-us',
   'fr-BE': 'fr-fr',
   'fr-CA': 'fr-fr',
   'nl-BE': 'nl-nl',
@@ -203,7 +203,7 @@ type CreateI18nOptions<T extends object> = {
   en: NoInfer<I18nMessageTree<T>>;
   /**
    * 按小写文件名加载语言包（如 `ja-jp`）。
-   * 文件不存在或加载失败时回退到 `en`。
+   * 语言包文件不存在时回退到 `en`；其它加载错误向上抛出。
    */
   load?: (file: string) => Promise<{ default: NoInfer<I18nMessageTree<T>> }>;
 };
@@ -211,7 +211,7 @@ type CreateI18nOptions<T extends object> = {
 type I18nResourcesFromOptions<T extends object> = {
   [K in I18nLanguage]: K extends 'zh-CN'
     ? T
-    : K extends 'en-US'
+    : K extends 'en-US' | 'en-GB'
       ? I18nMessageTree<T>
       : I18nMessageTree<T> | (() => Promise<I18nMessageTree<T>>);
 };
@@ -220,7 +220,7 @@ const instances = new Set<I18n<any, any, any>>();
 
 /**
  * 创建并注册包级 i18n 实例。
- * - `zh` / `en` 同步；其余按 `load` 按需加载（失败回退 `en`）
+ * - `zh-CN` / `en-US` / `en-GB` 同步；其余按 `load` 按需加载（文件不存在时回退 `en`）
  * - `defaultLanguage` 固定为 `zh-CN`
  * - 统一挂上 {@link i18nLanguageAlias}；异步语言需先 {@link ensureI18nLanguage} 再翻译
  *
@@ -228,7 +228,7 @@ const instances = new Set<I18n<any, any, any>>();
  * createI18n({
  *   zh,
  *   en,
- *   load: (file) => import(new URL(`./locales/${file}.js`, import.meta.url).href),
+ *   load: (file) => loadI18nLocale(import.meta.url, file),
  * });
  * ```
  */
@@ -242,7 +242,7 @@ export function createI18n<const T extends object>(
       resources[lang] = opts.zh;
       continue;
     }
-    if (lang === 'en-US' || !opts.load) {
+    if (lang === 'en-US' || lang === 'en-GB' || !opts.load) {
       resources[lang] = opts.en;
       continue;
     }
@@ -253,9 +253,15 @@ export function createI18n<const T extends object>(
     const load = opts.load;
     resources[lang] = async () => {
       try {
-        return (await load(file)).default;
-      } catch {
-        return opts.en;
+        const dict = (await load(file)).default;
+        if (dict == null) {
+          const { i18n } = await import('./i18n');
+          throw new TypeError(i18n.t('locale_missing_default_export', { file }));
+        }
+        return dict;
+      } catch (error) {
+        if (isMissingLocaleModule(error)) return opts.en;
+        throw error;
       }
     };
   }

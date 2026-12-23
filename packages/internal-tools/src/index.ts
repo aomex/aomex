@@ -3,6 +3,7 @@ export * from './sleep';
 export * from './race-with-timeout';
 export * from './type';
 export * from './create-i18n';
+export { loadI18nLocale } from './load-i18n-locale';
 export { bytes, type BytesOptions } from './bytes';
 export {
   parseDuration,
