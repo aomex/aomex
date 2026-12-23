@@ -17,3 +17,7 @@ allowBuilds:
   tree-sitter-json: false
   vue-demi: false
   '@confluentinc/kafka-javascript': false
+
+permissions:
+  tsdown:
+    skills: false
