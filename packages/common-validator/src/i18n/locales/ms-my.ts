@@ -17,6 +17,9 @@ export default I18n.satisfies(zh).define({
     buffer: {
       must_be_buffer: '{{label}} mestilah Penampan',
     },
+    uint8array: {
+      must_be_uint8array: '{{label}} mestilah Uint8Array',
+    },
     stream: {
       must_be_stream: '{{label}} mestilah Strim',
     },

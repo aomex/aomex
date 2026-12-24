@@ -16,6 +16,9 @@ export default I18n.satisfies(zh).define({
     buffer: {
       must_be_buffer: 'Ní mór {{label}} a Mhaoláin',
     },
+    uint8array: {
+      must_be_uint8array: 'Caithfidh {{label}} a bheith ina Uint8Array',
+    },
     stream: {
       must_be_stream: 'Caithfidh {{label}} a bheith Sruth',
     },

@@ -16,6 +16,9 @@ export const en = I18n.satisfies(zh).define({
     buffer: {
       must_be_buffer: '{{label}} must be a Buffer',
     },
+    uint8array: {
+      must_be_uint8array: '{{label}} must be a Uint8Array',
+    },
     stream: {
       must_be_stream: '{{label}} must be a Stream',
     },

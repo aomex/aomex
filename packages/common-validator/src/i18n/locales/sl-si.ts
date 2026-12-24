@@ -16,6 +16,9 @@ export default I18n.satisfies(zh).define({
     buffer: {
       must_be_buffer: '{{label}} mora biti medpomnilnik',
     },
+    uint8array: {
+      must_be_uint8array: '{{label}} mora biti Uint8Array',
+    },
     stream: {
       must_be_stream: '{{label}} mora biti Stream',
     },

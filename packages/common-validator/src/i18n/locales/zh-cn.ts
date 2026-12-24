@@ -15,6 +15,9 @@ export const zh = I18n.define({
     buffer: {
       must_be_buffer: '{{label}}必须为 Buffer',
     },
+    uint8array: {
+      must_be_uint8array: '{{label}}必须为 Uint8Array',
+    },
     stream: {
       must_be_stream: '{{label}}必须为 Stream',
     },

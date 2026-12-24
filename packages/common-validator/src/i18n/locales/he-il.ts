@@ -16,6 +16,9 @@ export default I18n.satisfies(zh).define({
     buffer: {
       must_be_buffer: '{{label}} חייב להיות Buffer',
     },
+    uint8array: {
+      must_be_uint8array: '{{label}} חייב להיות Uint8Array',
+    },
     stream: {
       must_be_stream: '{{label}} חייב להיות Stream',
     },

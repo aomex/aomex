@@ -37,6 +37,11 @@ test('从十六进制恢复', async () => {
       ValidateResult.accept(Buffer.from([0, 1])),
     );
   }
+  for (const data of ['ff', '0xFF']) {
+    await expect(validator['validate'](data)).resolves.toStrictEqual(
+      ValidateResult.accept(Buffer.from([255])),
+    );
+  }
   await expect(validator['validate']('zzz', '', 'LABEL')).resolves.toMatchInlineSnapshot(`
     {
       "errors": [
@@ -44,6 +49,12 @@ test('从十六进制恢复', async () => {
       ],
     }
   `);
+  // 奇数长度会被 Buffer.from(..., 'hex') 静默截断，必须拒绝
+  for (const data of ['a', 'abc', '0xa', '0xabc', 'ABC']) {
+    await expect(validator['validate'](data, '', 'LABEL')).resolves.toMatchObject({
+      errors: ['LABEL必须为 Buffer'],
+    });
+  }
 });
 
 test('从base64字符串恢复', async () => {

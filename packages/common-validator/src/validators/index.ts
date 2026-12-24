@@ -20,5 +20,6 @@ export * from './stream';
 export * from './string';
 export * from './tuple';
 export * from './ulid';
+export * from './uint8array';
 export * from './url';
 export * from './uuid';

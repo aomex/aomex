@@ -25,6 +25,7 @@ import {
   StringValidator,
   TupleValidator,
   UlidValidator,
+  Uint8ArrayValidator,
   UrlValidator,
   UuidValidator,
   type LiteralValue,
@@ -65,6 +66,7 @@ export class Rule {
    * - array
    * - object
    * - buffer
+   * - uint8array
    */
   any() {
     return new AnyValidator();
@@ -133,6 +135,13 @@ export class Rule {
 
   buffer<T extends Buffer>() {
     return new BufferValidator<T>();
+  }
+
+  /**
+   * `Uint8Array` 类型。`Buffer` 是其子类，也会被接受。
+   */
+  uint8array<T extends Uint8Array>() {
+    return new Uint8ArrayValidator<T>();
   }
 
   /**

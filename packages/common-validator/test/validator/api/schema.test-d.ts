@@ -9,6 +9,7 @@ import {
   StringValidator,
   EmailValidator,
   BufferValidator,
+  Uint8ArrayValidator,
 } from '../../../src';
 
 const userSchema = schema({
@@ -813,6 +814,29 @@ const userSchema = schema({
   expectType<TypeEqual<BufferValidator<any>, ExtendedBySchemaRules['extra']>>(false);
   expectType<
     TypeEqual<{ byt: Buffer; extra: Buffer }, Validator.Infer<typeof extendedBySchema>>
+  >(true);
+}
+
+// schema / extend 不得把带入参泛型的 validator 收成 any（如 rule.uint8array）
+{
+  const withBytes = schema({
+    raw: rule.uint8array(),
+  });
+  type WithBytesRules = typeof withBytes extends ValidatorSchema<infer R> ? R : never;
+  expectType<TypeEqual<Uint8ArrayValidator<Uint8Array>, WithBytesRules['raw']>>(true);
+  expectType<TypeEqual<Uint8ArrayValidator<any>, WithBytesRules['raw']>>(false);
+  expectType<TypeEqual<{ raw: Uint8Array }, Validator.Infer<typeof withBytes>>>(true);
+
+  const extended = withBytes.extend({
+    extra: rule.uint8array(),
+  });
+  type ExtendedRules = typeof extended extends ValidatorSchema<infer R> ? R : never;
+  expectType<TypeEqual<Uint8ArrayValidator<Uint8Array>, ExtendedRules['raw']>>(true);
+  expectType<TypeEqual<Uint8ArrayValidator<Uint8Array>, ExtendedRules['extra']>>(true);
+  expectType<TypeEqual<Uint8ArrayValidator<any>, ExtendedRules['raw']>>(false);
+  expectType<TypeEqual<Uint8ArrayValidator<any>, ExtendedRules['extra']>>(false);
+  expectType<
+    TypeEqual<{ raw: Uint8Array; extra: Uint8Array }, Validator.Infer<typeof extended>>
   >(true);
 }
 

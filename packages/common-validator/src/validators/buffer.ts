@@ -10,7 +10,8 @@ export declare namespace BufferValidator {
   export type Encodings = 'base64' | 'hex';
 }
 
-const hexReg = /^(?:0x)?[0-9a-f]+$/i;
+// 每个字节对应两个十六进制位；奇数长度会被 Buffer.from(..., 'hex') 静默截断
+const hexReg = /^(?:0x)?(?:[0-9a-f]{2})+$/i;
 const base64Reg = /^([a-z0-9+/]{4})*([a-z0-9+/]{3}=|[a-z0-9+/]{2}==)?$/i;
 
 export class BufferValidator<T = Buffer> extends Validator<T> {

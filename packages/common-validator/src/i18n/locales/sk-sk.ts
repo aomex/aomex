@@ -16,6 +16,9 @@ export default I18n.satisfies(zh).define({
     buffer: {
       must_be_buffer: '{{label}} musí byť vyrovnávacia pamäť',
     },
+    uint8array: {
+      must_be_uint8array: '{{label}} musí byť Uint8Array',
+    },
     stream: {
       must_be_stream: '{{label}} musí byť Stream',
     },

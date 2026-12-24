@@ -20,6 +20,7 @@ import {
   OneOfValidator,
   StringValidator,
   UlidValidator,
+  Uint8ArrayValidator,
   UrlValidator,
   UuidValidator,
   rule,
@@ -84,6 +85,10 @@ test('boolean', () => {
 
 test('buffer', () => {
   expect(rule.buffer()).toBeInstanceOf(BufferValidator);
+});
+
+test('uint8array', () => {
+  expect(rule.uint8array()).toBeInstanceOf(Uint8ArrayValidator);
 });
 
 test('date', () => {

@@ -16,6 +16,9 @@ export default I18n.satisfies(zh).define({
     buffer: {
       must_be_buffer: '{{label}}:n on oltava puskuri',
     },
+    uint8array: {
+      must_be_uint8array: '{{label}}:n on oltava Uint8Array',
+    },
     stream: {
       must_be_stream: '{{label}}:n on oltava Stream',
     },

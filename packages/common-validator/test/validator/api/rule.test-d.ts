@@ -19,6 +19,7 @@ import {
   OneOfValidator,
   StringValidator,
   UlidValidator,
+  Uint8ArrayValidator,
   UrlValidator,
   UuidValidator,
   Validator,
@@ -349,6 +350,13 @@ import type Decimal from 'decimal.js';
 {
   const v = rule.buffer();
   expectType<TypeEqual<BufferValidator<Buffer>, typeof v>>(true);
+}
+
+// uint8array
+{
+  const v = rule.uint8array();
+  expectType<TypeEqual<Uint8ArrayValidator<Uint8Array>, typeof v>>(true);
+  expectType<TypeEqual<Uint8ArrayValidator<Buffer>, typeof v>>(false);
 }
 
 // date：格式参数宽松；返回类型固定 Date

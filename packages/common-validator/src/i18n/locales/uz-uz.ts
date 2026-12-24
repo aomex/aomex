@@ -16,6 +16,9 @@ export default I18n.satisfies(zh).define({
     buffer: {
       must_be_buffer: "{{label}} Bufer bo'lishi kerak",
     },
+    uint8array: {
+      must_be_uint8array: "{{label}} Uint8Array bo'lishi kerak",
+    },
     stream: {
       must_be_stream: '{{label}} Stream boʻlishi kerak',
     },
