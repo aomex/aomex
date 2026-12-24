@@ -82,6 +82,19 @@ describe('tuple 校验', () => {
     });
   });
 
+  test('元组仍把空字符串当成空值', async () => {
+    const validator = rule.tuple([rule.string(), rule.number()]);
+    await expect(validator['validate']('', '', 'LABEL')).resolves.toStrictEqual({
+      errors: ['LABEL为必填项'],
+    });
+    await expect(validator.optional()['validate']('')).resolves.toStrictEqual(
+      ValidateResult.accept(undefined),
+    );
+    await expect(
+      validator.default(['a', 1])['validate'](''),
+    ).resolves.toStrictEqual(ValidateResult.accept(['a', 1]));
+  });
+
   test('拒绝非数组和长度不匹配的值', async () => {
     const validator = rule.tuple([rule.string(), rule.number()]);
     await expect(validator['validate']('hello', '', 'LABEL')).resolves.toStrictEqual({

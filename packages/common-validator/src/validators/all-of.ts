@@ -2,6 +2,7 @@ import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
 import { ValidateResult, type TransformedValidator, Validator } from '../base';
 import { toDocument } from '../api/to-document';
+import { CombinatorValidator } from './combinator';
 
 export declare namespace AllOfValidator {
   export interface Options<T> extends Validator.Options<T> {
@@ -9,7 +10,7 @@ export declare namespace AllOfValidator {
   }
 }
 
-export class AllOfValidator<T = never> extends Validator<T> {
+export class AllOfValidator<T = never> extends CombinatorValidator<T> {
   declare protected config: AllOfValidator.Options<T>;
 
   constructor(validators: [Validator, ...Validator[]]) {
@@ -27,10 +28,6 @@ export class AllOfValidator<T = never> extends Validator<T> {
   declare public optional: () => AllOfValidator<T | Validator.TOptional>;
   declare public required: () => AllOfValidator<Exclude<T, Validator.TOptional>>;
   declare public nullable: () => AllOfValidator<T | null>;
-
-  protected override isEmpty(_: any): boolean {
-    return false;
-  }
 
   protected async validateValue(
     value: any,

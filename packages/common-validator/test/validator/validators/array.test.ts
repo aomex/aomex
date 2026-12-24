@@ -32,6 +32,26 @@ describe('链式调用返回新的实例', () => {
   });
 });
 
+test('数组仍把空字符串当成空值', async () => {
+  const validator = new ArrayValidator();
+  await expect(validator['validate']('', '', 'LABEL')).resolves.toMatchInlineSnapshot(`
+    {
+      "errors": [
+        "LABEL为必填项",
+      ],
+    }
+  `);
+  await expect(validator.optional()['validate']('')).resolves.toStrictEqual(
+    ValidateResult.accept(undefined),
+  );
+  await expect(validator['default']([])['validate']('')).resolves.toStrictEqual(
+    ValidateResult.accept([]),
+  );
+  await expect(
+    validator.forceToArray('separator').optional()['validate'](''),
+  ).resolves.toStrictEqual(ValidateResult.accept(undefined));
+});
+
 test('未指定元素类型时，允许传入混合数组', async () => {
   const validator = new ArrayValidator();
   const data = [1, 'abc', {}];

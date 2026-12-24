@@ -108,6 +108,15 @@ export class ArrayValidator<T = unknown[]> extends Validator<T> {
     return validator;
   }
 
+  /**
+   * 数组自身仍把 `''` 当成空值，保持表单和查询字符串的缺省约定。
+   * 组合器询问是否缺省时，`''` 是已传入的值，不能再当成没填。
+   */
+  protected override isAbsentForCombinator(value: any): boolean {
+    if (value === '') return false;
+    return super.isAbsentForCombinator(value);
+  }
+
   protected async validateValue(
     value: any,
     key: string,

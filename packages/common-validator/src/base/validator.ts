@@ -251,6 +251,20 @@ export abstract class Validator<T = unknown> {
     );
   }
 
+  /**
+   * 给组合器判断：这个值对当前规则来说，算不算「调用方没有给出有效值」。
+   *
+   * 叶子规则自己的 `optional()` / `default()` 看 `isEmpty()`，不走这里。
+   * 组合器不能只看自己的 `isEmpty()`：必填组合器的 `isEmpty()` 恒为 false，
+   * 否则 `undefined` 到不了子规则；但子规则仍可能把 `''` / `null` 当成没填。
+   *
+   * 默认与 `isEmpty()` 相同。对象、数组、元组会单独覆盖：组合器询问时，
+   * `''` 是已传入的值，不能再当成没填。
+   */
+  protected isAbsentForCombinator(value: any): boolean {
+    return this.isEmpty(value);
+  }
+
   protected isValidNull(value: any) {
     return value === null && this.config.nullable;
   }

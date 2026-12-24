@@ -121,6 +121,15 @@ export class ObjectValidator<T = Validator.TObject> extends Validator<T> {
     return Object.prototype.toString.call(value) === '[object Object]';
   }
 
+  /**
+   * 对象自身仍把 `''` 当成空值，保持表单缺省约定。
+   * 组合器询问是否缺省时，`''` 是已传入的值，不能再当成没填。
+   */
+  protected override isAbsentForCombinator(value: any): boolean {
+    if (value === '') return false;
+    return super.isAbsentForCombinator(value);
+  }
+
   protected async validateValue(
     origin: Record<string, any>,
     key: string,

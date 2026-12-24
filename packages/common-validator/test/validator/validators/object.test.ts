@@ -18,6 +18,23 @@ describe('链式调用返回新的实例', () => {
   });
 });
 
+test('对象仍把空字符串当成空值', async () => {
+  const validator = new ObjectValidator();
+  await expect(validator['validate']('', '', 'LABEL')).resolves.toMatchInlineSnapshot(`
+    {
+      "errors": [
+        "LABEL为必填项",
+      ],
+    }
+  `);
+  await expect(validator.optional()['validate']('')).resolves.toStrictEqual(
+    ValidateResult.accept(undefined),
+  );
+  await expect(validator['default']({})['validate']('')).resolves.toStrictEqual(
+    ValidateResult.accept({}),
+  );
+});
+
 test('返回副本', async () => {
   const validator = new ObjectValidator();
   const data = { key: 'value' };
