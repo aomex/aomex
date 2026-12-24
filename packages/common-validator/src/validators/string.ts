@@ -1,9 +1,9 @@
 import type { OpenAPI } from '@aomex/internal-tools';
 import {
   ValidateResult,
-  type TransformedValidator,
   BaseStringValidator,
   Validator,
+  type TransformedValidator,
 } from '../base';
 
 export declare namespace StringValidator {
@@ -28,6 +28,10 @@ export class StringValidator<T = string> extends BaseStringValidator<T> {
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
+  declare public refine: (
+    check: Validator.RefineCheck<T>,
+    message?: Validator.RefineMessage<T>,
+  ) => StringValidator<T>;
 
   declare public match: (pattern: RegExp) => this;
   declare public trim: (is?: boolean) => this;

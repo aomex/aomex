@@ -68,6 +68,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}} सर्व नियमांची पूर्तता करत नाही',
     },
+    refine: {
+      not_match: '{{label}} सानुकूल नियम पूर्ण करत नाही',
+    },
     url: {
       must_be_url: '{{label}} URL फॉरमॅटमध्ये असणे आवश्यक आहे',
       unsupported_scheme: '{{label}} मध्ये एक असमर्थित URL प्रोटोकॉल आहे: {{scheme}}',

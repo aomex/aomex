@@ -71,6 +71,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}} não atende a todas as regras',
     },
+    refine: {
+      not_match: '{{label}} não atende à regra personalizada',
+    },
     url: {
       must_be_url: '{{label}} deve estar no formato URL',
       unsupported_scheme:

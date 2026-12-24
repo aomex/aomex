@@ -1,7 +1,7 @@
 import { types } from 'node:util';
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, type TransformedValidator, Validator } from '../base';
+import { ValidateResult, Validator, type TransformedValidator } from '../base';
 
 export declare namespace Uint8ArrayValidator {
   export interface Options<T = Uint8Array> extends Validator.Options<T> {
@@ -31,6 +31,10 @@ export class Uint8ArrayValidator<T = Uint8Array> extends Validator<T> {
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
+  declare public refine: (
+    check: Validator.RefineCheck<T>,
+    message?: Validator.RefineMessage<T>,
+  ) => Uint8ArrayValidator<T>;
 
   /**
    * 尝试从其他类型恢复为 Uint8Array：

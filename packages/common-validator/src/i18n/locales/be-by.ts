@@ -70,6 +70,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}} не адпавядае ўсім правілам',
     },
+    refine: {
+      not_match: '{{label}} не адпавядае карыстальніцкаму правілу',
+    },
     url: {
       must_be_url: '{{label}} павінен быць у фармаце URL',
       unsupported_scheme: '{{label}} змяшчае непадтрымоўваны пратакол URL: {{scheme}}',

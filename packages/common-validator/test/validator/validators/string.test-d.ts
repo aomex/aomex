@@ -57,11 +57,10 @@ const validator = new TargetValidator();
   });
   expectType<TransformedValidator<string>>(v);
   expectType<TypeEqual<string, Validator.Infer<typeof v>>>(true);
-  // transform 后无公开 required
-  // @ts-expect-error
-  v.required();
-  // @ts-expect-error
-  v.optional();
+  const optional = v.optional();
+  expectType<TypeEqual<string | undefined, Validator.Infer<typeof optional>>>(true);
+  const required = optional.required();
+  expectType<TypeEqual<string, Validator.Infer<typeof required>>>(true);
 }
 
 // 文档
@@ -96,4 +95,15 @@ const validator = new TargetValidator();
 {
   const v1 = validator.allowEmptyString();
   expectType<TargetValidator<DefaultType>>(v1);
+}
+
+// 自定义断言
+{
+  const v = validator.refine((value) => value.length > 0);
+  expectType<TargetValidator<DefaultType>>(v);
+  expectType<TypeEqual<DefaultType, Validator.Infer<typeof v>>>(true);
+  const afterTransform = validator
+    .transform((value) => value.length)
+    .refine((n) => n > 0);
+  expectType<TypeEqual<number, Validator.Infer<typeof afterTransform>>>(true);
 }

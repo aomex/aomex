@@ -69,6 +69,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}} tidak memenuhi semua aturan',
     },
+    refine: {
+      not_match: '{{label}} tidak memenuhi aturan kustom',
+    },
     url: {
       must_be_url: '{{label}} harus dalam format URL',
       unsupported_scheme: '{{label}} berisi protokol URL yang tidak didukung: {{scheme}}',

@@ -1,6 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, type TransformedValidator, Validator } from '../base';
+import { ValidateResult, Validator, type TransformedValidator } from '../base';
 
 export declare namespace BufferValidator {
   export interface Options<T = Buffer> extends Validator.Options<T> {
@@ -28,6 +28,10 @@ export class BufferValidator<T = Buffer> extends Validator<T> {
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
+  declare public refine: (
+    check: Validator.RefineCheck<T>,
+    message?: Validator.RefineMessage<T>,
+  ) => BufferValidator<T>;
 
   /**
    * 尝试从其他类型恢复为buffer类型：

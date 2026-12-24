@@ -57,6 +57,12 @@ describe('链式调用返回新的实例', () => {
     expect(v1).toBeInstanceOf(MockValidator);
     expect(v1).not.toBe(validator);
   });
+
+  test('refine', () => {
+    const v1 = validator['refine'](() => true);
+    expect(v1).toBeInstanceOf(MockValidator);
+    expect(v1).not.toBe(validator);
+  });
 });
 
 describe('transform()', () => {
@@ -86,6 +92,30 @@ describe('transform()', () => {
     expect(result3).toStrictEqual(ValidateResult.accept('null-hello'));
   });
 
+  test('transform 之后再 optional，空值不执行先前的 transform', async () => {
+    const validator = new MockValidator()
+      ['transform']((data) => data + '-hello')
+      ['optional']();
+    await expect(validator['validate'](undefined)).resolves.toStrictEqual(
+      ValidateResult.accept(undefined),
+    );
+    await expect(validator['validate']('test')).resolves.toStrictEqual(
+      ValidateResult.accept('test-hello'),
+    );
+  });
+
+  test('transform 之后再 nullable，null 不执行先前的 transform', async () => {
+    const validator = new MockValidator()
+      ['transform']((data) => data + '-hello')
+      ['nullable']();
+    await expect(validator['validate'](null)).resolves.toStrictEqual(
+      ValidateResult.accept(null),
+    );
+    await expect(validator['validate']('test')).resolves.toStrictEqual(
+      ValidateResult.accept('test-hello'),
+    );
+  });
+
   test('支持异步transform函数', async () => {
     const validator = new MockValidator()['transform'](async (data) => {
       await sleep(100);
@@ -93,6 +123,41 @@ describe('transform()', () => {
     });
     const result = await validator['validate']('test');
     expect(result).toStrictEqual(ValidateResult.accept('test-hello'));
+  });
+
+  test('default 之后再 transform，缺省值会进入 transform', async () => {
+    const validator = new MockValidator()
+      ['default']('ab')
+      ['transform']((data) => String(data).length);
+    await expect(validator['validate'](undefined)).resolves.toStrictEqual(
+      ValidateResult.accept(2),
+    );
+  });
+
+  test('transform 之后再 default：缺省值仍按原输入规则校验', async () => {
+    const rejected = new StringValidator()
+      .transform((value) => value.length)
+      ['default'](0);
+    await expect(rejected['validate'](undefined, '', 'LABEL')).resolves.toStrictEqual({
+      errors: ['LABEL必须为字符串'],
+    });
+    const accepted = new StringValidator()
+      .transform((value) => value.length)
+      ['default']('ab');
+    await expect(accepted['validate'](undefined)).resolves.toStrictEqual(
+      ValidateResult.accept(2),
+    );
+  });
+
+  test('后一次 copy 不会改到前一份 transform 列表', async () => {
+    const first = new StringValidator().transform((value) => `${value}!`);
+    const second = first.transform((value) => `${value}?`);
+    await expect(first['validate']('a')).resolves.toStrictEqual(
+      ValidateResult.accept('a!'),
+    );
+    await expect(second['validate']('a')).resolves.toStrictEqual(
+      ValidateResult.accept('a!?'),
+    );
   });
 });
 

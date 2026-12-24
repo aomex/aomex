@@ -68,6 +68,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}} لا يفي بجميع القواعد',
     },
+    refine: {
+      not_match: '{{label}} لا يستوفي القاعدة المخصصة',
+    },
     url: {
       must_be_url: 'يجب أن يكون {{label}} بتنسيق URL',
       unsupported_scheme: 'يحتوي {{label}} على بروتوكول URL غير مدعوم: {{scheme}}',

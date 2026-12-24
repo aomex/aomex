@@ -407,6 +407,27 @@ test('extend 嵌套裸对象同样规范化', async () => {
   });
 });
 
+test('partial / required：含 transform 的字段也可改缺省', async () => {
+  const withTransform = schema({
+    id: rule.int(),
+    name: rule.string().transform((s) => s.length),
+  });
+  const patched = withTransform.partial();
+  await expect(validate({}, patched)).resolves.toStrictEqual({
+    id: undefined,
+    name: undefined,
+  });
+  await expect(validate({ id: '1', name: 'ab' }, patched)).resolves.toStrictEqual({
+    id: 1,
+    name: 2,
+  });
+  const requiredName = patched.required('name');
+  await expect(validate({ name: 'ab' }, requiredName)).resolves.toStrictEqual({
+    id: undefined,
+    name: 2,
+  });
+});
+
 test('链式派生后仍可校验', async () => {
   const createUser = userSchema
     .omit('id')

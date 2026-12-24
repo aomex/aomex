@@ -8,12 +8,6 @@ import {
 type HasPublicOptional = { optional: () => any };
 type HasPublicRequired = { required: () => any };
 
-type PartialBlockedByTransform =
-  '部分字段携带了 transform，无法调用 partial()；可改为指定其中不含 transform 的字段';
-
-type RequiredBlockedByTransform =
-  '部分字段携带了 transform，无法调用 required()；可改为指定其中不含 transform 的字段';
-
 type PartialRules<T> = {
   [K in keyof T]: T[K] extends { optional: () => infer R }
     ? R extends Validator
@@ -150,15 +144,10 @@ export class ValidatorSchema<T extends Record<string, Validator<any>>> {
 
   /**
    * 把全部字段变成可选。
-   * 若有字段使用了 `transform`，不能无参调用；可改成 `partial('字段名')` 只处理没有 `transform` 的字段。
    */
-  partial(
-    this: [T] extends [{ [K in keyof T]: T[K] extends HasPublicOptional ? T[K] : never }]
-      ? this
-      : PartialBlockedByTransform,
-  ): ValidatorSchema<PartialRules<T>>;
+  partial(): ValidatorSchema<PartialRules<T>>;
   /**
-   * 把指定字段变成可选，只能选没有 `transform` 的字段。
+   * 把指定字段变成可选。
    *
    * ```typescript
    * schema.partial('name', 'email');
@@ -177,16 +166,11 @@ export class ValidatorSchema<T extends Record<string, Validator<any>>> {
 
   /**
    * 把全部字段变成必填（`partial()` 的反向）。
-   * 若有字段使用了 `transform`，不能无参调用；可改成 `required('字段名')` 只处理没有 `transform` 的字段。
    * 已有 `default` 的字段调用时保持不变（缺省仍走默认值）。
    */
-  required(
-    this: [T] extends [{ [K in keyof T]: T[K] extends HasPublicRequired ? T[K] : never }]
-      ? this
-      : RequiredBlockedByTransform,
-  ): ValidatorSchema<RequiredRules<T>>;
+  required(): ValidatorSchema<RequiredRules<T>>;
   /**
-   * 把指定字段变成必填，只能选没有 `transform` 的字段。
+   * 把指定字段变成必填。
    * 已有 `default` 的字段调用时保持不变。
    *
    * ```typescript

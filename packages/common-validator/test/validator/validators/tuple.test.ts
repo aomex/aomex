@@ -90,9 +90,9 @@ describe('tuple 校验', () => {
     await expect(validator.optional()['validate']('')).resolves.toStrictEqual(
       ValidateResult.accept(undefined),
     );
-    await expect(
-      validator.default(['a', 1])['validate'](''),
-    ).resolves.toStrictEqual(ValidateResult.accept(['a', 1]));
+    await expect(validator.default(['a', 1])['validate']('')).resolves.toStrictEqual(
+      ValidateResult.accept(['a', 1]),
+    );
   });
 
   test('拒绝非数组和长度不匹配的值', async () => {

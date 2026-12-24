@@ -66,6 +66,9 @@ export const zh = I18n.define({
     all_of: {
       not_match_all: '{{label}}不符合全部规则',
     },
+    refine: {
+      not_match: '{{label}}不符合自定义规则',
+    },
     url: {
       must_be_url: '{{label}}必须是URL格式',
       unsupported_scheme: '{{label}}包含不支持的 URL 协议：{{scheme}}',

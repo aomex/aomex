@@ -68,6 +68,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}} ähli düzgünlere laýyk gelmeýär',
     },
+    refine: {
+      not_match: '{{label}} ýörite düzgüne gabat gelenok',
+    },
     url: {
       must_be_url: '{{label}} URL görnüşinde bolmaly',
       unsupported_scheme:

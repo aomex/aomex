@@ -2,9 +2,9 @@ import { isIP, isIPv4, isIPv6 } from 'node:net';
 import type { OpenAPI } from '@aomex/internal-tools';
 import {
   ValidateResult,
-  type TransformedValidator,
   BaseStringValidator,
   Validator,
+  type TransformedValidator,
 } from '../base';
 import { i18n } from '../i18n';
 
@@ -37,6 +37,10 @@ export class IpValidator<T = string> extends BaseStringValidator<T> {
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
+  declare public refine: (
+    check: Validator.RefineCheck<T>,
+    message?: Validator.RefineMessage<T>,
+  ) => IpValidator<T>;
 
   declare public match: (pattern: RegExp) => this;
 

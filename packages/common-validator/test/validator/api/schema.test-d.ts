@@ -409,17 +409,26 @@ const userSchema = schema({
   userSchema.partial(['missing']);
 }
 
-// partial：含 transform 时不可用
+// partial：含 transform 的字段也可变成可选
 {
   const withTransform = schema({
     id: rule.int(),
     name: rule.string().transform((s) => s.length),
   });
-  // @ts-expect-error 部分字段带 transform 时，无参 partial 不可用（可指定不含 transform 的字段）
-  withTransform.partial();
-  // @ts-expect-error 只能指定不含 transform 的字段
-  withTransform.partial('name');
-  // 指定不含 transform 的字段可以（补全也只会给出这类 key）
+  const partialAll = withTransform.partial();
+  expectType<
+    TypeEqual<
+      { id?: number | undefined; name?: number | undefined },
+      Validator.Infer<typeof partialAll>
+    >
+  >(true);
+  const onlyName = withTransform.partial('name');
+  expectType<
+    TypeEqual<
+      { id: number } & { name?: number | undefined },
+      Validator.Infer<typeof onlyName>
+    >
+  >(true);
   const onlyId = withTransform.partial('id');
   expectType<
     TypeEqual<
@@ -551,16 +560,23 @@ const userSchema = schema({
   >(false);
 }
 
-// required：含 transform 时不可用；含 default 可调用（default 字段 Infer 仍必有值）
+// required：含 transform 的字段也可收回必填；含 default 可调用（default 字段 Infer 仍必有值）
 {
   const withTransform = schema({
     id: rule.int(),
     name: rule.string().transform((s) => s.length),
   });
-  // @ts-expect-error 部分字段带 transform 时，无参 required 不可用
-  withTransform.required();
-  // @ts-expect-error 只能指定不含 transform 的字段
-  withTransform.required('name');
+  const requiredAll = withTransform.partial().required();
+  expectType<
+    TypeEqual<{ id: number; name: number }, Validator.Infer<typeof requiredAll>>
+  >(true);
+  const requiredName = withTransform.partial().required('name');
+  expectType<
+    TypeEqual<
+      { name: number } & { id?: number | undefined },
+      Validator.Infer<typeof requiredName>
+    >
+  >(true);
   const onlyId = withTransform.required('id');
   expectType<TypeEqual<{ id: number; name: number }, Validator.Infer<typeof onlyId>>>(
     true,

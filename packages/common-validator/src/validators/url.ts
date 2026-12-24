@@ -2,9 +2,9 @@ import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
 import {
   ValidateResult,
-  type TransformedValidator,
   BaseStringValidator,
   Validator,
+  type TransformedValidator,
 } from '../base';
 import { URL } from 'node:url';
 
@@ -35,6 +35,10 @@ export class UrlValidator<T = string> extends BaseStringValidator<T> {
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
+  declare public refine: (
+    check: Validator.RefineCheck<T>,
+    message?: Validator.RefineMessage<T>,
+  ) => UrlValidator<T>;
 
   /**
    * 允许使用的协议，不区分大小写。默认配置：`['http', 'https']`

@@ -2,8 +2,8 @@ import { type TypeEqual, expectType } from 'ts-expect';
 import {
   LiteralValidator as TargetValidator,
   Validator,
-  type TransformedValidator,
   rule,
+  type TransformedValidator,
 } from '../../../src';
 
 // 字面量 Infer 收窄（含 0 / false / '' / null）
@@ -88,10 +88,10 @@ import {
   });
   expectType<TransformedValidator<string>>(v);
   expectType<TypeEqual<string, Validator.Infer<typeof v>>>(true);
-  // @ts-expect-error
-  v.required();
-  // @ts-expect-error
-  v.optional();
+  const optional = v.optional();
+  expectType<TypeEqual<string | undefined, Validator.Infer<typeof optional>>>(true);
+  const required = optional.required();
+  expectType<TypeEqual<string, Validator.Infer<typeof required>>>(true);
 }
 
 // 文档

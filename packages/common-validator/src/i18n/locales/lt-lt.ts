@@ -68,6 +68,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}} neatitinka visų taisyklių',
     },
+    refine: {
+      not_match: '{{label}} neatitinka tinkintos taisyklės',
+    },
     url: {
       must_be_url: '{{label}} turi būti URL formato',
       unsupported_scheme: '{{label}} yra nepalaikomas URL protokolas: {{scheme}}',

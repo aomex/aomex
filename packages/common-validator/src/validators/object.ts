@@ -1,7 +1,7 @@
 import { toArray } from '@aomex/internal-tools';
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, type TransformedValidator, Validator } from '../base';
+import { ValidateResult, Validator, type TransformedValidator } from '../base';
 import { toDocument } from '../api/to-document';
 import { toValidator, type ValidatorToken } from '../api/to-validator';
 
@@ -42,6 +42,10 @@ export class ObjectValidator<T = Validator.TObject> extends Validator<T> {
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
+  declare public refine: (
+    check: Validator.RefineCheck<T>,
+    message?: Validator.RefineMessage<T>,
+  ) => ObjectValidator<T>;
 
   /**
    * 尝试使用`JSON.parse`把字符串转换为对象，在非严格模式下默认开启

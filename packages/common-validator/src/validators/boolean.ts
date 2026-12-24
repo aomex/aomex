@@ -1,6 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, type TransformedValidator, Validator } from '../base';
+import { ValidateResult, Validator, type TransformedValidator } from '../base';
 
 export declare namespace BooleanValidator {
   export interface Options<T> extends Validator.Options<T> {
@@ -27,6 +27,10 @@ export class BooleanValidator<T = boolean> extends Validator<T> {
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
+  declare public refine: (
+    check: Validator.RefineCheck<T>,
+    message?: Validator.RefineMessage<T>,
+  ) => BooleanValidator<T>;
 
   /**
    * 重新设置真值。默认值：`[1, '1', true, 'true']`

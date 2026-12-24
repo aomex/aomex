@@ -1,6 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, type TransformedValidator, Validator } from '../base';
+import { ValidateResult, Validator, type TransformedValidator } from '../base';
 
 /** JSON 可序列化的字面量：`string` / `number` / `boolean` / `null`（不含 `NaN` / `Infinity`） */
 export type LiteralValue = string | number | boolean | null;
@@ -47,6 +47,10 @@ export class LiteralValidator<const T = never> extends Validator<T> {
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
+  declare public refine: (
+    check: Validator.RefineCheck<T>,
+    message?: Validator.RefineMessage<T>,
+  ) => LiteralValidator<T>;
 
   declare protected copy: () => LiteralValidator<T>;
 

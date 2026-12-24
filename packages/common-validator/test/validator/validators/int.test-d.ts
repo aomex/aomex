@@ -60,6 +60,10 @@ const validator = new TargetValidator();
   });
   expectType<TransformedValidator<string>>(v);
   expectType<TypeEqual<string, Validator.Infer<typeof v>>>(true);
+  const optional = v.optional();
+  expectType<TypeEqual<string | undefined, Validator.Infer<typeof optional>>>(true);
+  const required = optional.required();
+  expectType<TypeEqual<string, Validator.Infer<typeof required>>>(true);
 }
 
 // 文档

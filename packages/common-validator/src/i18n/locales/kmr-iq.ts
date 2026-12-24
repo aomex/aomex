@@ -68,6 +68,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}} hemî qaîdeyan nagire',
     },
+    refine: {
+      not_match: '{{label}} bi rêzika taybet re li hev nayê',
+    },
     url: {
       must_be_url: '{{label}} divê di forma URL-ê de be',
       unsupported_scheme:

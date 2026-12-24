@@ -1,9 +1,9 @@
 import type { OpenAPI } from '@aomex/internal-tools';
 import {
-  type TransformedValidator,
   BaseNumberValidator,
   Validator,
   ValidateResult,
+  type TransformedValidator,
 } from '../base';
 
 export declare namespace NumberValidator {
@@ -22,6 +22,10 @@ export class NumberValidator<T = number> extends BaseNumberValidator<T> {
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
+  declare public refine: (
+    check: Validator.RefineCheck<T>,
+    message?: Validator.RefineMessage<T>,
+  ) => NumberValidator<T>;
 
   declare public precision: (decimals: number) => this;
 

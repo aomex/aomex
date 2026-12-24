@@ -1,6 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, type TransformedValidator, Validator } from '../base';
+import { ValidateResult, Validator, type TransformedValidator } from '../base';
 import { toDocument } from '../api/to-document';
 import { CombinatorValidator } from './combinator';
 
@@ -25,6 +25,10 @@ export class AllOfValidator<T = never> extends CombinatorValidator<T> {
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
+  declare public refine: (
+    check: Validator.RefineCheck<T>,
+    message?: Validator.RefineMessage<T>,
+  ) => AllOfValidator<T>;
   declare public optional: () => AllOfValidator<T | Validator.TOptional>;
   declare public required: () => AllOfValidator<Exclude<T, Validator.TOptional>>;
   declare public nullable: () => AllOfValidator<T | null>;

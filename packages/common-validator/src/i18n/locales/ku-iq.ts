@@ -68,6 +68,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}} هەموو یاساکان بەدی ناهێنێت',
     },
+    refine: {
+      not_match: '{{label}} لەگەڵ یاسای تایبەت ناگونجێت',
+    },
     url: {
       must_be_url: '{{label}} دەبێت بە شێوەی URL بێت',
       unsupported_scheme:

@@ -71,10 +71,10 @@ const validator = new TargetValidator();
   });
   expectType<TransformedValidator<string>>(v);
   expectType<TypeEqual<string, Validator.Infer<typeof v>>>(true);
-  // @ts-expect-error
-  v.required();
-  // @ts-expect-error
-  v.optional();
+  const optional = v.optional();
+  expectType<TypeEqual<string | undefined, Validator.Infer<typeof optional>>>(true);
+  const required = optional.required();
+  expectType<TypeEqual<string, Validator.Infer<typeof required>>>(true);
 }
 
 // 文档

@@ -3,8 +3,8 @@ import type { OpenAPI } from '@aomex/internal-tools';
 import {
   ValidateResult,
   BaseStringValidator,
-  type TransformedValidator,
   Validator,
+  type TransformedValidator,
 } from '../base';
 
 export declare namespace HashValidator {
@@ -63,6 +63,10 @@ export class HashValidator<T = string> extends BaseStringValidator<T> {
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
+  declare public refine: (
+    check: Validator.RefineCheck<T>,
+    message?: Validator.RefineMessage<T>,
+  ) => HashValidator<T>;
 
   protected override validateString(
     hash: string,

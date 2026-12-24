@@ -68,6 +68,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}}不符合全部規則',
     },
+    refine: {
+      not_match: '{{label}}不符合自訂規則',
+    },
     url: {
       must_be_url: '{{label}}必須是 URL 格式',
       unsupported_scheme: '{{label}}包含不支援的 URL 協定：{{scheme}}',

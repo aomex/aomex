@@ -68,6 +68,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}} không đáp ứng tất cả các quy tắc',
     },
+    refine: {
+      not_match: '{{label}} không thỏa quy tắc tùy chỉnh',
+    },
     url: {
       must_be_url: '{{label}} phải ở định dạng URL',
       unsupported_scheme: '{{label}} chứa giao thức URL không được hỗ trợ: {{scheme}}',

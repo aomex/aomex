@@ -2,10 +2,10 @@ import { type TypeEqual, expectType } from 'ts-expect';
 import {
   EnumValidator as TargetValidator,
   Validator,
-  type TransformedValidator,
   type EnumLikeValues,
   enumLikeToRanges,
   rule,
+  type TransformedValidator,
 } from '../../../src';
 
 type DefaultType = 'a' | 1 | 2 | true | false;
@@ -73,10 +73,10 @@ const validator = new TargetValidator(['a', 1, 2, true, false]);
   });
   expectType<TransformedValidator<string>>(v);
   expectType<TypeEqual<string, Validator.Infer<typeof v>>>(true);
-  // @ts-expect-error
-  v.required();
-  // @ts-expect-error
-  v.optional();
+  const optional = v.optional();
+  expectType<TypeEqual<string | undefined, Validator.Infer<typeof optional>>>(true);
+  const required = optional.required();
+  expectType<TypeEqual<string, Validator.Infer<typeof required>>>(true);
 }
 
 // 文档

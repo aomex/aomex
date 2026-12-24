@@ -1,6 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, type TransformedValidator, Validator } from '../base';
+import { ValidateResult, Validator, type TransformedValidator } from '../base';
 import { toDocument } from '../api/to-document';
 import { toValidator, type ValidatorToken } from '../api/to-validator';
 
@@ -53,6 +53,10 @@ export class TupleValidator<T = unknown[], FixedPrefix = undefined> extends Vali
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
+  declare public refine: (
+    check: Validator.RefineCheck<T>,
+    message?: Validator.RefineMessage<T>,
+  ) => TupleValidator<T, FixedPrefix>;
 
   /**
    * 使用指定规则校验固定位置之后的零个或多个元素；再次调用会替换尾项规则。

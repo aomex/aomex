@@ -1,5 +1,11 @@
 import { expectType, type TypeEqual } from 'ts-expect';
-import { TupleValidator, Validator, rule, schema } from '../../../src';
+import {
+  TupleValidator,
+  Validator,
+  rule,
+  schema,
+  type TransformedValidator,
+} from '../../../src';
 
 // 固定 tuple 保留元素顺序与长度，并拒绝错误位置类型和非法规则 token。
 {
@@ -163,4 +169,15 @@ import { TupleValidator, Validator, rule, schema } from '../../../src';
 
   const required = partial.required('args');
   expectType<TypeEqual<Base, Validator.Infer<typeof required>>>(true);
+}
+
+// transform 之后仍可继续 refine / optional
+{
+  const v = rule.tuple([rule.string()]).transform((value) => value[0]);
+  expectType<TransformedValidator<string>>(v);
+  expectType<TypeEqual<string, Validator.Infer<typeof v>>>(true);
+  const refined = v.refine((value) => value.length > 0);
+  expectType<TypeEqual<string, Validator.Infer<typeof refined>>>(true);
+  const optional = v.optional();
+  expectType<TypeEqual<string | undefined, Validator.Infer<typeof optional>>>(true);
 }

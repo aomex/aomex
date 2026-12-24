@@ -69,6 +69,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: 'Ní chomhlíonann {{label}} na rialacha go léir',
     },
+    refine: {
+      not_match: 'Ní shásaíonn {{label}} an riail shaincheaptha',
+    },
     url: {
       must_be_url: 'Caithfidh {{label}} a bheith i bhformáid URL',
       unsupported_scheme: 'Tá prótacal URL nach dtacaítear leis ag {{label}}: {{scheme}}',

@@ -2,9 +2,9 @@ import { type TypeEqual, expectType } from 'ts-expect';
 import {
   AllOfValidator as TargetValidator,
   Validator,
-  type TransformedValidator,
   StringValidator,
   NumberValidator,
+  type TransformedValidator,
 } from '../../../src';
 
 type DefaultType = number | string;
@@ -47,10 +47,10 @@ const validator = new TargetValidator<DefaultType>([
   });
   expectType<TransformedValidator<string>>(v);
   expectType<TypeEqual<string, Validator.Infer<typeof v>>>(true);
-  // @ts-expect-error
-  v.required();
-  // @ts-expect-error
-  v.optional();
+  const optional = v.optional();
+  expectType<TypeEqual<string | undefined, Validator.Infer<typeof optional>>>(true);
+  const required = optional.required();
+  expectType<TypeEqual<string, Validator.Infer<typeof required>>>(true);
 }
 
 // 文档

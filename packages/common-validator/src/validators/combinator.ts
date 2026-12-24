@@ -49,10 +49,7 @@ export abstract class CombinatorValidator<T = never> extends Validator<T> {
     ) {
       const result = await this.validateValue(value, key, label);
       if (ValidateResult.noError(result)) {
-        if (this.config.transform) {
-          result.data = await this.config.transform(result.data);
-        }
-        return result;
+        return this.acceptValidated(result.data, label);
       }
       // 已有子规则把该值当成有值，失败就是校验失败，不能再按没填回退
       if (!this.isAbsentForCombinator(value)) return result;

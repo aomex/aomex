@@ -32,6 +32,20 @@ export declare namespace Validator {
   export type ParameterOrFn<T> =
     ConvertOptionalTo<T, never> | (() => ConvertOptionalTo<T, never>);
 
+  /**
+   * `refine` 看到的值：已通过当前规则校验。
+   * `optional()` 之后包含 `undefined`，`nullable()` 之后包含 `null`。
+   */
+  export type RefineValue<T> = ConvertOptional<T>;
+
+  export type RefineCheck<T> = (value: RefineValue<T>) => boolean | Promise<boolean>;
+
+  /**
+   * `refine` 失败文案。字符串在调用时固定；函数在校验失败当下执行，
+   * 可按当前值生成文案，或在此时再取 i18n。
+   */
+  export type RefineMessage<T> = string | ((value: RefineValue<T>) => string);
+
   export type Infer<T> =
     T extends ValidatorSchema<infer U>
       ? Infer<U>
@@ -82,7 +96,29 @@ export declare namespace Validator {
     defaultValue?: Type | (() => Type);
     required: boolean;
     nullable: boolean;
-    transform?: (value: any) => Promise<any> | any;
+    /**
+     * `transform` / `refine` 按调用顺序执行。
+     * 断言参数用 `any`，避免 `Validator<T>` 因回调逆变无法再赋给
+     * `Validator<unknown>` / 字段表。
+     */
+    posts?: (
+      | { kind: 'transform'; fn: (value: any) => Promise<any> | any }
+      | {
+          kind: 'refine';
+          check: (value: any) => boolean | Promise<boolean>;
+          message?: string | ((value: any) => string);
+        }
+    )[];
+    /**
+     * 缺省只跑该下标及之后的 `posts`。
+     * `optional()` / `default()` 时记为当前 `posts` 长度。
+     */
+    emptyPostFrom?: number;
+    /**
+     * `null` 只跑该下标及之后的 `posts`。
+     * `nullable()` 时记为当前 `posts` 长度。
+     */
+    nullPostFrom?: number;
     docs?: PartialOpenAPISchema;
     strict: boolean;
     /**
@@ -93,8 +129,6 @@ export declare namespace Validator {
     refName?: string | true;
   }
 }
-
-export interface TransformedValidator<T> extends Validator<T> {}
 
 export abstract class Validator<T = unknown> {
   protected readonly SubClass: new (...args: any[]) => Validator;
@@ -160,6 +194,7 @@ export abstract class Validator<T = unknown> {
   protected optional(): Validator {
     const validator = this.copy();
     validator.config.required = false;
+    validator.markEmptyPostFrom();
     return validator;
   }
 
@@ -184,11 +219,35 @@ export abstract class Validator<T = unknown> {
   protected nullable(): Validator {
     const validator = this.copy();
     validator.config.nullable = true;
+    validator.markNullPostFrom();
     return validator;
   }
 
   /**
-   * 数据验证成功最后会触发该方法，你可以把数据转换成任何格式
+   * 在规则定义完成之后追加自定义断言。不改变缺省 / 可空语义。
+   * 写在 `optional()` / `nullable()` 之后时，对应空值会进入断言；
+   * 写在它们之前时，后加的空值层会截住空值，这次断言看不到。
+   * 组合器子规则接受或转换后的值会进入断言。
+   * `transform()` 之后仍可继续断言，此时看到的是转换后的值。
+   * Infer 保持原类型。
+   * 第二参可以是固定字符串，或在失败当下根据当前值生成文案的函数。
+   */
+  protected refine(
+    check: (value: any) => boolean | Promise<boolean>,
+    message?: string | ((value: any) => string),
+  ): Validator {
+    const validator = this.copy();
+    validator.appendPost({
+      kind: 'refine',
+      check,
+      message,
+    });
+    return validator;
+  }
+
+  /**
+   * 校验通过后改写当前位置的数据，可以把数据转换成任何格式。
+   * 之后仍可继续 `refine()` / `transform()`；连续多次转换按调用顺序执行，后一次看到前一次的结果。
    * ```typescript
    * // 最终返回类型：string
    * rule.string()
@@ -198,7 +257,7 @@ export abstract class Validator<T = unknown> {
    */
   protected transform<T1>(fn: (value: any) => Promise<T1> | T1): Validator {
     const validator = this.copy();
-    validator.config.transform = fn;
+    validator.appendPost({ kind: 'transform', fn });
     return validator;
   }
 
@@ -211,6 +270,7 @@ export abstract class Validator<T = unknown> {
     const validator = this.copy();
     validator.config.required = false;
     validator.config.defaultValue = value;
+    validator.markEmptyPostFrom();
     return validator;
   }
 
@@ -224,25 +284,89 @@ export abstract class Validator<T = unknown> {
     if (this.isEmpty(value)) {
       value = this.getDefaultValue(defaultValue);
       if (this.isEmpty(value)) {
-        if (!required)
-          return ValidateResult.accept(
-            this.config.transform ? await this.config.transform(value) : value,
-          );
+        if (!required) return this.runPosts(value, label, this.emptyPostFrom());
         return ValidateResult.deny(i18n.t('validator.required', { label }));
       }
     }
 
     if (this.isValidNull(value)) {
-      return ValidateResult.accept(
-        this.config.transform ? await this.config.transform(value) : value,
-      );
+      return this.runPosts(value, label, this.nullPostFrom());
     }
 
     const result = await this.validateValue(value, key, label);
-    if (ValidateResult.noError(result) && this.config.transform) {
-      result.data = await this.config.transform(result.data);
+    if (!ValidateResult.noError(result)) return result;
+    return this.acceptValidated(result.data, label);
+  }
+
+  /**
+   * 校验通过后按调用顺序执行 transform 与 refine。
+   */
+  protected async acceptValidated(
+    data: any,
+    label: string,
+  ): Promise<ValidateResult.Any<any>> {
+    return this.runPosts(data, label, 0);
+  }
+
+  /**
+   * 从 `fromIndex` 起按追加顺序执行 transform 与 refine。
+   * 缺省 / `null` 会把起点推到最近一次对应空值层之后。
+   */
+  protected async runPosts(
+    data: any,
+    label: string,
+    fromIndex: number,
+  ): Promise<ValidateResult.Any<any>> {
+    const posts = this.config.posts;
+    if (!posts) return ValidateResult.accept(data);
+    for (let i = fromIndex; i < posts.length; ++i) {
+      const step = posts[i]!;
+      if (step.kind === 'transform') {
+        data = await step.fn(data);
+        continue;
+      }
+      if (!(await step.check(data))) {
+        return ValidateResult.deny(this.resolveRefineMessage(step.message, data, label));
+      }
     }
-    return result;
+    return ValidateResult.accept(data);
+  }
+
+  /** 记录缺省后处理起点：此前追加的 post 不再看到缺省。 */
+  protected markEmptyPostFrom(): void {
+    this.config.emptyPostFrom = this.config.posts?.length ?? 0;
+  }
+
+  /** 记录 `null` 后处理起点：此前追加的 post 不再看到 `null`。 */
+  protected markNullPostFrom(): void {
+    this.config.nullPostFrom = this.config.posts?.length ?? 0;
+  }
+
+  protected emptyPostFrom(): number {
+    return this.config.emptyPostFrom ?? 0;
+  }
+
+  protected nullPostFrom(): number {
+    return this.config.nullPostFrom ?? 0;
+  }
+
+  /**
+   * 解析 `refine` 失败文案。函数在校验失败当下执行。
+   */
+  protected resolveRefineMessage(
+    message: string | ((value: any) => string) | undefined,
+    value: any,
+    label: string,
+  ): string {
+    if (typeof message === 'function') return message(value);
+    return message ?? i18n.t('validator.refine.not_match', { label });
+  }
+
+  /**
+   * 追加后处理步骤。`refine` 与 `transform` 都按调用顺序保留。
+   */
+  protected appendPost(step: NonNullable<Validator.Options<T>['posts']>[number]): void {
+    this.config.posts = [...(this.config.posts ?? []), step];
   }
 
   protected isEmpty(value: any): boolean {
@@ -286,6 +410,9 @@ export abstract class Validator<T = unknown> {
   protected copyConfig(prev: Validator): this {
     // @ts-expect-error
     this.config = { ...prev.config };
+    if (prev.config.posts) {
+      this.config.posts = prev.config.posts.map((item) => ({ ...item }));
+    }
     // 形态已变，旧引用名不再适用
     delete this.config.refName;
     return this;

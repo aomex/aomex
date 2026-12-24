@@ -71,6 +71,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}} barcha qoidalarga javob bermaydi',
     },
+    refine: {
+      not_match: '{{label}} maxsus qoidaga mos kelmaydi',
+    },
     url: {
       must_be_url: '{{label}} URL formatida boʻlishi kerak',
       unsupported_scheme:

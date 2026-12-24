@@ -1,6 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, type TransformedValidator, Validator } from '../base';
+import { ValidateResult, Validator, type TransformedValidator } from '../base';
 
 export declare namespace DateValidator {
   export interface Options<T = Date> extends Validator.Options<T> {
@@ -37,6 +37,10 @@ export class DateValidator<T = Date> extends Validator<T> {
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
+  declare public refine: (
+    check: Validator.RefineCheck<T>,
+    message?: Validator.RefineMessage<T>,
+  ) => DateValidator<T>;
 
   public min(freshDate: () => Date, inclusive: boolean = true): DateValidator<T> {
     const validator = this.copy();

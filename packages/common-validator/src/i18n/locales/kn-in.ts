@@ -68,6 +68,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}} ಎಲ್ಲಾ ನಿಯಮಗಳನ್ನು ಪೂರೈಸುವುದಿಲ್ಲ',
     },
+    refine: {
+      not_match: '{{label}} ಕಸ್ಟಮ್ ನಿಯಮವನ್ನು ಪೂರೈಸುವುದಿಲ್ಲ',
+    },
     url: {
       must_be_url: '{{label}} URL ಸ್ವರೂಪದಲ್ಲಿರಬೇಕು',
       unsupported_scheme: '{{label}} ಬೆಂಬಲಿಸದ URL ಪ್ರೋಟೋಕಾಲ್ ಅನ್ನು ಹೊಂದಿದೆ: {{scheme}}',

@@ -67,6 +67,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}} មិនគោរពតាមច្បាប់ទាំងអស់។',
     },
+    refine: {
+      not_match: '{{label}} មិនបំពេញច្បាប់ផ្ទាល់ខ្លួន',
+    },
     url: {
       must_be_url: '{{label}} ត្រូវតែជាទម្រង់ URL',
       unsupported_scheme: '{{label}} មានពិធីការ URL ដែលមិនគាំទ្រ៖ {{scheme}}',

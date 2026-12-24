@@ -71,6 +71,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: 'Το {{label}} δεν πληροί όλους τους κανόνες',
     },
+    refine: {
+      not_match: '{{label}} δεν ικανοποιεί τον προσαρμοσμένο κανόνα',
+    },
     url: {
       must_be_url: 'Το {{label}} πρέπει να είναι σε μορφή URL',
       unsupported_scheme:

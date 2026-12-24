@@ -1,7 +1,7 @@
 import Decimal from 'decimal.js';
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, type TransformedValidator, Validator } from '../base';
+import { ValidateResult, Validator, type TransformedValidator } from '../base';
 
 export declare namespace DecimalValidator {
   export interface Options<T = false> extends Validator.Options<T> {
@@ -30,6 +30,10 @@ export class DecimalValidator<T = Decimal> extends Validator<T> {
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
+  declare public refine: (
+    check: Validator.RefineCheck<T>,
+    message?: Validator.RefineMessage<T>,
+  ) => DecimalValidator<T>;
 
   override default(
     value: string | number | Decimal,

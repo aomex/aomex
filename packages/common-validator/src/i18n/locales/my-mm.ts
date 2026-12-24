@@ -68,6 +68,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}} သည် စည်းကမ်းအားလုံးနှင့် မကိုက်ညီပါ။',
     },
+    refine: {
+      not_match: '{{label}} သည် စိတ်ကြိုက် စည်းမျဉ်းနှင့် မကိုက်ညီပါ',
+    },
     url: {
       must_be_url: '{{label}} သည် URL ဖော်မတ်ဖြစ်ရပါမည်။',
       unsupported_scheme: '{{label}} တွင် ပံ့ပိုးမထားသော URL ပရိုတိုကော ပါရှိသည်- {{scheme}}',

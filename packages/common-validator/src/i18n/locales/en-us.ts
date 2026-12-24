@@ -68,6 +68,9 @@ export const en = I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}} does not satisfy all rules',
     },
+    refine: {
+      not_match: '{{label}} does not satisfy the custom rule',
+    },
     url: {
       must_be_url: '{{label}} must be URL format',
       unsupported_scheme: '{{label}} contains an unsupported URL scheme: {{scheme}}',

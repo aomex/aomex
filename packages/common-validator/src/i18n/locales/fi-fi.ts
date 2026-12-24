@@ -68,6 +68,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}} ei täytä kaikkia sääntöjä',
     },
+    refine: {
+      not_match: '{{label}} ei täytä mukautettua sääntöä',
+    },
     url: {
       must_be_url: '{{label}} on oltava URL-muodossa',
       unsupported_scheme: '{{label}} sisältää URL-protokollan, jota ei tueta: {{scheme}}',

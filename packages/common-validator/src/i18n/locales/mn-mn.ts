@@ -68,6 +68,9 @@ export default I18n.satisfies(zh).define({
     all_of: {
       not_match_all: '{{label}} нь бүх дүрмийг дагаж мөрддөггүй',
     },
+    refine: {
+      not_match: '{{label}} захиалгат дүрэмд нийцэхгүй байна',
+    },
     url: {
       must_be_url: '{{label}} URL форматтай байх ёстой',
       unsupported_scheme:

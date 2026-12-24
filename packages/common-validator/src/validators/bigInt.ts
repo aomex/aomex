@@ -1,6 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, type TransformedValidator, Validator } from '../base';
+import { ValidateResult, Validator, type TransformedValidator } from '../base';
 
 export declare namespace BigIntValidator {
   export interface Options<T = false> extends Validator.Options<T> {
@@ -30,6 +30,10 @@ export class BigIntValidator<T = bigint> extends Validator<T> {
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
+  declare public refine: (
+    check: Validator.RefineCheck<T>,
+    message?: Validator.RefineMessage<T>,
+  ) => BigIntValidator<T>;
 
   public min(min: bigint, inclusive: boolean = true): this {
     const validator = this.copy();
