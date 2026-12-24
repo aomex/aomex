@@ -197,8 +197,8 @@ importers:
         specifier: ^12.0.0
         version: 12.0.0
       redis-memory-server:
-        specifier: ^0.17.2
-        version: 0.17.2(supports-color@7.2.0)
+        specifier: ^0.18.2
+        version: 0.18.2(supports-color@7.2.0)
       sleep-promise:
         specifier: ^9.1.0
         version: 9.1.0
@@ -6806,8 +6806,8 @@ packages:
     resolution: {integrity: sha512-1qny3OExCf0UvUV/5wpYKf2YwPcOqXzkwKKSmKHiE6ZMQs5heeE/c8eXK+PNllPvmjgAbfnsbpkGZWy8cBpn9w==}
     engines: {node: '>=4'}
 
-  redis-memory-server@0.17.2:
-    resolution: {integrity: sha512-Ko8c2zgBBsAqIvrqae28hXlw0kvmrfMNa8gsMw/KHQkLMTS87xinR1KzmmL637R9kkj9sOEp7WV7mZpMEtcXDA==}
+  redis-memory-server@0.18.2:
+    resolution: {integrity: sha512-Pli7PdnvoLRnZd3D+LuIm7IumTpQ8Xl1aU3XnnGQn0ShWu81br9UPx9YOLb94YUpPpypDpEMP7/54svKOtjoPA==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -7368,6 +7368,10 @@ packages:
     resolution: {integrity: sha512-lkukzdoGngZHJZXxW4S/E4Fp9ghTDlyZXrQGRNoJ/LXvDKcXUTq2sg5yQe74po7Voea6n/IN09+wE/QvJMiifA==}
     engines: {node: '>=18'}
 
+  tar@8.1.12:
+    resolution: {integrity: sha512-4XjYPYgLAbjmPxcXv/3CNUO3aNJ17yVhYGbGLlI7ZUnT9BU8Jy24Vs1+6IhLzx3DGPdTom1SNkuvvXblX4CH2w==}
+    engines: {node: '>=22'}
+
   teex@1.0.1:
     resolution: {integrity: sha512-eYE6iEI62Ni1H8oIa7KlDU6uQBtqr4Eajni3wX7rpfXD8ysFx8z0+dri+KWEPWpBsxXfxu58x/0jvTVT1ekOSg==}
 
@@ -7399,10 +7403,6 @@ packages:
   tldts@7.5.5:
     resolution: {integrity: sha512-Hy6IImaWALzJOgCIss4gIFi4G0M9lqk95pFKCUVxQPZw+biZ1Pv6f28JpYgahpJB+BufA0HYsIU/aP/WIx3KRg==}
     hasBin: true
-
-  tmp@0.2.3:
-    resolution: {integrity: sha512-nZD7m9iCPC5g0pYmcaxogYKggSfLsdxl8of3Q/oIbqCqLLIO9IAF0GWjX1z9NZRHPiXv8Wex4yDCaZsgEw0Y8w==}
-    engines: {node: '>=14.14'}
 
   tmp@0.2.7:
     resolution: {integrity: sha512-e0votIpp4Uo2AJYSzVHV6xCcawuiez3DzqDAbrTc3YxBkplN6e+dM13ZeIcZnDg/QpSuU2zfZ3rzwY8ukEnaXw==}
@@ -14858,7 +14858,7 @@ snapshots:
 
   redis-errors@1.2.0: {}
 
-  redis-memory-server@0.17.2(supports-color@7.2.0):
+  redis-memory-server@0.18.2(supports-color@7.2.0):
     dependencies:
       camelcase: 6.3.0
       cross-spawn: 7.0.6
@@ -14869,8 +14869,8 @@ snapshots:
       https-proxy-agent: 7.0.6(supports-color@7.2.0)
       lockfile: 1.0.4
       semver: 7.8.6
-      tar: 7.5.23
-      tmp: 0.2.3
+      tar: 8.1.12
+      tmp: 0.2.7
     transitivePeerDependencies:
       - supports-color
 
@@ -15640,6 +15640,8 @@ snapshots:
       minizlib: 3.1.0
       yallist: 5.0.0
 
+  tar@8.1.12: {}
+
   teex@1.0.1:
     dependencies:
       streamx: 2.28.1
@@ -15671,8 +15673,6 @@ snapshots:
   tldts@7.5.5:
     dependencies:
       tldts-core: 7.5.5
-
-  tmp@0.2.3: {}
 
   tmp@0.2.7: {}
 

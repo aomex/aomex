@@ -18,6 +18,9 @@ allowBuilds:
   vue-demi: false
   '@confluentinc/kafka-javascript': false
 
+minimumReleaseAgeExclude:
+  - redis-memory-server@0.18.2
+
 permissions:
   tsdown:
     skills: false
