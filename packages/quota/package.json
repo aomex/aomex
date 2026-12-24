@@ -1,6 +1,6 @@
 {
   "name": "@aomex/quota",
-  "version": "4.25.1",
+  "version": "4.26.0",
   "description": "时段业务额度",
   "repository": "git@github.com:aomex/aomex.git",
   "homepage": "https://aomex.js.org",

@@ -1,6 +1,6 @@
 {
   "name": "@aomex/cache",
-  "version": "4.25.1",
+  "version": "4.26.0",
   "description": "缓存基础类",
   "scripts": {
     "prepublishOnly": "tsdown"

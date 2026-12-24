@@ -1,6 +1,6 @@
 {
   "name": "@aomex/console",
-  "version": "4.25.1",
+  "version": "4.26.0",
   "description": "控制台应用",
   "scripts": {
     "prepublishOnly": "tsdown && node ./scripts/version-shim.mjs"

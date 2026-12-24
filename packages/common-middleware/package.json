@@ -1,6 +1,6 @@
 {
   "name": "@aomex/common-middleware",
-  "version": "4.25.1",
+  "version": "4.26.0",
   "description": "aomex中间件",
   "scripts": {
     "prepublishOnly": "tsdown && node scripts/post-build.mjs"

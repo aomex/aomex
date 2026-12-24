@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.26.0](https://github.com/aomex/aomex/compare/v4.25.1...v4.26.0) (2026-12-24)
+
+### Bug Fixes
+
+* **prisma:** 可空字段即使有默认值也生成 nullable ([115c25d](https://github.com/aomex/aomex/commit/115c25d699bcf828911e970e8984f3c76c965da0))
+
+
 ## [4.25.1](https://github.com/aomex/aomex/compare/v4.25.0...v4.25.1) (2026-12-23)
 
 ### Bug Fixes

@@ -1,6 +1,6 @@
 {
   "name": "@aomex/mongoose",
-  "version": "4.25.1",
+  "version": "4.26.0",
   "description": "aomex与mongoose深度集成",
   "scripts": {
     "prepublishOnly": "tsdown"

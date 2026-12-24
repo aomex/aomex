@@ -1,6 +1,6 @@
 {
   "name": "@aomex/asyncapi-generator",
-  "version": "4.25.1",
+  "version": "4.26.0",
   "description": "AsyncAPI 文档生成工具",
   "scripts": {
     "prepublishOnly": "tsdown"

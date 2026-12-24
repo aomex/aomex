@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.26.0](https://github.com/aomex/aomex/compare/v4.25.1...v4.26.0) (2026-12-24)
+
+### Features
+
+* **validator:** 新增 refine，并按调用顺序执行 transform ([b5ac16b](https://github.com/aomex/aomex/commit/b5ac16b20bed5d207dfa915d5bd4627a6de4f929))
+
+
 ## [4.25.1](https://github.com/aomex/aomex/compare/v4.25.0...v4.25.1) (2026-12-23)
 
 ### Bug Fixes

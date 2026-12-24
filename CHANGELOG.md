@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.26.0](https://github.com/aomex/aomex/compare/v4.25.1...v4.26.0) (2026-12-24)
+
+### Bug Fixes
+
+* **prisma:** 可空字段即使有默认值也生成 nullable ([115c25d](https://github.com/aomex/aomex/commit/115c25d699bcf828911e970e8984f3c76c965da0))
+* **validator:** 组合器 optional/default 按子规则处理空串和 null ([8281404](https://github.com/aomex/aomex/commit/8281404a8305af4a304328ebec64309d6af4a912))
+
+### Features
+
+* **drizzle:** 新增与 drizzle 深度集成的校验、事务上下文与唯一约束处理 ([3757d71](https://github.com/aomex/aomex/commit/3757d71f5cd86b8b895e28717431af55b3e1fea8))
+* **validator:** 新增 refine，并按调用顺序执行 transform ([b5ac16b](https://github.com/aomex/aomex/commit/b5ac16b20bed5d207dfa915d5bd4627a6de4f929))
+* **validator:** 新增 uint8array 校验器 ([e484cac](https://github.com/aomex/aomex/commit/e484cac4d920ff2bc1d64d22787589212e78b3cd))
+
+
 ## [4.25.1](https://github.com/aomex/aomex/compare/v4.25.0...v4.25.1) (2026-12-23)
 
 ### Bug Fixes
