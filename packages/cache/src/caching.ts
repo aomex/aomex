@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import {
   parseDuration,
   registerLifecycle,
@@ -20,7 +21,9 @@ export namespace Caching {
     | Map<any, any>
     | Set<any>
     | bigint
-    | Date;
+    | Date
+    | Buffer
+    | Uint8Array;
 
   /** 缓存键：字符串或 `CacheKey` */
   export type Key = string | CacheKey;
@@ -457,10 +460,9 @@ export class Caching<T extends CacheAdapter = CacheAdapter> {
   }
 
   protected encodeValue(value: Caching.Types) {
-    if (value instanceof Date) {
-      value = this.convertDate(value);
-    }
-    return JSON.stringify(value, (_, v) => this.stringifyReplacer(v));
+    return JSON.stringify(this.convertEncodable(value), (_, v) =>
+      this.stringifyReplacer(v),
+    );
   }
 
   protected stringifyReplacer(value: Caching.Types) {
@@ -472,11 +474,11 @@ export class Caching<T extends CacheAdapter = CacheAdapter> {
       value = { [CACHING_TYPE]: 'BigInt', [CACHING_DATA]: value.toString() };
     } else if (value && typeof value === 'object') {
       if (Array.isArray(value)) {
-        value = value.map((v) => this.convertDate(v));
+        value = value.map((v) => this.convertEncodable(v));
       } else {
         value = Object.fromEntries(
           Object.entries(value).map(([k, v]) => {
-            return [k, this.convertDate(v)];
+            return [k, this.convertEncodable(v)];
           }),
         );
       }
@@ -485,9 +487,26 @@ export class Caching<T extends CacheAdapter = CacheAdapter> {
     return value;
   }
 
-  protected convertDate(value: any) {
+  /**
+   * `Date` / `Buffer` / `Uint8Array` 必须在 `JSON.stringify` 之前换成带类型标记的对象。
+   * `Buffer` 是 `Uint8Array` 子类，所以先判断 `Buffer`。
+   */
+  protected convertEncodable(value: unknown) {
     if (value instanceof Date) {
       return { [CACHING_TYPE]: 'Date', [CACHING_DATA]: value.toISOString() };
+    }
+    if (Buffer.isBuffer(value)) {
+      return { [CACHING_TYPE]: 'Buffer', [CACHING_DATA]: value.toString('base64') };
+    }
+    if (value instanceof Uint8Array) {
+      return {
+        [CACHING_TYPE]: 'Uint8Array',
+        [CACHING_DATA]: Buffer.from(
+          value.buffer,
+          value.byteOffset,
+          value.byteLength,
+        ).toString('base64'),
+      };
     }
     return value;
   }
@@ -531,6 +550,16 @@ export class Caching<T extends CacheAdapter = CacheAdapter> {
           case 'BigInt':
             if (typeof value[CACHING_DATA] === 'string') {
               return BigInt(value[CACHING_DATA]);
+            }
+            break;
+          case 'Buffer':
+            if (typeof value[CACHING_DATA] === 'string') {
+              return Buffer.from(value[CACHING_DATA], 'base64');
+            }
+            break;
+          case 'Uint8Array':
+            if (typeof value[CACHING_DATA] === 'string') {
+              return new Uint8Array(Buffer.from(value[CACHING_DATA], 'base64'));
             }
             break;
         }

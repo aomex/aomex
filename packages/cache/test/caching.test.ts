@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vitest } from 'vitest';
 import { internalDestroyServices, sleep } from '@aomex/common';
 import { MockStore } from './mock/cache.mock';
+import { Buffer } from 'node:buffer';
 import { CacheMemoryAdapter } from '../src/adapters/cache-memory-adapter';
 import { CacheKey, Caching, SINGLE_FLIGHT_LOCK_MS } from '../src';
 
@@ -598,6 +599,177 @@ describe('复杂对象', () => {
       `"{"_$caching_type$_":"BigInt","_$caching_data$_":"1234"}"`,
     );
     expect(cache['decodeValue'](result)).toMatchInlineSnapshot(`1234n`);
+  });
+
+  test('Buffer', async () => {
+    const payload = Buffer.from([0, 1, 255, 104, 105]);
+    const result = cache['encodeValue'](payload);
+    expect(result).toBe(
+      `{"_$caching_type$_":"Buffer","_$caching_data$_":"${payload.toString('base64')}"}`,
+    );
+    const resume = cache['decodeValue'](result);
+    expect(Buffer.isBuffer(resume)).toBe(true);
+    expect(resume).toEqual(payload);
+  });
+
+  test('空 Buffer', async () => {
+    const payload = Buffer.alloc(0);
+    const result = cache['encodeValue'](payload);
+    expect(result).toBe(`{"_$caching_type$_":"Buffer","_$caching_data$_":""}`);
+    const resume = cache['decodeValue'](result);
+    expect(Buffer.isBuffer(resume)).toBe(true);
+    expect(resume).toEqual(payload);
+  });
+
+  test('嵌套 Buffer 不会被收成 { type, data }', async () => {
+    const payload = Buffer.from('hi');
+    const encoded = cache['encodeValue']({
+      payload,
+      list: [payload, new Date('2024-10-24T00:10:24.123Z')],
+      map: new Map([['bin', payload]]),
+      set: new Set([payload]),
+    });
+    expect(encoded).toContain('"_$caching_type$_":"Buffer"');
+    expect(encoded).not.toContain('"type":"Buffer"');
+    const resume = cache['decodeValue'](encoded) as {
+      payload: Buffer;
+      list: [Buffer, Date];
+      map: Map<string, Buffer>;
+      set: Set<Buffer>;
+    };
+    expect(Buffer.isBuffer(resume.payload)).toBe(true);
+    expect(resume.payload).toEqual(payload);
+    expect(Buffer.isBuffer(resume.list[0])).toBe(true);
+    expect(resume.list[0]).toEqual(payload);
+    expect(resume.list[1]).toBeInstanceOf(Date);
+    expect(Buffer.isBuffer(resume.map.get('bin'))).toBe(true);
+    expect(resume.map.get('bin')).toEqual(payload);
+    const [setItem] = resume.set;
+    expect(Buffer.isBuffer(setItem)).toBe(true);
+    expect(setItem).toEqual(payload);
+  });
+
+  test('Buffer 标记损坏时保持原对象', async () => {
+    expect(
+      cache['decodeValue'](`{"_$caching_type$_":"Buffer","_$caching_data$_":1}`),
+    ).toEqual({ _$caching_type$_: 'Buffer', _$caching_data$_: 1 });
+  });
+
+  test('Uint8Array', async () => {
+    const payload = new Uint8Array([0, 1, 255, 104, 105]);
+    const result = cache['encodeValue'](payload);
+    expect(result).toBe(
+      `{"_$caching_type$_":"Uint8Array","_$caching_data$_":"${Buffer.from(payload).toString('base64')}"}`,
+    );
+    const resume = cache['decodeValue'](result);
+    expect(resume).toBeInstanceOf(Uint8Array);
+    expect(Buffer.isBuffer(resume)).toBe(false);
+    expect(resume).toEqual(payload);
+  });
+
+  test('空 Uint8Array', async () => {
+    const payload = new Uint8Array();
+    const result = cache['encodeValue'](payload);
+    expect(result).toBe(`{"_$caching_type$_":"Uint8Array","_$caching_data$_":""}`);
+    const resume = cache['decodeValue'](result);
+    expect(resume).toBeInstanceOf(Uint8Array);
+    expect(Buffer.isBuffer(resume)).toBe(false);
+    expect(resume).toEqual(payload);
+  });
+
+  test('Uint8Array 视图只编码可见字节', async () => {
+    const payload = new Uint8Array([9, 8, 7, 6]).subarray(1, 3);
+    const resume = cache['decodeValue'](cache['encodeValue'](payload));
+    expect(resume).toEqual(new Uint8Array([8, 7]));
+    expect(Buffer.isBuffer(resume)).toBe(false);
+  });
+
+  test('嵌套 Uint8Array 与 Buffer 互不改写类型', async () => {
+    const bytes = new Uint8Array([1, 2, 3]);
+    const buf = Buffer.from('hi');
+    const encoded = cache['encodeValue']({
+      bytes,
+      buf,
+      list: [bytes, buf],
+      map: new Map<string, Uint8Array | Buffer>([
+        ['u8', bytes],
+        ['buf', buf],
+      ]),
+      set: new Set<Uint8Array | Buffer>([bytes, buf]),
+    });
+    expect(encoded).toContain('"_$caching_type$_":"Uint8Array"');
+    expect(encoded).toContain('"_$caching_type$_":"Buffer"');
+    expect(encoded).not.toContain('"0":1');
+    const resume = cache['decodeValue'](encoded) as {
+      bytes: Uint8Array;
+      buf: Buffer;
+      list: [Uint8Array, Buffer];
+      map: Map<string, Uint8Array | Buffer>;
+      set: Set<Uint8Array | Buffer>;
+    };
+    expect(resume.bytes).toBeInstanceOf(Uint8Array);
+    expect(Buffer.isBuffer(resume.bytes)).toBe(false);
+    expect(resume.bytes).toEqual(bytes);
+    expect(Buffer.isBuffer(resume.buf)).toBe(true);
+    expect(resume.buf).toEqual(buf);
+    expect(Buffer.isBuffer(resume.list[0])).toBe(false);
+    expect(resume.list[0]).toEqual(bytes);
+    expect(Buffer.isBuffer(resume.list[1])).toBe(true);
+    expect(Buffer.isBuffer(resume.map.get('u8'))).toBe(false);
+    expect(resume.map.get('u8')).toEqual(bytes);
+    expect(Buffer.isBuffer(resume.map.get('buf'))).toBe(true);
+    const setItems = [...resume.set];
+    expect(
+      setItems.some((item) => item instanceof Uint8Array && !Buffer.isBuffer(item)),
+    ).toBe(true);
+    expect(setItems.some((item) => Buffer.isBuffer(item))).toBe(true);
+  });
+
+  test('Uint8Array 标记损坏时保持原对象', async () => {
+    expect(
+      cache['decodeValue'](`{"_$caching_type$_":"Uint8Array","_$caching_data$_":1}`),
+    ).toEqual({ _$caching_type$_: 'Uint8Array', _$caching_data$_: 1 });
+  });
+
+  test('set / get 能往返 Uint8Array', async () => {
+    const memory = new Caching(new CacheMemoryAdapter());
+    const payload = new Uint8Array([4, 5, 6]);
+    await memory.set('u8', payload);
+    const got = await memory.get<Uint8Array>('u8');
+    expect(got).toBeInstanceOf(Uint8Array);
+    expect(Buffer.isBuffer(got)).toBe(false);
+    expect(got).toEqual(payload);
+
+    await memory.set('nested', { payload });
+    const nested = await memory.get<{ payload: Uint8Array }>('nested');
+    expect(nested?.payload).toBeInstanceOf(Uint8Array);
+    expect(Buffer.isBuffer(nested?.payload)).toBe(false);
+    expect(nested?.payload).toEqual(payload);
+
+    await memory.leftPush('list', payload);
+    const popped = await memory.rightPop<Uint8Array>('list');
+    expect(popped).toBeInstanceOf(Uint8Array);
+    expect(Buffer.isBuffer(popped)).toBe(false);
+    expect(popped).toEqual(payload);
+  });
+
+  test('set / get 能往返 Buffer', async () => {
+    const memory = new Caching(new CacheMemoryAdapter());
+    const payload = Buffer.from('hello-buffer');
+    await memory.set('bin', payload);
+    const got = await memory.get<Buffer>('bin');
+    expect(Buffer.isBuffer(got)).toBe(true);
+    expect(got).toEqual(payload);
+
+    await memory.set('nested', { payload });
+    const nested = await memory.get<{ payload: Buffer }>('nested');
+    expect(Buffer.isBuffer(nested?.payload)).toBe(true);
+    expect(nested?.payload).toEqual(payload);
+
+    await memory.leftPush('list', payload);
+    const popped = await memory.rightPop<Buffer>('list');
+    expect(Buffer.isBuffer(popped)).toBe(true);
+    expect(popped).toEqual(payload);
   });
 
   test('深层复杂对象', async () => {

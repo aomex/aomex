@@ -15,6 +15,12 @@ const cacheKey = CacheKey.key('foo', 1);
   const result3 = await cache.get<string>('');
   expectType<TypeEqual<string | null, typeof result3>>(true);
 
+  const resultBuf = await cache.get<Buffer>('');
+  expectType<TypeEqual<Buffer | null, typeof resultBuf>>(true);
+
+  const resultU8 = await cache.get<Uint8Array>('');
+  expectType<TypeEqual<Uint8Array | null, typeof resultU8>>(true);
+
   const result4 = await cache.get(cacheKey);
   expectType<TypeEqual<Caching.Types | null, typeof result4>>(true);
 
@@ -50,6 +56,8 @@ const cacheKey = CacheKey.key('foo', 1);
   await cache.set('', {});
   await cache.set('', []);
   await cache.set('', false);
+  await cache.set('', Buffer.from('hi'));
+  await cache.set('', new Uint8Array([1, 2, 3]));
   await cache.set('', '', 100);
   await cache.set('', '', '1 day');
   await cache.set('', '', '30m');
@@ -190,7 +198,13 @@ const cacheKey = CacheKey.key('foo', 1);
 {
   await cache.ttl(cacheKey);
   await cache.leftPush(cacheKey, 'a');
+  await cache.leftPush(cacheKey, Buffer.from('hi'));
+  await cache.leftPush(cacheKey, new Uint8Array([1, 2, 3]));
   await cache.rightPop(cacheKey);
+  const popped = await cache.rightPop<Buffer>(cacheKey);
+  expectType<TypeEqual<Buffer | null, typeof popped>>(true);
+  const poppedU8 = await cache.rightPop<Uint8Array>(cacheKey);
+  expectType<TypeEqual<Uint8Array | null, typeof poppedU8>>(true);
 }
 
 // singleFlight
