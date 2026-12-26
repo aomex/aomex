@@ -12,6 +12,9 @@ import {
   const tuple = rule.tuple([rule.string(), rule.number()]);
   expectType<TypeEqual<TupleValidator<[string, number]>, typeof tuple>>(true);
   expectType<TypeEqual<[string, number], Validator.Infer<typeof tuple>>>(true);
+  type Items = typeof tuple extends TupleValidator<any, any, infer I> ? I : never;
+  expectType<TypeEqual<Items[0], ReturnType<typeof rule.string>>>(true);
+  expectType<TypeEqual<Items[1], ReturnType<typeof rule.number>>>(true);
 
   const valid: Validator.Infer<typeof tuple> = ['value', 1];
   // @ts-expect-error 元素位置类型不匹配
@@ -31,6 +34,12 @@ import {
   expectType<TypeEqual<[string, number, ...boolean[]], Validator.Infer<typeof tuple>>>(
     true,
   );
+  type Rest = typeof tuple extends TupleValidator<any, any, any, infer R> ? R : never;
+  expectType<TypeEqual<Rest, ReturnType<typeof rule.boolean>>>(true);
+  const flagged = tuple.optional().nullable();
+  type FlaggedRest =
+    typeof flagged extends TupleValidator<any, any, any, infer R> ? R : never;
+  expectType<TypeEqual<FlaggedRest, Rest>>(true);
 
   const valid: Validator.Infer<typeof tuple> = ['value', 1, true, false];
   // @ts-expect-error 固定前缀不能缺少
@@ -67,6 +76,9 @@ import {
 // rest 支持字段表，并在 nullable/default 包装前后保持 Infer 语义。
 {
   const objectRest = rule.tuple([rule.string()]).rest({ id: rule.int() });
+  type ObjectRestToken =
+    typeof objectRest extends TupleValidator<any, any, any, infer R> ? R : never;
+  expectType<TypeEqual<ObjectRestToken['id'], ReturnType<typeof rule.int>>>(true);
   type ObjectRest = [string, ...{ id: number }[]];
   const objectRestValue: Validator.Infer<typeof objectRest> = ['head', { id: 1 }];
   const expectedObjectRest: ObjectRest = objectRestValue;

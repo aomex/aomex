@@ -10,7 +10,10 @@ export declare namespace AllOfValidator {
   }
 }
 
-export class AllOfValidator<T = never> extends CombinatorValidator<T> {
+export class AllOfValidator<
+  T = never,
+  Members = undefined,
+> extends CombinatorValidator<T> {
   declare protected config: AllOfValidator.Options<T>;
 
   constructor(validators: [Validator, ...Validator[]]) {
@@ -28,10 +31,10 @@ export class AllOfValidator<T = never> extends CombinatorValidator<T> {
   declare public refine: (
     check: Validator.RefineCheck<T>,
     message?: Validator.RefineMessage<T>,
-  ) => AllOfValidator<T>;
-  declare public optional: () => AllOfValidator<T | Validator.TOptional>;
-  declare public required: () => AllOfValidator<Exclude<T, Validator.TOptional>>;
-  declare public nullable: () => AllOfValidator<T | null>;
+  ) => AllOfValidator<T, Members>;
+  declare public optional: () => AllOfValidator<T | Validator.TOptional, Members>;
+  declare public required: () => AllOfValidator<Exclude<T, Validator.TOptional>, Members>;
+  declare public nullable: () => AllOfValidator<T | null, Members>;
 
   protected async validateValue(
     value: any,

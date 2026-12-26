@@ -3,7 +3,11 @@ import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
 import { ValidateResult, Validator, type TransformedValidator } from '../base';
 import { toDocument } from '../api/to-document';
-import { toValidator, type ValidatorToken } from '../api/to-validator';
+import {
+  toValidator,
+  type NormalizeValidatorToken,
+  type ValidatorToken,
+} from '../api/to-validator';
 
 export declare namespace ObjectValidator {
   export type Property = Record<string, Validator>;
@@ -15,7 +19,11 @@ export declare namespace ObjectValidator {
   }
 }
 
-export class ObjectValidator<T = Validator.TObject> extends Validator<T> {
+export class ObjectValidator<
+  T = Validator.TObject,
+  Props = undefined,
+  Additional = undefined,
+> extends Validator<T> {
   declare protected config: ObjectValidator.Options<T>;
 
   constructor(properties?: ObjectValidator.Property) {
@@ -33,24 +41,32 @@ export class ObjectValidator<T = Validator.TObject> extends Validator<T> {
     docs: Validator.PartialOpenAPISchema,
     mode?: Validator.DocumentMergeMode,
   ) => this;
-  declare public optional: () => ObjectValidator<T | Validator.TOptional>;
-  declare public required: () => ObjectValidator<Exclude<T, Validator.TOptional>>;
-  declare public nullable: () => ObjectValidator<T | null>;
+  declare public optional: () => ObjectValidator<
+    T | Validator.TOptional,
+    Props,
+    Additional
+  >;
+  declare public required: () => ObjectValidator<
+    Exclude<T, Validator.TOptional>,
+    Props,
+    Additional
+  >;
+  declare public nullable: () => ObjectValidator<T | null, Props, Additional>;
   declare public default: (
     object: Validator.ParameterOrFn<T>,
-  ) => ObjectValidator<T | Validator.TDefault>;
+  ) => ObjectValidator<T | Validator.TDefault, Props, Additional>;
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
   declare public refine: (
     check: Validator.RefineCheck<T>,
     message?: Validator.RefineMessage<T>,
-  ) => ObjectValidator<T>;
+  ) => ObjectValidator<T, Props, Additional>;
 
   /**
    * 尝试使用`JSON.parse`把字符串转换为对象，在非严格模式下默认开启
    */
-  public parseFromString(is: boolean = true): ObjectValidator<T> {
+  public parseFromString(is: boolean = true): ObjectValidator<T, Props, Additional> {
     const validator = this.copy();
     validator.config.stringToObject = is;
     return validator;
@@ -89,30 +105,34 @@ export class ObjectValidator<T = Validator.TObject> extends Validator<T> {
       ? { [K: string]: unknown }
       : T extends null
         ? null
-        : T & { [K: string]: unknown }
+        : T & { [K: string]: unknown },
+    Props
   >;
   public additional(opts: {
     key: RegExp | RegExp[];
     value?: undefined;
   }): ObjectValidator<
-    (T extends Validator.TObject ? unknown : T) & { [K: string]: unknown }
+    (T extends Validator.TObject ? unknown : T) & { [K: string]: unknown },
+    Props
   >;
-  public additional<Additional extends ValidatorToken>(opts: {
+  public additional<Value extends ValidatorToken>(opts: {
     key?: RegExp | RegExp[];
-    value: Additional;
+    value: Value;
   }): ObjectValidator<
     T extends Validator.TObject
-      ? { [K: string]: Validator.Infer<Additional> }
+      ? { [K: string]: Validator.Infer<Value> }
       : T extends null
         ? null
-        : T & { [K: string]: Validator.Infer<Additional> }
+        : T & { [K: string]: Validator.Infer<Value> },
+    Props,
+    NormalizeValidatorToken<Value>
   >;
   public additional(
     opts: {
       key?: RegExp | RegExp[];
       value?: ValidatorToken;
     } = {},
-  ): ObjectValidator<any> {
+  ): ObjectValidator<any, Props, any> {
     const validator = this.copy();
     const keys = opts.key ? toArray(opts.key) : [];
     const key = keys.length ? keys : undefined;
@@ -212,7 +232,7 @@ export class ObjectValidator<T = Validator.TObject> extends Validator<T> {
     return ValidateResult.accept(obj);
   }
 
-  declare protected copy: () => ObjectValidator<T>;
+  declare protected copy: () => ObjectValidator<T, Props, Additional>;
 
   protected override nested(): Validator[] {
     const { properties, keepAdditional } = this.config;

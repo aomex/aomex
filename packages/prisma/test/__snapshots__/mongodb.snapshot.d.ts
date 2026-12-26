@@ -56,13 +56,13 @@ export declare const prismaInput: {
      *
      * 数据库默认值：
      */
-    str_arr: ArrayValidator<string[]>;
+    str_arr: ArrayValidator<string[], StringValidator<string>>;
     /**
      * Prisma类型：`String[]`
      *
      * 数据库默认值：`[]`
      */
-    str_arr_de: ArrayValidator<string[] | Validator.TOptional>;
+    str_arr_de: ArrayValidator<string[] | Validator.TOptional, StringValidator<string>>;
     /**
      * Prisma类型：`Int`
      *
@@ -86,13 +86,13 @@ export declare const prismaInput: {
      *
      * 数据库默认值：
      */
-    int_arr: ArrayValidator<number[]>;
+    int_arr: ArrayValidator<number[], IntValidator<number>>;
     /**
      * Prisma类型：`Int[]`
      *
      * 数据库默认值：`[]`
      */
-    int_arr_de: ArrayValidator<number[] | Validator.TOptional>;
+    int_arr_de: ArrayValidator<number[] | Validator.TOptional, IntValidator<number>>;
     /**
      * Prisma类型：`Json`
      *
@@ -102,7 +102,11 @@ export declare const prismaInput: {
       | unknown[]
       | {
           [K: string]: unknown;
-        }
+        },
+      [
+        ObjectValidator<Validator.TObject, undefined, undefined>,
+        ArrayValidator<unknown[], undefined>,
+      ]
     >;
     /**
      * Prisma类型：`Json`
@@ -114,7 +118,11 @@ export declare const prismaInput: {
       | Validator.TOptional
       | {
           [K: string]: unknown;
-        }
+        },
+      [
+        ObjectValidator<Validator.TObject, undefined, undefined>,
+        ArrayValidator<unknown[], undefined>,
+      ]
     >;
     /**
      * Prisma类型：`Json`
@@ -126,7 +134,11 @@ export declare const prismaInput: {
       | Validator.TOptional
       | {
           [K: string]: unknown;
-        }
+        },
+      [
+        ObjectValidator<Validator.TObject, undefined, undefined>,
+        ArrayValidator<unknown[], undefined>,
+      ]
     >;
     /**
      * Prisma类型：`Float`
@@ -151,13 +163,13 @@ export declare const prismaInput: {
      *
      * 数据库默认值：
      */
-    flo_arr: ArrayValidator<number[]>;
+    flo_arr: ArrayValidator<number[], NumberValidator<number>>;
     /**
      * Prisma类型：`Float[]`
      *
      * 数据库默认值：`[100.10000000000001]`
      */
-    flo_arr_de: ArrayValidator<number[] | Validator.TOptional>;
+    flo_arr_de: ArrayValidator<number[] | Validator.TOptional, NumberValidator<number>>;
     /**
      * Prisma类型：`String`
      *
@@ -285,15 +297,61 @@ export declare const prismaInput: {
      *
      * 数据库默认值：
      */
-    custom: ObjectValidator<{
-      id: number;
-      name: string;
-      other: {
-        cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
-      } & {
-        abc?: string | null | undefined;
-      };
-    }>;
+    custom: ObjectValidator<
+      {
+        id: number;
+        name: string;
+        other: {
+          cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+        } & {
+          abc?: string | null | undefined;
+        };
+      },
+      {
+        /**
+         * Prisma类型：`Int`
+         *
+         * 数据库默认值：
+         */
+        id: IntValidator<number>;
+        /**
+         * Prisma类型：`String`
+         *
+         * 数据库默认值：
+         */
+        name: StringValidator<string>;
+        /**
+         * Prisma类型：`YourType`
+         *
+         * 数据库默认值：
+         */
+        other: ObjectValidator<
+          {
+            cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+          } & {
+            abc?: string | null | undefined;
+          },
+          {
+            /**
+             * Prisma类型：`String?`
+             *
+             * 数据库默认值：
+             */
+            abc: StringValidator<string | Validator.TOptional | null>;
+            /**
+             * Prisma类型：`Language`
+             *
+             * 数据库默认值：
+             */
+            cde: EnumValidator<
+              'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp'
+            >;
+          },
+          undefined
+        >;
+      },
+      undefined
+    >;
     /**
      * Prisma类型：`MyType?`
      *
@@ -310,7 +368,51 @@ export declare const prismaInput: {
             abc?: string | null | undefined;
           };
         }
-      | null
+      | null,
+      {
+        /**
+         * Prisma类型：`Int`
+         *
+         * 数据库默认值：
+         */
+        id: IntValidator<number>;
+        /**
+         * Prisma类型：`String`
+         *
+         * 数据库默认值：
+         */
+        name: StringValidator<string>;
+        /**
+         * Prisma类型：`YourType`
+         *
+         * 数据库默认值：
+         */
+        other: ObjectValidator<
+          {
+            cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+          } & {
+            abc?: string | null | undefined;
+          },
+          {
+            /**
+             * Prisma类型：`String?`
+             *
+             * 数据库默认值：
+             */
+            abc: StringValidator<string | Validator.TOptional | null>;
+            /**
+             * Prisma类型：`Language`
+             *
+             * 数据库默认值：
+             */
+            cde: EnumValidator<
+              'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp'
+            >;
+          },
+          undefined
+        >;
+      },
+      undefined
     >;
     /**
      * Prisma类型：`MyType[]`
@@ -326,7 +428,62 @@ export declare const prismaInput: {
         } & {
           abc?: string | null | undefined;
         };
-      }[]
+      }[],
+      ObjectValidator<
+        {
+          id: number;
+          name: string;
+          other: {
+            cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+          } & {
+            abc?: string | null | undefined;
+          };
+        },
+        {
+          /**
+           * Prisma类型：`Int`
+           *
+           * 数据库默认值：
+           */
+          id: IntValidator<number>;
+          /**
+           * Prisma类型：`String`
+           *
+           * 数据库默认值：
+           */
+          name: StringValidator<string>;
+          /**
+           * Prisma类型：`YourType`
+           *
+           * 数据库默认值：
+           */
+          other: ObjectValidator<
+            {
+              cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+            } & {
+              abc?: string | null | undefined;
+            },
+            {
+              /**
+               * Prisma类型：`String?`
+               *
+               * 数据库默认值：
+               */
+              abc: StringValidator<string | Validator.TOptional | null>;
+              /**
+               * Prisma类型：`Language`
+               *
+               * 数据库默认值：
+               */
+              cde: EnumValidator<
+                'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp'
+              >;
+            },
+            undefined
+          >;
+        },
+        undefined
+      >
     >;
   }>;
   readonly profile: ValidatorSchema<{
@@ -416,13 +573,13 @@ export declare const prismaOutput: {
      *
      * 数据库默认值：
      */
-    str_arr: ArrayValidator<string[]>;
+    str_arr: ArrayValidator<string[], StringValidator<string>>;
     /**
      * Prisma类型：`String[]`
      *
      * 数据库默认值：`[]`
      */
-    str_arr_de: ArrayValidator<string[]>;
+    str_arr_de: ArrayValidator<string[], StringValidator<string>>;
     /**
      * Prisma类型：`Int`
      *
@@ -446,13 +603,13 @@ export declare const prismaOutput: {
      *
      * 数据库默认值：
      */
-    int_arr: ArrayValidator<number[]>;
+    int_arr: ArrayValidator<number[], IntValidator<number>>;
     /**
      * Prisma类型：`Int[]`
      *
      * 数据库默认值：`[]`
      */
-    int_arr_de: ArrayValidator<number[]>;
+    int_arr_de: ArrayValidator<number[], IntValidator<number>>;
     /**
      * Prisma类型：`Json`
      *
@@ -462,7 +619,11 @@ export declare const prismaOutput: {
       | unknown[]
       | {
           [K: string]: unknown;
-        }
+        },
+      [
+        ObjectValidator<Validator.TObject, undefined, undefined>,
+        ArrayValidator<unknown[], undefined>,
+      ]
     >;
     /**
      * Prisma类型：`Json`
@@ -473,7 +634,11 @@ export declare const prismaOutput: {
       | unknown[]
       | {
           [K: string]: unknown;
-        }
+        },
+      [
+        ObjectValidator<Validator.TObject, undefined, undefined>,
+        ArrayValidator<unknown[], undefined>,
+      ]
     >;
     /**
      * Prisma类型：`Json`
@@ -484,7 +649,11 @@ export declare const prismaOutput: {
       | unknown[]
       | {
           [K: string]: unknown;
-        }
+        },
+      [
+        ObjectValidator<Validator.TObject, undefined, undefined>,
+        ArrayValidator<unknown[], undefined>,
+      ]
     >;
     /**
      * Prisma类型：`Float`
@@ -509,13 +678,13 @@ export declare const prismaOutput: {
      *
      * 数据库默认值：
      */
-    flo_arr: ArrayValidator<number[]>;
+    flo_arr: ArrayValidator<number[], NumberValidator<number>>;
     /**
      * Prisma类型：`Float[]`
      *
      * 数据库默认值：`[100.10000000000001]`
      */
-    flo_arr_de: ArrayValidator<number[]>;
+    flo_arr_de: ArrayValidator<number[], NumberValidator<number>>;
     /**
      * Prisma类型：`String`
      *
@@ -636,27 +805,117 @@ export declare const prismaOutput: {
      *
      * 数据库默认值：
      */
-    custom: ObjectValidator<{
-      id: number;
-      name: string;
-      other: {
-        abc: string | null;
-        cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
-      };
-    }>;
+    custom: ObjectValidator<
+      {
+        id: number;
+        name: string;
+        other: {
+          abc: string | null;
+          cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+        };
+      },
+      {
+        /**
+         * Prisma类型：`Int`
+         *
+         * 数据库默认值：
+         */
+        id: IntValidator<number>;
+        /**
+         * Prisma类型：`String`
+         *
+         * 数据库默认值：
+         */
+        name: StringValidator<string>;
+        /**
+         * Prisma类型：`YourType`
+         *
+         * 数据库默认值：
+         */
+        other: ObjectValidator<
+          {
+            abc: string | null;
+            cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+          },
+          {
+            /**
+             * Prisma类型：`String?`
+             *
+             * 数据库默认值：
+             */
+            abc: StringValidator<string | null>;
+            /**
+             * Prisma类型：`Language`
+             *
+             * 数据库默认值：
+             */
+            cde: EnumValidator<
+              'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp'
+            >;
+          },
+          undefined
+        >;
+      },
+      undefined
+    >;
     /**
      * Prisma类型：`MyType?`
      *
      * 数据库默认值：
      */
-    custom_nu: ObjectValidator<{
-      id: number;
-      name: string;
-      other: {
-        abc: string | null;
-        cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
-      };
-    } | null>;
+    custom_nu: ObjectValidator<
+      {
+        id: number;
+        name: string;
+        other: {
+          abc: string | null;
+          cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+        };
+      } | null,
+      {
+        /**
+         * Prisma类型：`Int`
+         *
+         * 数据库默认值：
+         */
+        id: IntValidator<number>;
+        /**
+         * Prisma类型：`String`
+         *
+         * 数据库默认值：
+         */
+        name: StringValidator<string>;
+        /**
+         * Prisma类型：`YourType`
+         *
+         * 数据库默认值：
+         */
+        other: ObjectValidator<
+          {
+            abc: string | null;
+            cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+          },
+          {
+            /**
+             * Prisma类型：`String?`
+             *
+             * 数据库默认值：
+             */
+            abc: StringValidator<string | null>;
+            /**
+             * Prisma类型：`Language`
+             *
+             * 数据库默认值：
+             */
+            cde: EnumValidator<
+              'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp'
+            >;
+          },
+          undefined
+        >;
+      },
+      undefined
+    >;
     /**
      * Prisma类型：`MyType[]`
      *
@@ -670,7 +929,60 @@ export declare const prismaOutput: {
           abc: string | null;
           cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
         };
-      }[]
+      }[],
+      ObjectValidator<
+        {
+          id: number;
+          name: string;
+          other: {
+            abc: string | null;
+            cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+          };
+        },
+        {
+          /**
+           * Prisma类型：`Int`
+           *
+           * 数据库默认值：
+           */
+          id: IntValidator<number>;
+          /**
+           * Prisma类型：`String`
+           *
+           * 数据库默认值：
+           */
+          name: StringValidator<string>;
+          /**
+           * Prisma类型：`YourType`
+           *
+           * 数据库默认值：
+           */
+          other: ObjectValidator<
+            {
+              abc: string | null;
+              cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+            },
+            {
+              /**
+               * Prisma类型：`String?`
+               *
+               * 数据库默认值：
+               */
+              abc: StringValidator<string | null>;
+              /**
+               * Prisma类型：`Language`
+               *
+               * 数据库默认值：
+               */
+              cde: EnumValidator<
+                'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp'
+              >;
+            },
+            undefined
+          >;
+        },
+        undefined
+      >
     >;
   }>;
   readonly profile: ValidatorSchema<{

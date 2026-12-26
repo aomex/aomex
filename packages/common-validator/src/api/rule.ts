@@ -32,7 +32,12 @@ import {
 } from '../validators';
 import { Validator } from '../base';
 import type { ValidatorSchema } from '../base/validator-schema';
-import { type ValidatorToken, toValidator } from './to-validator';
+import {
+  type NormalizeFieldTable,
+  type NormalizeValidatorToken,
+  type ValidatorToken,
+  toValidator,
+} from './to-validator';
 
 export class Rule {
   static register<T extends Rule, K extends keyof T>(
@@ -54,7 +59,8 @@ export class Rule {
   ): AllOfValidator<
     Validator.Infer<A> &
       Validator.Infer<B> &
-      Union2Intersection<{ [K in keyof T]: Validator.Infer<T[K]> }[number]>
+      Union2Intersection<{ [K in keyof T]: Validator.Infer<T[K]> }[number]>,
+    [A, B, ...T]
   > {
     return new AllOfValidator(rules.map(toValidator) as [Validator, ...Validator[]]);
   }
@@ -83,21 +89,33 @@ export class Rule {
   ): AnyOfValidator<
     | Validator.Infer<A>
     | Validator.Infer<B>
-    | { [K in keyof T]: Validator.Infer<T[K]> }[number]
+    | { [K in keyof T]: Validator.Infer<T[K]> }[number],
+    [A, B, ...T]
   > {
     return new AnyOfValidator(rules.map(toValidator) as [Validator, ...Validator[]]);
   }
 
   array(): ArrayValidator<unknown[]>;
-  array<T extends Validator>(item: T): ArrayValidator<Validator.Infer<T>[]>;
-  array<T extends ValidatorSchema<any>>(item: T): ArrayValidator<Validator.Infer<T>[]>;
+  array<T extends Validator>(item: T): ArrayValidator<Validator.Infer<T>[], T>;
+  array<T extends ValidatorSchema<any>>(
+    item: T,
+  ): ArrayValidator<
+    Validator.Infer<T>[],
+    ObjectValidator<
+      Validator.Infer<T>,
+      T extends ValidatorSchema<infer R> ? R : undefined
+    >
+  >;
   /**
    * 对象验证规则的快捷操作，等价于 `rule.array(rule.object({...}))`；
    * 嵌套裸对象同样会转为 `rule.object`
    */
   array<T extends { [key: string]: ValidatorToken }>(
     ruleObject: T,
-  ): ArrayValidator<Validator.Infer<T>[]>;
+  ): ArrayValidator<
+    Validator.Infer<T>[],
+    ObjectValidator<Validator.Infer<T>, NormalizeFieldTable<T>>
+  >;
   array(values?: ValidatorToken) {
     return new ArrayValidator<any>(toValidator(values));
   }
@@ -112,7 +130,7 @@ export class Rule {
    */
   tuple<const T extends readonly ValidatorToken[]>(
     validators: T,
-  ): TupleValidator<TupleValidator.Infer<T>> {
+  ): TupleValidator<TupleValidator.Infer<T>, undefined, T> {
     return new TupleValidator(validators.map((validator) => toValidator(validator)));
   }
 
@@ -248,13 +266,16 @@ export class Rule {
   object(): ObjectValidator<Validator.TObject>;
   object<T extends ValidatorSchema<any>>(
     properties: T,
-  ): ObjectValidator<Validator.Infer<T>>;
+  ): ObjectValidator<
+    Validator.Infer<T>,
+    T extends ValidatorSchema<infer R> ? R : undefined
+  >;
   /**
    * 字段表可嵌套裸对象，等价于内层再包一层 `rule.object`
    */
   object<T extends { [key: string]: ValidatorToken }>(
     properties: T,
-  ): ObjectValidator<Validator.Infer<T>>;
+  ): ObjectValidator<Validator.Infer<T>, NormalizeFieldTable<T>>;
   object(properties?: ValidatorToken): ObjectValidator<any> {
     if (!properties) return new ObjectValidator();
     return toValidator(properties) as ObjectValidator<any>;
@@ -269,7 +290,11 @@ export class Rule {
    */
   record<V extends ValidatorToken>(
     value: V,
-  ): ObjectValidator<{ [K: string]: Validator.Infer<V> }> {
+  ): ObjectValidator<
+    { [K: string]: Validator.Infer<V> },
+    undefined,
+    NormalizeValidatorToken<V>
+  > {
     return new ObjectValidator().additional({ value });
   }
 
@@ -284,7 +309,8 @@ export class Rule {
   ): OneOfValidator<
     | Validator.Infer<A>
     | Validator.Infer<B>
-    | { [K in keyof T]: Validator.Infer<T[K]> }[number]
+    | { [K in keyof T]: Validator.Infer<T[K]> }[number],
+    [A, B, ...T]
   > {
     return new OneOfValidator(rules.map(toValidator) as [Validator, ...Validator[]]);
   }

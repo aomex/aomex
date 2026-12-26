@@ -27,7 +27,7 @@ export declare namespace ArrayValidator {
   }
 }
 
-export class ArrayValidator<T = unknown[]> extends Validator<T> {
+export class ArrayValidator<T = unknown[], Item = undefined> extends Validator<T> {
   declare protected config: ArrayValidator.Options<T>;
 
   constructor(validator?: Validator) {
@@ -40,19 +40,19 @@ export class ArrayValidator<T = unknown[]> extends Validator<T> {
     docs: Validator.PartialOpenAPISchema,
     mode?: Validator.DocumentMergeMode,
   ) => this;
-  declare public optional: () => ArrayValidator<T | Validator.TOptional>;
-  declare public required: () => ArrayValidator<Exclude<T, Validator.TOptional>>;
-  declare public nullable: () => ArrayValidator<T | null>;
+  declare public optional: () => ArrayValidator<T | Validator.TOptional, Item>;
+  declare public required: () => ArrayValidator<Exclude<T, Validator.TOptional>, Item>;
+  declare public nullable: () => ArrayValidator<T | null, Item>;
   declare public default: (
     array: Validator.ParameterOrFn<T>,
-  ) => ArrayValidator<T | Validator.TDefault>;
+  ) => ArrayValidator<T | Validator.TDefault, Item>;
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
   declare public refine: (
     check: Validator.RefineCheck<T>,
     message?: Validator.RefineMessage<T>,
-  ) => ArrayValidator<T>;
+  ) => ArrayValidator<T, Item>;
 
   /**
    * 强制将`非数组`的值转换成数组类型。控制台命令行和url查询字符串场景下，如果只传了一个元素，则有可能被识别为非数组，而传递多个元素时又变成了数组结构。
@@ -64,12 +64,12 @@ export class ArrayValidator<T = unknown[]> extends Validator<T> {
    *
    * @param separator 分割符号，默认值：`new RegExp('\s*,\s*')`
    */
-  forceToArray(mode: 'separator', separator?: string | RegExp): ArrayValidator<T>;
-  forceToArray(mode: 'block'): ArrayValidator<T>;
+  forceToArray(mode: 'separator', separator?: string | RegExp): ArrayValidator<T, Item>;
+  forceToArray(mode: 'block'): ArrayValidator<T, Item>;
   forceToArray(
     mode: 'separator' | 'block',
     separator?: string | RegExp,
-  ): ArrayValidator<T> {
+  ): ArrayValidator<T, Item> {
     const validator = this.copy();
     validator.config.force = { mode, separator };
     return validator;
@@ -200,7 +200,7 @@ export class ArrayValidator<T = unknown[]> extends Validator<T> {
     return ValidateResult.accept(items);
   }
 
-  declare protected copy: () => ArrayValidator<T>;
+  declare protected copy: () => ArrayValidator<T, Item>;
 
   protected override nested(): Validator[] {
     const { itemValidator } = this.config;
