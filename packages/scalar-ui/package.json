@@ -36,8 +36,7 @@
     "@aomex/web": "^4.0.0"
   },
   "dependencies": {
-    "@aomex/serve-static": "workspace:*",
-    "yaml": "^2.9.1"
+    "@aomex/serve-static": "workspace:*"
   },
   "devDependencies": {
     "@aomex/common": "workspace:*",

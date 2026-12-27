@@ -21,9 +21,7 @@ import { i18n } from '../i18n';
 
 export interface GenerateOpenapiWithSpinnerOptions extends GenerateOpenapiOptions {
   /**
-   * 保存到指定文件。默认值：`openapi.json`
-   * - `*.json` 保存为JSON格式
-   * - `*.yaml` 保存为YAML格式
+   * 保存到指定文件。默认值：`openapi.json`。不以 `.json` 结尾时自动补上该后缀。
    */
   saveToFile?: string;
   /**

@@ -15,7 +15,7 @@ import { asyncapi, type AsyncapiOptions } from '../src/console';
     channels: './src/channels',
     docs: { asyncapi: '3.0.0' },
     commandName: 'asyncapi:admin',
-    saveToFile: 'asyncapi.yaml',
+    saveToFile: 'asyncapi.json',
   };
   void opts;
 }

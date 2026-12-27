@@ -3,12 +3,11 @@ import { serveStatic } from '@aomex/serve-static';
 import type { WebContext, WebMiddleware } from '@aomex/web';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import YAML from 'yaml';
 
 export interface AsyncapiUIOptions {
   /**
    * 文档内容，有三种方式可以提供 AsyncAPI 文档：
-   * 1. 文件路径，支持 json 和 yaml 格式
+   * 1. 文件路径，仅支持 json 格式
    * 2. 传入函数直接生成
    * 3. 利用 `@aomex/asyncapi-generator` 动态生成
    *
@@ -16,7 +15,6 @@ export interface AsyncapiUIOptions {
    * import { generateAsyncapi } from '@aomex/asyncapi-generator';
    *
    * asyncapiUI({ asyncapi: './asyncapi.json' });
-   * asyncapiUI({ asyncapi: './asyncapi.yaml' });
    * asyncapiUI({
    *   asyncapi: () => {
    *     return {
@@ -119,13 +117,8 @@ export const asyncapiUI = (opts: AsyncapiUIOptions): WebMiddleware => {
         specs = JSON.stringify(docs);
       } else {
         const content = await readFile(path.resolve(asyncapi), 'utf8');
-        if (asyncapi.endsWith('.yaml') || asyncapi.endsWith('.yml')) {
-          docs = YAML.parse(content);
-          specs = JSON.stringify(docs);
-        } else {
-          docs = JSON.parse(content);
-          specs = JSON.stringify(docs);
-        }
+        docs = JSON.parse(content);
+        specs = JSON.stringify(docs);
       }
 
       html = await readFile(htmlFile, 'utf8');

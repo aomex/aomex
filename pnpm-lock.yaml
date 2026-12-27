@@ -294,9 +294,6 @@ importers:
       '@stoplight/spectral-rulesets':
         specifier: ^1.23.1
         version: 1.23.1(encoding@0.1.13)
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
     devDependencies:
       '@aomex/common':
         specifier: workspace:*
@@ -313,9 +310,6 @@ importers:
       '@aomex/serve-static':
         specifier: workspace:*
         version: link:../serve-static
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
     devDependencies:
       '@aomex/common':
         specifier: workspace:*
@@ -736,9 +730,6 @@ importers:
       lodash.snakecase:
         specifier: ^4.1.1
         version: 4.1.1
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
     devDependencies:
       '@aomex/common':
         specifier: workspace:*
@@ -832,9 +823,6 @@ importers:
       '@aomex/serve-static':
         specifier: workspace:*
         version: link:../serve-static
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
     devDependencies:
       '@aomex/common':
         specifier: workspace:*
@@ -860,9 +848,6 @@ importers:
       '@aomex/serve-static':
         specifier: workspace:*
         version: link:../serve-static
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
     devDependencies:
       '@aomex/common':
         specifier: workspace:*
@@ -888,9 +873,6 @@ importers:
       '@aomex/serve-static':
         specifier: workspace:*
         version: link:../serve-static
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
     devDependencies:
       '@aomex/common':
         specifier: workspace:*

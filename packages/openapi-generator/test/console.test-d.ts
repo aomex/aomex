@@ -18,7 +18,7 @@ import { openapi, type OpenapiOptions } from '../src/console';
     app: new TestWebApp(),
     docs: { openapi: '3.1.2' },
     commandName: 'openapi:admin',
-    saveToFile: 'openapi.yaml',
+    saveToFile: 'openapi.json',
   };
   void opts;
 }

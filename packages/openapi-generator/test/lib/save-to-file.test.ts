@@ -34,40 +34,30 @@ test('指定文件名', async () => {
   expect(basename(result.dest)).toBe(name);
 });
 
-test('保存为YAML (.yml)', async () => {
-  const result = await saveToFile(
-    document,
-    join(tmpdir(), Math.random() + 'openapi.yml'),
-  );
-
-  expect(result.size).toBe('67B');
-  expect(readFileSync(result.dest, 'utf8')).toMatchInlineSnapshot(`
-    "info:
-      title: foo
-      version: ""
-    paths: {}
-    tags: []
-    openapi: 3.2.1
-    "
-  `);
+test('已是 .json 后缀则保持不变', async () => {
+  const dest = join(tmpdir(), Math.random() + 'openapi.JSON');
+  const result = await saveToFile(document, dest);
+  expect(result.dest).toBe(dest);
+  rmSync(dest);
 });
 
-test('保存为YAML (.yaml)', async () => {
-  const result = await saveToFile(
-    document,
-    join(tmpdir(), Math.random() + 'openapi.yaml'),
-  );
+test('不以 .json 结尾则自动补后缀', async () => {
+  const base = join(tmpdir(), Math.random() + 'openapi');
+  const yamlName = `${base}.yaml`;
+  const ymlName = `${base}.yml`;
 
-  expect(result.size).toBe('67B');
-  expect(readFileSync(result.dest, 'utf8')).toMatchInlineSnapshot(`
-    "info:
-      title: foo
-      version: ""
-    paths: {}
-    tags: []
-    openapi: 3.2.1
-    "
-  `);
+  const noExt = await saveToFile(document, base);
+  expect(noExt.dest).toBe(`${base}.json`);
+  expect(JSON.parse(readFileSync(noExt.dest, 'utf8')).info.title).toBe('foo');
+  rmSync(noExt.dest);
+
+  const yaml = await saveToFile(document, yamlName);
+  expect(yaml.dest).toBe(`${yamlName}.json`);
+  rmSync(yaml.dest);
+
+  const yml = await saveToFile(document, ymlName);
+  expect(yml.dest).toBe(`${ymlName}.json`);
+  rmSync(yml.dest);
 });
 
 test('可以指定权限', async () => {

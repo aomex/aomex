@@ -7,8 +7,6 @@ import supertest from 'supertest';
 import { middleware } from '@aomex/common';
 import { readFileSync } from 'node:fs';
 const openapiJson = path.join(import.meta.dirname, 'fixtures', 'openapi.json');
-const openapiYAML = path.join(import.meta.dirname, 'fixtures', 'openapi.yaml');
-const openapiYML = path.join(import.meta.dirname, 'fixtures', 'openapi.yml');
 
 test('中间件', () => {
   expect(redocUI({ openapi: openapiJson })).toBeInstanceOf(WebMiddleware);
@@ -166,98 +164,6 @@ test('动态返回openapi文档', async () => {
           <head>
             <meta charset="utf-8" />
             <title>a-title</title>
-            <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
-            <meta name="renderer" content="webkit" />
-            <meta
-              name="viewport"
-              content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no"
-            />
-            <style>
-              body {
-                margin: 0;
-                padding: 0;
-              }
-            </style>
-            
-          </head>
-          <body>
-            <div id="redoc-ui"></div>
-            <script type="module">
-              import { init } from './redoc/redoc.standalone.js';
-              init(
-                './redoc/openapi.json',
-                { disableTelemetry: true },
-                document.getElementById('redoc-ui'),
-              );
-            </script>
-          </body>
-        </html>
-        "
-      `);
-    });
-});
-
-test('yaml文档', async () => {
-  const app = new TestWebApp({
-    mount: [redocUI({ openapi: openapiYAML })],
-  });
-  await supertest(app.listen())
-    .get('/redoc')
-    .expect(200)
-    .expect('Content-Type', 'text/html; charset=utf-8')
-    .expect((res) => {
-      expect(res.text).toMatchInlineSnapshot(`
-        "<!doctype html>
-        <html lang="zh-CN">
-          <head>
-            <meta charset="utf-8" />
-            <title>bar</title>
-            <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
-            <meta name="renderer" content="webkit" />
-            <meta
-              name="viewport"
-              content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no"
-            />
-            <style>
-              body {
-                margin: 0;
-                padding: 0;
-              }
-            </style>
-            
-          </head>
-          <body>
-            <div id="redoc-ui"></div>
-            <script type="module">
-              import { init } from './redoc/redoc.standalone.js';
-              init(
-                './redoc/openapi.json',
-                { disableTelemetry: true },
-                document.getElementById('redoc-ui'),
-              );
-            </script>
-          </body>
-        </html>
-        "
-      `);
-    });
-});
-
-test('yml文档', async () => {
-  const app = new TestWebApp({
-    mount: [redocUI({ openapi: openapiYML })],
-  });
-  await supertest(app.listen())
-    .get('/redoc')
-    .expect(200)
-    .expect('Content-Type', 'text/html; charset=utf-8')
-    .expect((res) => {
-      expect(res.text).toMatchInlineSnapshot(`
-        "<!doctype html>
-        <html lang="zh-CN">
-          <head>
-            <meta charset="utf-8" />
-            <title>bar</title>
             <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
             <meta name="renderer" content="webkit" />
             <meta

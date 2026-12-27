@@ -3,12 +3,11 @@ import { serveStatic } from '@aomex/serve-static';
 import type { WebContext, WebMiddleware } from '@aomex/web';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import YAML from 'yaml';
 
 export interface SwaggerUIOptions {
   /**
    * 文档内容，有三种方式可以提供openapi文档：
-   * 1. 文件路径，支持json和yaml格式
+   * 1. 文件路径，仅支持 json 格式
    * 2. 传入函数直接生成
    * 3. 利用`@aomex/openapi-generator`动态生成
    *
@@ -16,7 +15,6 @@ export interface SwaggerUIOptions {
    * import { generateOpenapi } from '@aomex/openapi-generator';
    *
    * swaggerUI({ openapi: './openapi.json' });
-   * swaggerUI({ openapi: './openapi.yaml' });
    * swaggerUI({
    *   openapi: () => {
    *     return {
@@ -117,13 +115,8 @@ export const swaggerUI = (opts: SwaggerUIOptions): WebMiddleware => {
         specs = JSON.stringify(docs);
       } else {
         const content = await readFile(path.resolve(openapi), 'utf8');
-        if (openapi.endsWith('.yaml') || openapi.endsWith('.yml')) {
-          docs = YAML.parse(content);
-          specs = JSON.stringify(docs);
-        } else {
-          docs = JSON.parse(content);
-          specs = JSON.stringify(docs);
-        }
+        docs = JSON.parse(content);
+        specs = JSON.stringify(docs);
       }
 
       html = await readFile(htmlFile, 'utf8');

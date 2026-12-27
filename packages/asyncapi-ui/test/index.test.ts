@@ -8,8 +8,6 @@ import { middleware } from '@aomex/common';
 import { readFileSync } from 'node:fs';
 
 const asyncapiJson = path.join(import.meta.dirname, 'fixtures', 'asyncapi.json');
-const asyncapiYAML = path.join(import.meta.dirname, 'fixtures', 'asyncapi.yaml');
-const asyncapiYML = path.join(import.meta.dirname, 'fixtures', 'asyncapi.yml');
 
 test('中间件', () => {
   expect(asyncapiUI({ asyncapi: asyncapiJson })).toBeInstanceOf(WebMiddleware);
@@ -137,31 +135,6 @@ test('动态返回 AsyncAPI 文档', async () => {
     .expect(200)
     .expect((res) => {
       expect(res.text).toContain('<title>a-title</title>');
-    });
-});
-
-test('yaml 文档', async () => {
-  const app = new TestWebApp({
-    mount: [asyncapiUI({ asyncapi: asyncapiYAML })],
-  });
-  await supertest(app.listen())
-    .get('/asyncapi')
-    .expect(200)
-    .expect('Content-Type', 'text/html; charset=utf-8')
-    .expect((res) => {
-      expect(res.text).toContain('<title>bar</title>');
-    });
-});
-
-test('yml 文档', async () => {
-  const app = new TestWebApp({
-    mount: [asyncapiUI({ asyncapi: asyncapiYML })],
-  });
-  await supertest(app.listen())
-    .get('/asyncapi')
-    .expect(200)
-    .expect((res) => {
-      expect(res.text).toContain('<title>bar</title>');
     });
 });
 

@@ -105,7 +105,7 @@ npm create aomex
 
 | Name                                                    | Version                                                        | Desc                                                     |
 | ------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------- |
-| [openapi-generator](./packages/openapi-generator)       | ![npm](https://img.shields.io/npm/v/@aomex/openapi-generator)  | 根据接口生成 openapi{.json,.yaml} 文件                   |
+| [openapi-generator](./packages/openapi-generator)       | ![npm](https://img.shields.io/npm/v/@aomex/openapi-generator)  | 根据接口生成 openapi.json 文件                           |
 | [swagger-ui](./packages/swagger-ui)                     | ![npm](https://img.shields.io/npm/v/@aomex/swagger-ui)         | swagger 文档渲染网页                                     |
 | [redoc-ui](./packages/redoc-ui)                         | ![npm](https://img.shields.io/npm/v/@aomex/redoc-ui)           | redoc 文档渲染网页                                       |
 | [scalar-ui](./packages/scalar-ui)                       | ![npm](https://img.shields.io/npm/v/@aomex/scalar-ui)          | scalar 文档渲染网页                                      |

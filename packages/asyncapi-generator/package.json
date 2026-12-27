@@ -52,8 +52,7 @@
     "@aomex/internal-file-import": "workspace:*",
     "@aomex/internal-tools": "workspace:*",
     "@stoplight/spectral-core": "^1.24.1",
-    "@stoplight/spectral-rulesets": "^1.23.1",
-    "yaml": "^2.9.1"
+    "@stoplight/spectral-rulesets": "^1.23.1"
   },
   "devDependencies": {
     "@aomex/common": "workspace:*",

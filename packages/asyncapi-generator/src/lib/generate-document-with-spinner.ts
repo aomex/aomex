@@ -18,9 +18,7 @@ import {
 
 export interface GenerateAsyncapiWithSpinnerOptions extends GenerateAsyncapiOptions {
   /**
-   * 保存到指定文件。默认值：`asyncapi.json`
-   * - `*.json` 保存为 JSON
-   * - `*.yaml` / `*.yml` 保存为 YAML
+   * 保存到指定文件。默认值：`asyncapi.json`。不以 `.json` 结尾时自动补上该后缀。
    */
   saveToFile?: string;
   /**
