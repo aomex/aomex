@@ -7,13 +7,21 @@
   },
   "type": "module",
   "types": "src/index.ts",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./console": "./src/console.ts",
+    "./package.json": "./package.json"
+  },
   "publishConfig": {
     "types": "dist/index.d.ts",
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
         "import": "./dist/index.js"
+      },
+      "./console": {
+        "types": "./dist/console.d.ts",
+        "import": "./dist/console.js"
       },
       "./package.json": "./package.json"
     },

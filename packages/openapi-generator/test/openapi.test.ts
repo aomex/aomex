@@ -1,6 +1,6 @@
 import { TestConsoleApp } from '../../console/src/testing';
 import { afterEach, expect, test, vitest } from 'vitest';
-import { openapi } from '../src';
+import { openapi } from '../src/console';
 import { ConsoleMiddleware } from '@aomex/console';
 import { middleware, rule, type OpenAPI } from '@aomex/common';
 import { envelope, formatError } from '@aomex/web';

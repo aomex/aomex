@@ -16,14 +16,14 @@ export const stats = (opts: CronsOptions): ConsoleMiddleware => {
 
       const { port } = opts;
       let timer: NodeJS.Timeout | undefined;
+      // 先建 session，再连 TCP，避免 await 期间错过 error / close
+      const logSession = await terminal.createSession();
       const client = net.createConnection({ port }, () => {
         client.write(COMMAND_CRON_STATS);
         timer = setInterval(() => {
           client.write(COMMAND_CRON_STATS);
         }, 600);
       });
-
-      const logSession = terminal.createSession();
 
       const { resolve, reject, promise } = Promise.withResolvers();
       // 多次resolve不会报错；error / destroy 之后都会走到 close，定时器只在这里清

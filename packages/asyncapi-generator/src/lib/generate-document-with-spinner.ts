@@ -109,7 +109,7 @@ export const generateAsyncapiWithSpinner = async (
 
   if (error) return null;
 
-  const logSession = terminal.createSession();
+  const logSession = await terminal.createSession();
   const { errors, warnings } = context.validateResult;
   for (const item of errors) {
     logSession.update(`  %error% ${formatValidateMessage(item)}`);

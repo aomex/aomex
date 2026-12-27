@@ -17,7 +17,7 @@ export interface AsyncapiOptions extends GenerateAsyncapiWithSpinnerOptions {
  * Console 中间件：生成 AsyncAPI 文档。
  *
  * ```ts
- * import { asyncapi } from '@aomex/asyncapi-generator';
+ * import { asyncapi } from '@aomex/asyncapi-generator/console';
  *
  * asyncapi({
  *   commandName: 'asyncapi',

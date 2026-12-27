@@ -1,8 +1,6 @@
 import { styleText } from 'node:util';
 import symbols from 'log-symbols';
-import ansi from 'ansi-escapes';
 import type tableCJS from 'table';
-import { createLogUpdate } from 'log-update';
 import isUnicodeSupported from 'is-unicode-supported';
 import { stripVTControlCharacters } from 'node:util';
 import { createRequire } from 'node:module';
@@ -87,7 +85,9 @@ class Terminal {
   /**
    * 清除终端屏幕文字，鼠标移到第一行开头
    */
-  clearScreen() {
+  async clearScreen() {
+    // ESM 包按需动态导入，避免影响 node 首次启动时间
+    const { default: ansi } = await import('ansi-escapes');
     process.stdout.write(ansi.clearScreen);
   }
 
@@ -104,7 +104,7 @@ class Terminal {
    * - `%skip%`    灰色跳过小图标 ↓
    *
    * ```typescript
-   * const session = terminal.applySession();
+   * const session = await terminal.createSession();
    *
    * session.update('%loading% 加载中\n  猜猜我是谁');
    * await sleep(1000);
@@ -112,7 +112,9 @@ class Terminal {
    * session.commit();
    * ```
    */
-  createSession() {
+  async createSession() {
+    // ESM 包按需动态导入，避免影响 node 首次启动时间
+    const { createLogUpdate } = await import('log-update');
     const supportUnicode = isUnicodeSupported();
     const logSession = createLogUpdate(process.stdout);
     const loadingFrames = supportUnicode
@@ -212,7 +214,7 @@ class Terminal {
     { context: Context } & ({ error: Error | null } | { errors: Error[] | null })
   > {
     const { concurrent = false } = opts;
-    const log = this.createSession();
+    const log = await this.createSession();
     const tasks = _tasks.map((task) => {
       return { ...task, suffix: '', status: 'prepare' as TaskStatus };
     });

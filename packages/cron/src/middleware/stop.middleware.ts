@@ -15,11 +15,11 @@ export const stop = (opts: CronsOptions): ConsoleMiddleware => {
       ctx.commandMatched = true;
 
       const { port } = opts;
+      // 先建 session，再连 TCP，避免 await 期间错过 error / close
+      const logSession = await terminal.createSession();
       const client = net.createConnection({ port }, () => {
         client.write(COMMAND_CRON_STOP);
       });
-
-      const logSession = terminal.createSession();
       let initialized = false;
       let runners: {
         cpu: number;

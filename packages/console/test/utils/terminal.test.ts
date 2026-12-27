@@ -1,7 +1,8 @@
-import { describe, expect, test, vitest } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vitest } from 'vitest';
 import { terminal } from '../../src';
 import { styleText } from 'util';
 import sleep from 'sleep-promise';
+import symbols from 'log-symbols';
 
 test('生成表格', () => {
   expect(
@@ -82,22 +83,168 @@ test('删除样式', () => {
   expect(terminal.stripStyle(styleText('red', '放学别跑'))).toBe('放学别跑');
 });
 
-test('createSession 可刷新并持久化输出', async () => {
-  const writes: string[] = [];
-  const spy = vitest.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
-    writes.push(String(chunk));
-    return true;
+test('清屏会写入控制序列', async () => {
+  const spy = vitest.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  await terminal.clearScreen();
+  expect(spy).toHaveBeenCalled();
+  spy.mockRestore();
+});
+
+const unicodeEnvKeys = [
+  'TERM',
+  'TERM_PROGRAM',
+  'WT_SESSION',
+  'TERMINUS_SUBLIME',
+  'ConEmuTask',
+  'TERMINAL_EMULATOR',
+] as const;
+
+const snapshotUnicodeEnv = () => {
+  const snapshot: Record<(typeof unicodeEnvKeys)[number], string | undefined> = {
+    TERM: process.env['TERM'],
+    TERM_PROGRAM: process.env['TERM_PROGRAM'],
+    WT_SESSION: process.env['WT_SESSION'],
+    TERMINUS_SUBLIME: process.env['TERMINUS_SUBLIME'],
+    ConEmuTask: process.env['ConEmuTask'],
+    TERMINAL_EMULATOR: process.env['TERMINAL_EMULATOR'],
+  };
+  return snapshot;
+};
+
+const restoreUnicodeEnv = (
+  snapshot: Record<(typeof unicodeEnvKeys)[number], string | undefined>,
+) => {
+  for (const key of unicodeEnvKeys) {
+    const value = snapshot[key];
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+};
+
+const setUnicodeSupport = (supported: boolean) => {
+  if (process.platform !== 'win32') {
+    process.env['TERM'] = supported ? 'xterm-256color' : 'linux';
+    return;
+  }
+  if (supported) {
+    process.env['WT_SESSION'] = '1';
+    return;
+  }
+  for (const key of unicodeEnvKeys) {
+    delete process.env[key];
+  }
+};
+
+describe('createSession', () => {
+  let writes: string[] = [];
+  let spy: ReturnType<typeof vitest.spyOn>;
+  let envSnapshot: ReturnType<typeof snapshotUnicodeEnv>;
+
+  beforeEach(() => {
+    envSnapshot = snapshotUnicodeEnv();
+    writes = [];
+    spy = vitest.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+      writes.push(String(chunk));
+      return true;
+    });
   });
 
-  const session = terminal.createSession();
-  session.update('hello');
-  expect(writes.some((chunk) => chunk.includes('hello'))).toBeTruthy();
+  afterEach(() => {
+    spy.mockRestore();
+    restoreUnicodeEnv(envSnapshot);
+    vitest.useRealTimers();
+  });
 
-  session.update('%success% done');
-  session.commit();
-  expect(terminal.stripStyle(writes.join(''))).toContain('done');
+  test('可刷新并持久化输出', async () => {
+    const session = await terminal.createSession();
+    session.update('hello');
+    expect(writes.some((chunk) => chunk.includes('hello'))).toBeTruthy();
 
-  spy.mockRestore();
+    session.update('%success% done');
+    session.commit();
+    expect(terminal.stripStyle(writes.join(''))).toContain('done');
+  });
+
+  test('相同文字不重复刷新', async () => {
+    const session = await terminal.createSession();
+    session.update('hello');
+    const count = writes.length;
+    session.update('hello');
+    expect(writes.length).toBe(count);
+    session.commit();
+  });
+
+  test('占位符会替换为对应图标', async () => {
+    setUnicodeSupport(true);
+    const session = await terminal.createSession();
+    session.update('%success% %error% %warning% %info% %skip% %prepare%');
+    const text = terminal.stripStyle(writes.join(''));
+    expect(text).not.toContain('%success%');
+    expect(text).not.toContain('%error%');
+    expect(text).not.toContain('%warning%');
+    expect(text).not.toContain('%info%');
+    expect(text).not.toContain('%skip%');
+    expect(text).not.toContain('%prepare%');
+    expect(text).toContain(terminal.stripStyle(symbols.success));
+    expect(text).toContain(terminal.stripStyle(symbols.error));
+    expect(text).toContain(terminal.stripStyle(symbols.warning));
+    expect(text).toContain(terminal.stripStyle(symbols.info));
+    expect(text).toContain('↓');
+    expect(text).toContain('◼');
+    session.commit();
+  });
+
+  test('不支持 Unicode 时使用 ASCII 图标', async () => {
+    setUnicodeSupport(false);
+    const session = await terminal.createSession();
+    session.update('%skip% %prepare% %loading%');
+    const text = terminal.stripStyle(writes.join(''));
+    expect(text).toContain('-');
+    expect(text).toContain('.');
+    session.commit();
+  });
+
+  test('loading 会定时切换帧，重复 loading 共用同一个 timer', async () => {
+    setUnicodeSupport(true);
+    vitest.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const setIntervalSpy = vitest.spyOn(globalThis, 'setInterval');
+    const session = await terminal.createSession();
+
+    session.update('%loading% wait');
+    expect(terminal.stripStyle(writes.join(''))).toContain('⠋');
+
+    session.update('%loading% still');
+    expect(setIntervalSpy).toHaveBeenCalledTimes(1);
+
+    vitest.advanceTimersByTime(80);
+    expect(terminal.stripStyle(writes.join(''))).toContain('⠙');
+
+    vitest.advanceTimersByTime(80 * 9);
+    expect(terminal.stripStyle(writes.join(''))).toContain('⠋ still');
+
+    session.update('done');
+    const afterStop = writes.length;
+    vitest.advanceTimersByTime(160);
+    expect(writes.length).toBe(afterStop);
+
+    session.commit();
+    setIntervalSpy.mockRestore();
+  });
+
+  test('ASCII loading 帧会循环', async () => {
+    setUnicodeSupport(false);
+    vitest.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const session = await terminal.createSession();
+    session.update('%loading% wait');
+    expect(terminal.stripStyle(writes.join(''))).toContain('-');
+
+    vitest.advanceTimersByTime(80);
+    expect(terminal.stripStyle(writes.join(''))).toContain('\\');
+
+    vitest.advanceTimersByTime(80 * 3);
+    expect(terminal.stripStyle(writes.at(-1) ?? '')).toContain('-');
+    session.commit();
+  });
 });
 
 describe('流程动画', () => {
@@ -313,5 +460,24 @@ describe('流程动画', () => {
         "error": null,
       }
     `);
+  });
+
+  test('可读写任务标题与后缀', async () => {
+    const result = await terminal.runTasks<{ value: string }>([
+      {
+        title: 'old',
+        async task(ctx, task) {
+          ctx.value = `${task.title}|${task.suffix}`;
+          task.title = 'new';
+          task.suffix = 'ok';
+          ctx.value += `-${task.title}|${task.suffix}`;
+        },
+      },
+    ]);
+
+    expect(result).toEqual({
+      context: { value: 'old|-new|ok' },
+      error: null,
+    });
   });
 });
