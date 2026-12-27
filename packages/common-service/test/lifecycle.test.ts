@@ -31,6 +31,70 @@ test('registerLifecycle：返回 onInit 完成的 Promise', async () => {
   expect(order).toEqual(['init', 'destroy']);
 });
 
+test('registerLifecycle：onInit / onDestroy 可返回任意同步值', async () => {
+  const order: string[] = [];
+  await registerLifecycle({
+    onInit: () => {
+      order.push('init');
+      return { client: true };
+    },
+    onDestroy: () => {
+      order.push('destroy');
+      return 1;
+    },
+  });
+  expect(order).toEqual(['init']);
+  await internalDestroyServices();
+  expect(order).toEqual(['init', 'destroy']);
+});
+
+test('registerLifecycle：onInit 返回 Promise<非 void> 时仍等待兑现', async () => {
+  let resolved = false;
+  const ready = registerLifecycle({
+    onInit: async () => {
+      await sleep(10);
+      resolved = true;
+      return { ok: true };
+    },
+    onDestroy: async () => 'done',
+  });
+  expect(resolved).toBe(false);
+  await ready;
+  expect(resolved).toBe(true);
+});
+
+test('registerLifecycle：onInit 返回 thenable 时仍等待兑现', async () => {
+  let resolved = false;
+  await registerLifecycle({
+    onInit: () => ({
+      then(onfulfilled?: ((value: { ok: true }) => unknown) | null) {
+        return sleep(10).then(() => {
+          resolved = true;
+          return onfulfilled?.({ ok: true });
+        });
+      },
+    }),
+    onDestroy: noop,
+  });
+  expect(resolved).toBe(true);
+});
+
+test('internalDestroyServices：onDestroy 返回 Promise<非 void> 时仍等待兑现', async () => {
+  let destroyed = false;
+  await registerLifecycle({
+    onInit: noop,
+    onDestroy: async () => {
+      await sleep(10);
+      destroyed = true;
+      return { closed: true };
+    },
+  });
+  const destroying = internalDestroyServices();
+  expect(destroyed).toBe(false);
+  await destroying;
+  expect(destroyed).toBe(true);
+});
+
 test('registerLifecycle：onInit 失败不登记 onDestroy', async () => {
   let destroyed = 0;
   await expect(

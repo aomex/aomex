@@ -1,8 +1,8 @@
 export type LifecycleHooks = {
-  /** 登记时立即执行；失败则不会进入销毁队列 */
-  onInit: () => void | Promise<void>;
-  /** 在 `internalDestroyServices` 时与服务一并执行，执行后移除登记 */
-  onDestroy: () => void | Promise<void>;
+  /** 登记时立即执行；失败则不会进入销毁队列。返回值会被忽略，可为任意值或 Promise */
+  onInit: () => unknown;
+  /** 在 `internalDestroyServices` 时与服务一并执行，执行后移除登记。返回值会被忽略，可为任意值或 Promise */
+  onDestroy: () => unknown;
 };
 
 type LifecycleEntry = Pick<LifecycleHooks, 'onDestroy'>;
@@ -14,8 +14,8 @@ let destroying: Promise<void> | null = null;
 /**
  * 注册进程级生命周期钩子（不进入 `services` 袋）。
  *
- * - `onInit`：立即执行；返回的 Promise 在其完成后兑现
- * - `onDestroy`：由 `WebApp` / `ConsoleApp` 关停时经无参 `internalDestroyServices` 触发，并移除登记（`ConsoleApp` 含显式 `exit()`）
+ * - `onInit`：立即执行；返回值忽略。若返回 Promise / thenable，会等其兑现
+ * - `onDestroy`：由 `WebApp` / `ConsoleApp` 关停时经无参 `internalDestroyServices` 触发，并移除登记（`ConsoleApp` 含显式 `exit()`）。返回值忽略；若返回 Promise / thenable，会等其兑现
  *
  * 库内自建资源（如 Redis store）应在构造时自动调用；业务侧 Prisma 等也可直接登记。
  *

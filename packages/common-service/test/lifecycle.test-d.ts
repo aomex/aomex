@@ -4,12 +4,15 @@ import { registerLifecycle, type LifecycleHooks } from '../src';
 expectType<
   TypeEqual<
     {
-      onInit: () => void | Promise<void>;
-      onDestroy: () => void | Promise<void>;
+      onInit: () => unknown;
+      onDestroy: () => unknown;
     },
     LifecycleHooks
   >
 >(true);
+
+expectType<TypeEqual<unknown, ReturnType<LifecycleHooks['onInit']>>>(true);
+expectType<TypeEqual<unknown, ReturnType<LifecycleHooks['onDestroy']>>>(true);
 
 const ready = registerLifecycle({
   onInit: () => {},
@@ -20,6 +23,73 @@ expectType<TypeEqual<Promise<void>, typeof ready>>(true);
 await registerLifecycle({
   onInit: async () => {},
   onDestroy: async () => {},
+});
+
+await registerLifecycle({
+  onInit: () => 1,
+  onDestroy: () => 2,
+});
+
+await registerLifecycle({
+  onInit: () => 'ready',
+  onDestroy: () => 'done',
+});
+
+await registerLifecycle({
+  onInit: () => true,
+  onDestroy: () => false,
+});
+
+await registerLifecycle({
+  onInit: () => 1n,
+  onDestroy: () => 2n,
+});
+
+await registerLifecycle({
+  onInit: () => Symbol('init'),
+  onDestroy: () => Symbol('destroy'),
+});
+
+await registerLifecycle({
+  onInit: () => ({ client: true }),
+  onDestroy: () => ({ closed: true }),
+});
+
+await registerLifecycle({
+  onInit: () => [1, 2],
+  onDestroy: () => ['ok'],
+});
+
+await registerLifecycle({
+  onInit: () => null,
+  onDestroy: () => null,
+});
+
+await registerLifecycle({
+  onInit: () => undefined,
+  onDestroy: () => undefined,
+});
+
+await registerLifecycle({
+  onInit: () => Promise.resolve({ client: true }),
+  onDestroy: () => Promise.resolve(1),
+});
+
+await registerLifecycle({
+  onInit: async () => 'ready',
+  onDestroy: async () => ({ closed: true }),
+});
+
+await registerLifecycle({
+  onInit: () => Promise.resolve(null),
+  onDestroy: async () => undefined,
+});
+
+declare const initThenable: PromiseLike<{ ok: true }>;
+declare const destroyThenable: PromiseLike<number>;
+await registerLifecycle({
+  onInit: () => initThenable,
+  onDestroy: () => destroyThenable,
 });
 
 // @ts-expect-error 空对象缺少必填钩子
