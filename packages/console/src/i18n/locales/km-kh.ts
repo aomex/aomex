@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'បង្ហាញលេខកំណែរបស់ {{scriptName}}',
     no_usage: 'ការប្រើប្រាស់ពាក្យបញ្ជា "{{command}}" មិនអាចរកឃើញទេ។',
   },
+  prompt: {
+    not_tty: 'ការសួរអន្តរកម្មត្រូវការ TTY stdin ដែលគាំទ្រ raw mode',
+    interrupted: 'ត្រូវបានផ្អាក',
+    min_selected: 'ជ្រើសរើសយ៉ាងហោចណាស់ {{min}} ធាតុ',
+    max_selected: 'ជ្រើសរើសបានច្រើនបំផុត {{max}} ធាតុ',
+  },
 });

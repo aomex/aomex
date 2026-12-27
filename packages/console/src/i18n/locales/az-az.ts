@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: '{{scriptName}} versiya nömrəsini göstərin',
     no_usage: '"{{command}}" əmrinin istifadəsini tapmaq mümkün deyil',
   },
+  prompt: {
+    not_tty: 'İnteraktiv sorğular raw mode dəstəkləyən TTY stdin tələb edir',
+    interrupted: 'Kəsildi',
+    min_selected: 'Ən azı {{min}} element seçin',
+    max_selected: 'Ən çoxu {{max}} element seçin',
+  },
 });

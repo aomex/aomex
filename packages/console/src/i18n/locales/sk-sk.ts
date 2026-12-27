@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'Zobrazte číslo verzie {{scriptName}}',
     no_usage: 'Nie je možné nájsť použitie príkazu "{{command}}".',
   },
+  prompt: {
+    not_tty: 'Interaktívne výzvy vyžadujú TTY stdin s podporou raw mode',
+    interrupted: 'Prerušené',
+    min_selected: 'Vyberte aspoň {{min}} položiek',
+    max_selected: 'Vyberte najviac {{max}} položiek',
+  },
 });

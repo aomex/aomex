@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'Kuvage {{scriptName}} versiooninumber',
     no_usage: 'Käsu "{{command}}" kasutamist ei leitud',
   },
+  prompt: {
+    not_tty: 'Interaktiivsed viibad vajavad raw mode toega TTY stdin-i',
+    interrupted: 'Katkestatud',
+    min_selected: 'Valige vähemalt {{min}} üksust',
+    max_selected: 'Valige kuni {{max}} üksust',
+  },
 });

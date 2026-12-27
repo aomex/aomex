@@ -12,4 +12,11 @@ export default I18n.satisfies(zh).define({
     version: 'ژمارەی وەشانی {{scriptName}} پیشان بدە',
     no_usage: 'بەکارهێنانی فرمانی "{{command}}" نادۆزرێتەوە',
   },
+  prompt: {
+    not_tty:
+      'داواکارییە کارلێکەرەکان پێویستیان بە TTY stdin هەیە کە raw mode پشتگیری بکات',
+    interrupted: 'پچڕا',
+    min_selected: 'لانیکەم {{min}} دانە هەڵبژێرە',
+    max_selected: 'زۆرترین {{max}} دانە هەڵبژێرە',
+  },
 });

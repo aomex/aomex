@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'Rodyti {{scriptName}} versijos numerį',
     no_usage: 'Nepavyko rasti komandos „{{command}}“ naudojimo',
   },
+  prompt: {
+    not_tty: 'Interaktyvioms užklausoms reikia TTY stdin, palaikančio raw mode',
+    interrupted: 'Nutraukta',
+    min_selected: 'Pasirinkite bent {{min}} elementus',
+    max_selected: 'Pasirinkite daugiausia {{max}} elementus',
+  },
 });

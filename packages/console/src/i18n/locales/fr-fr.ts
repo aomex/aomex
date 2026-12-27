@@ -12,4 +12,11 @@ export default I18n.satisfies(zh).define({
     version: 'Afficher le numéro de version de {{scriptName}}',
     no_usage: 'L\'utilisation de la commande "{{command}}" est introuvable',
   },
+  prompt: {
+    not_tty:
+      'Les invites interactives nécessitent une entrée standard TTY prenant en charge le mode brut',
+    interrupted: 'Interrompu',
+    min_selected: 'Sélectionnez au moins {{min}} éléments',
+    max_selected: 'Sélectionnez au plus {{max}} éléments',
+  },
 });

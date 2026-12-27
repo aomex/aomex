@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: '{{scriptName}} کا ورژن نمبر دکھائیں۔',
     no_usage: '"{{command}}" کمانڈ کا استعمال نہیں مل سکتا',
   },
+  prompt: {
+    not_tty: 'انٹرایکٹو پرامپٹ کے لیے raw mode والے TTY stdin درکار ہے',
+    interrupted: 'روک دیا گیا',
+    min_selected: 'کم از کم {{min}} آئٹمز منتخب کریں',
+    max_selected: 'زیادہ سے زیادہ {{max}} آئٹمز منتخب کریں',
+  },
 });

@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'Hejmara guhertoya {{scriptName}} nîşan bide',
     no_usage: 'Bikaranîna fermana "{{command}}" nayê dîtin',
   },
+  prompt: {
+    not_tty: 'Daxwazên înteraktîf TTY stdin dixwazin ku raw mode piştgirî bike',
+    interrupted: 'Hate birîn',
+    min_selected: 'Bi kêmî {{min}} hêmanan hilbijêre',
+    max_selected: 'Herî zêde {{max}} hêmanan hilbijêre',
+  },
 });

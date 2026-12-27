@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'Hiển thị số phiên bản của {{scriptName}}',
     no_usage: 'Không thể tìm thấy cách sử dụng lệnh "{{command}}"',
   },
+  prompt: {
+    not_tty: 'Lời nhắc tương tác cần stdin TTY hỗ trợ raw mode',
+    interrupted: 'Đã bị ngắt',
+    min_selected: 'Chọn ít nhất {{min}} mục',
+    max_selected: 'Chọn tối đa {{max}} mục',
+  },
 });

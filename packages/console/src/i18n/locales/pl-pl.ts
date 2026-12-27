@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'Wyświetl numer wersji {{scriptName}}',
     no_usage: 'Nie można znaleźć użycia polecenia „{{command}}”.',
   },
+  prompt: {
+    not_tty: 'Interaktywne monity wymagają standardowego wejścia TTY z trybem raw',
+    interrupted: 'Przerwano',
+    min_selected: 'Wybierz co najmniej {{min}} pozycji',
+    max_selected: 'Można wybrać najwyżej {{max}} pozycji',
+  },
 });

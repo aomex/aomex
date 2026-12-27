@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: '{{scriptName}} wersiýa belgisini görkeziň',
     no_usage: '"{{command}}" buýrugynyň ulanylyşyny tapyp bolmaýar',
   },
+  prompt: {
+    not_tty: 'Interaktiw soraglar raw mode goldaýan TTY stdin talap edýär',
+    interrupted: 'Kesildi',
+    min_selected: 'Iň azyndan {{min}} element saýlaň',
+    max_selected: 'Iň köp {{max}} element saýlaň',
+  },
 });

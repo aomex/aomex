@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'Geef het versienummer van {{scriptName}} weer',
     no_usage: 'Het gebruik van het commando "{{command}}" kan niet worden gevonden',
   },
+  prompt: {
+    not_tty: 'Interactieve prompts vereisen een TTY-standaardinvoer met raw mode',
+    interrupted: 'Onderbroken',
+    min_selected: 'Selecteer minstens {{min}} items',
+    max_selected: 'Selecteer maximaal {{max}} items',
+  },
 });

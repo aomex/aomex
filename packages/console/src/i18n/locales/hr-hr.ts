@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'Prikažite broj verzije {{scriptName}}',
     no_usage: 'Nije moguće pronaći upotrebu naredbe "{{command}}".',
   },
+  prompt: {
+    not_tty: 'Interaktivni upiti zahtijevaju TTY stdin s podrškom za raw mode',
+    interrupted: 'Prekinuto',
+    min_selected: 'Odaberite najmanje {{min}} stavki',
+    max_selected: 'Odaberite najviše {{max}} stavki',
+  },
 });

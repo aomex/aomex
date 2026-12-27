@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: '{{scriptName}}-ൻ്റെ പതിപ്പ് നമ്പർ പ്രദർശിപ്പിക്കുക',
     no_usage: '"{{command}}" എന്ന കമാൻഡിൻ്റെ ഉപയോഗം കണ്ടെത്താനായില്ല',
   },
+  prompt: {
+    not_tty: 'ഇന്ററാക്ടീവ് പ്രോംപ്റ്റുകൾക്ക് raw mode പിന്തുണയുള്ള TTY stdin ആവശ്യമാണ്',
+    interrupted: 'തടസ്സപ്പെട്ടു',
+    min_selected: 'കുറഞ്ഞത് {{min}} ഇനങ്ങൾ തിരഞ്ഞെടുക്കുക',
+    max_selected: 'പരമാവധി {{max}} ഇനങ്ങൾ തിരഞ്ഞെടുക്കുക',
+  },
 });

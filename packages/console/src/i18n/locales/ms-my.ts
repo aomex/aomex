@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'Paparkan nombor versi {{scriptName}}',
     no_usage: 'Penggunaan arahan "{{command}}" tidak dapat ditemui',
   },
+  prompt: {
+    not_tty: 'Gesaan interaktif memerlukan stdin TTY yang menyokong raw mode',
+    interrupted: 'Diganggu',
+    min_selected: 'Pilih sekurang-kurangnya {{min}} item',
+    max_selected: 'Pilih paling banyak {{max}} item',
+  },
 });

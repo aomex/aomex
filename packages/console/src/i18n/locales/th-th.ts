@@ -11,4 +11,10 @@ export default I18n.satisfies(zh).define({
     version: 'แสดงหมายเลขเวอร์ชั่นของ {{scriptName}}',
     no_usage: 'ไม่พบการใช้คำสั่ง "{{command}}"',
   },
+  prompt: {
+    not_tty: 'พรอมต์แบบโต้ตอบต้องใช้ stdin แบบ TTY ที่เข้าสู่ raw mode ได้',
+    interrupted: 'ถูกขัดจังหวะ',
+    min_selected: 'เลือกอย่างน้อย {{min}} รายการ',
+    max_selected: 'เลือกได้สูงสุด {{max}} รายการ',
+  },
 });

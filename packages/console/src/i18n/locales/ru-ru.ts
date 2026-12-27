@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'Отображение номера версии {{scriptName}}',
     no_usage: 'Использование команды «{{command}}» не обнаружено.',
   },
+  prompt: {
+    not_tty: 'Интерактивные подсказки требуют TTY stdin с поддержкой raw mode',
+    interrupted: 'Прервано',
+    min_selected: 'Выберите не менее {{min}} пунктов',
+    max_selected: 'Можно выбрать не более {{max}} пунктов',
+  },
 });

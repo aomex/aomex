@@ -11,4 +11,10 @@ export const en = I18n.satisfies(zh).define({
     version: 'Show the version of {{scriptName}}',
     no_usage: 'No usage found for command "{{command}}"',
   },
+  prompt: {
+    not_tty: 'Interactive prompts require a TTY stdin that supports raw mode',
+    interrupted: 'Interrupted',
+    min_selected: 'Select at least {{min}} items',
+    max_selected: 'Select at most {{max}} items',
+  },
 });

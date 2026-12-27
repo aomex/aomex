@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: '{{scriptName}} चा आवृत्ती क्रमांक प्रदर्शित करा',
     no_usage: '"{{command}}" कमांडचा वापर आढळू शकत नाही',
   },
+  prompt: {
+    not_tty: 'इंटरॅक्टिव्ह प्रॉम्प्टसाठी raw mode असलेला TTY stdin आवश्यक आहे',
+    interrupted: 'व्यत्यय आला',
+    min_selected: 'किमान {{min}} आयटम निवडा',
+    max_selected: 'कमाल {{max}} आयटम निवडा',
+  },
 });

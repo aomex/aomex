@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'Vis versionsnummeret for {{scriptName}}',
     no_usage: 'Brugen af kommandoen "{{command}}" kan ikke findes',
   },
+  prompt: {
+    not_tty: 'Interaktive prompts kræver en TTY-stdin, der understøtter raw mode',
+    interrupted: 'Afbrudt',
+    min_selected: 'Vælg mindst {{min}} elementer',
+    max_selected: 'Vælg højst {{max}} elementer',
+  },
 });

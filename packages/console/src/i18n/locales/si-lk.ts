@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: '{{scriptName}} හි අනුවාද අංකය පෙන්වන්න',
     no_usage: '"{{command}}" විධානයේ භාවිතය සොයාගත නොහැක',
   },
+  prompt: {
+    not_tty: 'අන්තර්ක්‍රියාකාරී විමසුම් සඳහා raw mode සහාය ඇති TTY stdin අවශ්‍යයි',
+    interrupted: 'බාධා විය',
+    min_selected: 'අවම වශයෙන් {{min}} අයිතම තෝරන්න',
+    max_selected: 'උපරිම {{max}} අයිතම තෝරන්න',
+  },
 });

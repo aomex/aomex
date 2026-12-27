@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: '{{scriptName}} இன் பதிப்பு எண்ணைக் காண்பி',
     no_usage: '"{{command}}" கட்டளையின் பயன்பாட்டைக் கண்டறிய முடியவில்லை',
   },
+  prompt: {
+    not_tty: 'ஊடாடும் கேள்விகளுக்கு raw mode ஆதரவுள்ள TTY stdin தேவை',
+    interrupted: 'குறுக்கிடப்பட்டது',
+    min_selected: 'குறைந்தது {{min}} உருப்படிகளைத் தேர்ந்தெடுக்கவும்',
+    max_selected: 'அதிகபட்சம் {{max}} உருப்படிகளைத் தேர்ந்தெடுக்கவும்',
+  },
 });

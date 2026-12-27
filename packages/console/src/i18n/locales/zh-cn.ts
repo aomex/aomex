@@ -10,4 +10,10 @@ export const zh = I18n.define({
     version: '显示 {{scriptName}} 的版本号',
     no_usage: '找不到命令「{{command}}」的用法',
   },
+  prompt: {
+    not_tty: '交互提示需要可进入原始模式的 TTY 标准输入',
+    interrupted: '已中断',
+    min_selected: '至少选择 {{min}} 项',
+    max_selected: '最多选择 {{max}} 项',
+  },
 });

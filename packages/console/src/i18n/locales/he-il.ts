@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'הצג את מספר הגרסה של {{scriptName}}',
     no_usage: 'לא ניתן למצוא את השימוש בפקודה "{{command}}".',
   },
+  prompt: {
+    not_tty: 'הנחיות אינטראקטיביות דורשות קלט TTY שתומך במצב raw',
+    interrupted: 'הופסק',
+    min_selected: 'יש לבחור לפחות {{min}} פריטים',
+    max_selected: 'ניתן לבחור לכל היותר {{max}} פריטים',
+  },
 });

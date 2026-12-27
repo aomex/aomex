@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'Visa versionsnumret för {{scriptName}}',
     no_usage: 'Användningen av kommandot "{{command}}" kan inte hittas',
   },
+  prompt: {
+    not_tty: 'Interaktiva frågor kräver en TTY-stdin som stöder raw mode',
+    interrupted: 'Avbruten',
+    min_selected: 'Välj minst {{min}} objekt',
+    max_selected: 'Välj högst {{max}} objekt',
+  },
 });

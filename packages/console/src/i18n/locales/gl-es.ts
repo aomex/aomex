@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'Mostra o número de versión de {{scriptName}}',
     no_usage: 'Non se pode atopar o uso do comando "{{command}}".',
   },
+  prompt: {
+    not_tty: 'Os avisos interactivos requiren unha entrada TTY con modo raw',
+    interrupted: 'Interrompido',
+    min_selected: 'Selecciona polo menos {{min}} elementos',
+    max_selected: 'Selecciona como máximo {{max}} elementos',
+  },
 });

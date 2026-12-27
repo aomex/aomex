@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'Bistaratu {{scriptName}}ren bertsio-zenbakia',
     no_usage: 'Ezin da aurkitu "{{command}}" komandoaren erabilera',
   },
+  prompt: {
+    not_tty: 'Gonbidapen interaktiboek raw mode onartzen duen TTY stdin behar dute',
+    interrupted: 'Eten da',
+    min_selected: 'Hautatu gutxienez {{min}} elementu',
+    max_selected: 'Hautatu gehienez {{max}} elementu',
+  },
 });

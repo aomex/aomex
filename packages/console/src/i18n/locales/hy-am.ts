@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'Ցուցադրել {{scriptName}}-ի տարբերակի համարը',
     no_usage: '«{{command}}» հրամանի օգտագործումը հնարավոր չէ գտնել',
   },
+  prompt: {
+    not_tty: 'Ինտերակտիվ հուշումների համար անհրաժեշտ է raw mode աջակցող TTY stdin',
+    interrupted: 'Ընդհատված է',
+    min_selected: 'Ընտրեք առնվազն {{min}} տարր',
+    max_selected: 'Ընտրեք առավելագույնը {{max}} տարր',
+  },
 });

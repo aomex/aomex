@@ -11,4 +11,10 @@ export default I18n.satisfies(zh).define({
     version: '{{scriptName}} ဗားရှင်းနံပါတ်ကို ပြသပါ။',
     no_usage: '"{{command}}" အမိန့်ကိုအသုံးပြုမှုကို ရှာမတွေ့ပါ။',
   },
+  prompt: {
+    not_tty: 'အပြန်အလှန် prompt များအတွက် raw mode ပံ့ပိုးသော TTY stdin လိုအပ်သည်',
+    interrupted: 'ရပ်တန့်သွားသည်',
+    min_selected: 'အနည်းဆုံး {{min}} ခု ရွေးပါ',
+    max_selected: 'အများဆုံး {{max}} ခု ရွေးပါ',
+  },
 });

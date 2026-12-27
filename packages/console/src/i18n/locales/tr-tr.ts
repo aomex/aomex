@@ -12,4 +12,11 @@ export default I18n.satisfies(zh).define({
     version: '{{scriptName}} sürüm numarasını görüntüle',
     no_usage: '"{{command}}" komutunun kullanımı bulunamadı',
   },
+  prompt: {
+    not_tty:
+      'Etkileşimli istemler, raw mode destekleyen bir TTY standart girdi gerektirir',
+    interrupted: 'Kesildi',
+    min_selected: 'En az {{min}} öğe seçin',
+    max_selected: 'En fazla {{max}} öğe seçin',
+  },
 });

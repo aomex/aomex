@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: '顯示 {{scriptName}} 的版本號',
     no_usage: '找不到命令「{{command}}」的用法',
   },
+  prompt: {
+    not_tty: '互動提示需要可進入原始模式的 TTY 標準輸入',
+    interrupted: '已中斷',
+    min_selected: '至少選擇 {{min}} 項',
+    max_selected: '最多選擇 {{max}} 項',
+  },
 });

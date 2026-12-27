@@ -12,4 +12,11 @@ export default I18n.satisfies(zh).define({
     version: 'Taispeáin uimhir leagain {{scriptName}}',
     no_usage: 'Ní féidir úsáid an ordaithe "{{command}}" a aimsiú',
   },
+  prompt: {
+    not_tty:
+      'Teastaíonn stdin TTY a thacaíonn le raw mode le haghaidh leideanna idirghníomhacha',
+    interrupted: 'Idirbhriste',
+    min_selected: 'Roghnaigh {{min}} mhír ar a laghad',
+    max_selected: 'Roghnaigh {{max}} mhír ar a mhéad',
+  },
 });

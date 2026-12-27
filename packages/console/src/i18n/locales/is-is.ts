@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'Birta útgáfunúmer {{scriptName}}',
     no_usage: 'Notkun skipunarinnar "{{command}}" er ekki að finna',
   },
+  prompt: {
+    not_tty: 'Gagnvirkar kvaðningar þurfa TTY stdin sem styður raw mode',
+    interrupted: 'Rofið',
+    min_selected: 'Veldu að minnsta kosti {{min}} atriði',
+    max_selected: 'Veldu í mesta lagi {{max}} atriði',
+  },
 });

@@ -12,4 +12,10 @@ export default I18n.satisfies(zh).define({
     version: 'Jelenítse meg a {{scriptName}} verziószámát',
     no_usage: 'A "{{command}}" parancs használata nem található',
   },
+  prompt: {
+    not_tty: 'Az interaktív promptokhoz raw mode-ot támogató TTY stdin kell',
+    interrupted: 'Megszakítva',
+    min_selected: 'Válasszon legalább {{min}} elemet',
+    max_selected: 'Legfeljebb {{max}} elemet választhat',
+  },
 });

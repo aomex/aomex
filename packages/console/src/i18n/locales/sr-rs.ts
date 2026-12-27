@@ -11,4 +11,10 @@ export default I18n.satisfies(zh).define({
     version: 'Прикажите број верзије ЗЗ0ЗЗ',
     no_usage: 'Употреба команде "ЗЗ0ЗЗ" није пронађена',
   },
+  prompt: {
+    not_tty: 'Interaktivni upiti zahtevaju TTY stdin sa podrškom za raw mode',
+    interrupted: 'Prekinuto',
+    min_selected: 'Izaberite najmanje {{min}} stavki',
+    max_selected: 'Izaberite najviše {{max}} stavki',
+  },
 });
