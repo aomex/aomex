@@ -1,17 +1,19 @@
-import ts from '@typescript/typescript6';
+import { ScriptTarget } from 'typescript/ast';
+import { API, ModuleKind } from 'typescript/sync';
 import { formatContent } from '../../src/lib/format-content';
 
-export const generateJS = (source: string) => {
-  const content = ts.transpileModule(source, {
+export const generateJS = async (source: string) => {
+  using api = new API();
+  const content = api.transpileModule(source, {
     compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.ES2022,
+      target: ScriptTarget.ES2022,
+      module: ModuleKind.ES2022,
       importHelpers: false,
       sourceMap: false,
       declaration: false,
     },
   }).outputText;
-  return formatContent(
+  return await formatContent(
     content.replaceAll(/^(export\sconst\s|class\s|export class\s)/gm, '\n$1'),
   );
 };

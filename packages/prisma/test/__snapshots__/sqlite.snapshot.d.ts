@@ -78,13 +78,13 @@ export declare const prismaInput: {
      *
      * 数据库默认值：
      */
-    deci_nu: DecimalValidator<Validator.TOptional | Decimal | null>;
+    deci_nu: DecimalValidator<Decimal | Validator.TOptional | null>;
     /**
      * Prisma类型：`Decimal`
      *
      * 数据库默认值：`100`
      */
-    deci_de: DecimalValidator<Validator.TOptional | Decimal>;
+    deci_de: DecimalValidator<Decimal | Validator.TOptional>;
     /**
      * Prisma类型：`Float`
      *
@@ -207,13 +207,13 @@ export declare const prismaInput: {
      *
      * 数据库默认值：
      */
-    time_nu: DateValidator<Validator.TOptional | Date | null>;
+    time_nu: DateValidator<Date | Validator.TOptional | null>;
     /**
      * Prisma类型：`DateTime`
      *
      * 数据库默认值：`now()`
      */
-    time_de: DateValidator<Validator.TOptional | Date>;
+    time_de: DateValidator<Date | Validator.TOptional>;
     /**
      * Prisma类型：`Boolean`
      *
@@ -261,13 +261,13 @@ export declare const prismaInput: {
      *
      * 数据库默认值：
      */
-    byt_nu: BufferValidator<Validator.TOptional | Buffer<ArrayBufferLike> | null>;
+    byt_nu: BufferValidator<Buffer<ArrayBufferLike> | Validator.TOptional | null>;
     /**
      * Prisma类型：`Bytes`
      *
      * 数据库默认值：`""`
      */
-    byt_de: BufferValidator<Validator.TOptional | Buffer<ArrayBufferLike>>;
+    byt_de: BufferValidator<Buffer<ArrayBufferLike> | Validator.TOptional>;
   }>;
   readonly profile: ValidatorSchema<{
     /**

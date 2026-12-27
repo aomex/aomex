@@ -196,20 +196,20 @@ export declare const prismaInput: {
      *
      * 数据库默认值：
      */
-    lang: EnumValidator<'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp'>;
+    lang: EnumValidator<'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript'>;
     /**
      * Prisma类型：`Language?`
      *
      * 数据库默认值：
      */
     lang_nu: EnumValidator<
-      | Validator.TOptional
-      | 'Typescript'
-      | 'Javascript'
-      | 'Rust'
-      | 'Go'
-      | 'Python'
       | 'Cpp'
+      | 'Go'
+      | 'Javascript'
+      | 'Python'
+      | 'Rust'
+      | 'Typescript'
+      | Validator.TOptional
       | null
     >;
     /**
@@ -218,7 +218,7 @@ export declare const prismaInput: {
      * 数据库默认值：`"Typescript"`
      */
     lang_de: EnumValidator<
-      Validator.TOptional | 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp'
+      'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript' | Validator.TOptional
     >;
     /**
      * Prisma类型：`DateTime`
@@ -231,13 +231,13 @@ export declare const prismaInput: {
      *
      * 数据库默认值：
      */
-    time_nu: DateValidator<Validator.TOptional | Date | null>;
+    time_nu: DateValidator<Date | Validator.TOptional | null>;
     /**
      * Prisma类型：`DateTime`
      *
      * 数据库默认值：`now()`
      */
-    time_de: DateValidator<Validator.TOptional | Date>;
+    time_de: DateValidator<Date | Validator.TOptional>;
     /**
      * Prisma类型：`Boolean`
      *
@@ -285,13 +285,13 @@ export declare const prismaInput: {
      *
      * 数据库默认值：
      */
-    byt_nu: BufferValidator<Validator.TOptional | Buffer<ArrayBufferLike> | null>;
+    byt_nu: BufferValidator<Buffer<ArrayBufferLike> | Validator.TOptional | null>;
     /**
      * Prisma类型：`Bytes`
      *
      * 数据库默认值：`""`
      */
-    byt_de: BufferValidator<Validator.TOptional | Buffer<ArrayBufferLike>>;
+    byt_de: BufferValidator<Buffer<ArrayBufferLike> | Validator.TOptional>;
     /**
      * Prisma类型：`MyType`
      *
@@ -302,7 +302,7 @@ export declare const prismaInput: {
         id: number;
         name: string;
         other: {
-          cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+          cde: 'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript';
         } & {
           abc?: string | null | undefined;
         };
@@ -327,7 +327,7 @@ export declare const prismaInput: {
          */
         other: ObjectValidator<
           {
-            cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+            cde: 'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript';
           } & {
             abc?: string | null | undefined;
           },
@@ -344,7 +344,7 @@ export declare const prismaInput: {
              * 数据库默认值：
              */
             cde: EnumValidator<
-              'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp'
+              'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript'
             >;
           },
           undefined
@@ -363,7 +363,7 @@ export declare const prismaInput: {
           id: number;
           name: string;
           other: {
-            cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+            cde: 'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript';
           } & {
             abc?: string | null | undefined;
           };
@@ -389,7 +389,7 @@ export declare const prismaInput: {
          */
         other: ObjectValidator<
           {
-            cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+            cde: 'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript';
           } & {
             abc?: string | null | undefined;
           },
@@ -406,7 +406,7 @@ export declare const prismaInput: {
              * 数据库默认值：
              */
             cde: EnumValidator<
-              'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp'
+              'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript'
             >;
           },
           undefined
@@ -424,7 +424,7 @@ export declare const prismaInput: {
         id: number;
         name: string;
         other: {
-          cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+          cde: 'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript';
         } & {
           abc?: string | null | undefined;
         };
@@ -434,7 +434,7 @@ export declare const prismaInput: {
           id: number;
           name: string;
           other: {
-            cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+            cde: 'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript';
           } & {
             abc?: string | null | undefined;
           };
@@ -459,7 +459,7 @@ export declare const prismaInput: {
            */
           other: ObjectValidator<
             {
-              cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+              cde: 'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript';
             } & {
               abc?: string | null | undefined;
             },
@@ -476,7 +476,7 @@ export declare const prismaInput: {
                * 数据库默认值：
                */
               cde: EnumValidator<
-                'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp'
+                'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript'
               >;
             },
             undefined
@@ -711,14 +711,14 @@ export declare const prismaOutput: {
      *
      * 数据库默认值：
      */
-    lang: EnumValidator<'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp'>;
+    lang: EnumValidator<'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript'>;
     /**
      * Prisma类型：`Language?`
      *
      * 数据库默认值：
      */
     lang_nu: EnumValidator<
-      'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp' | null
+      'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript' | null
     >;
     /**
      * Prisma类型：`Language`
@@ -726,7 +726,7 @@ export declare const prismaOutput: {
      * 数据库默认值：`"Typescript"`
      */
     lang_de: EnumValidator<
-      'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp'
+      'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript'
     >;
     /**
      * Prisma类型：`DateTime`
@@ -811,7 +811,7 @@ export declare const prismaOutput: {
         name: string;
         other: {
           abc: string | null;
-          cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+          cde: 'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript';
         };
       },
       {
@@ -835,7 +835,7 @@ export declare const prismaOutput: {
         other: ObjectValidator<
           {
             abc: string | null;
-            cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+            cde: 'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript';
           },
           {
             /**
@@ -850,7 +850,7 @@ export declare const prismaOutput: {
              * 数据库默认值：
              */
             cde: EnumValidator<
-              'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp'
+              'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript'
             >;
           },
           undefined
@@ -869,7 +869,7 @@ export declare const prismaOutput: {
         name: string;
         other: {
           abc: string | null;
-          cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+          cde: 'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript';
         };
       } | null,
       {
@@ -893,7 +893,7 @@ export declare const prismaOutput: {
         other: ObjectValidator<
           {
             abc: string | null;
-            cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+            cde: 'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript';
           },
           {
             /**
@@ -908,7 +908,7 @@ export declare const prismaOutput: {
              * 数据库默认值：
              */
             cde: EnumValidator<
-              'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp'
+              'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript'
             >;
           },
           undefined
@@ -927,7 +927,7 @@ export declare const prismaOutput: {
         name: string;
         other: {
           abc: string | null;
-          cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+          cde: 'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript';
         };
       }[],
       ObjectValidator<
@@ -936,7 +936,7 @@ export declare const prismaOutput: {
           name: string;
           other: {
             abc: string | null;
-            cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+            cde: 'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript';
           };
         },
         {
@@ -960,7 +960,7 @@ export declare const prismaOutput: {
           other: ObjectValidator<
             {
               abc: string | null;
-              cde: 'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp';
+              cde: 'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript';
             },
             {
               /**
@@ -975,7 +975,7 @@ export declare const prismaOutput: {
                * 数据库默认值：
                */
               cde: EnumValidator<
-                'Typescript' | 'Javascript' | 'Rust' | 'Go' | 'Python' | 'Cpp'
+                'Cpp' | 'Go' | 'Javascript' | 'Python' | 'Rust' | 'Typescript'
               >;
             },
             undefined
