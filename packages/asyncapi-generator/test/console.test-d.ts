@@ -61,3 +61,15 @@ import { asyncapi, type AsyncapiOptions } from '../src/console';
   type MainHasAsyncapi = typeof import('../src').asyncapi;
   void 0 as unknown as MainHasAsyncapi;
 }
+
+{
+  // @ts-expect-error 主入口不再导出 console 相关 spinner
+  type MainHasSpinner = typeof import('../src').generateAsyncapiWithSpinner;
+  void 0 as unknown as MainHasSpinner;
+}
+
+{
+  // @ts-expect-error 主入口不再导出 console 相关 spinner 选项
+  type MainHasSpinnerOptions = import('../src').GenerateAsyncapiWithSpinnerOptions;
+  void 0 as unknown as MainHasSpinnerOptions;
+}

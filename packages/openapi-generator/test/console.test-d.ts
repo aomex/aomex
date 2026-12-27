@@ -77,3 +77,15 @@ import { openapi, type OpenapiOptions } from '../src/console';
   type MainHasOpenapi = typeof import('../src').openapi;
   void 0 as unknown as MainHasOpenapi;
 }
+
+{
+  // @ts-expect-error 主入口不再导出 console 相关 spinner
+  type MainHasSpinner = typeof import('../src').generateOpenapiWithSpinner;
+  void 0 as unknown as MainHasSpinner;
+}
+
+{
+  // @ts-expect-error 主入口不再导出 console 相关 spinner 选项
+  type MainHasSpinnerOptions = import('../src').GenerateOpenapiWithSpinnerOptions;
+  void 0 as unknown as MainHasSpinnerOptions;
+}

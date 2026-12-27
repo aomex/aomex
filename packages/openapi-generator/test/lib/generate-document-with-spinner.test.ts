@@ -5,7 +5,7 @@ import { rmSync } from 'fs';
 import { rule } from '@aomex/common';
 import { envelope, formatError } from '@aomex/web';
 import { TestWebApp } from '../../../web/src/testing';
-import { generateOpenapiWithSpinner } from '../../src';
+import { generateOpenapiWithSpinner } from '../../src/lib/generate-document-with-spinner';
 
 const tempFiles: string[] = [];
 
