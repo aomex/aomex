@@ -72,3 +72,30 @@ const validator = new TargetValidator();
   const v = validator.docs({ title: '' });
   expectType<TargetValidator<DefaultType>>(v);
 }
+
+// refine
+{
+  const v = validator.refine((value) => value.toString() !== '0');
+  expectType<TargetValidator<DefaultType>>(v);
+  expectType<TypeEqual<DefaultType, Validator.Infer<typeof v>>>(true);
+}
+
+// 最小值
+{
+  const v = validator.min(100);
+  expectType<TargetValidator<any>>(v);
+  const v2 = validator.min('100');
+  expectType<TargetValidator<any>>(v2);
+  const v3 = validator.min(mongo.Decimal128.fromString('100'));
+  expectType<TargetValidator<any>>(v3);
+}
+
+// 最大值
+{
+  const v = validator.max(100);
+  expectType<TargetValidator<any>>(v);
+  const v2 = validator.max('100');
+  expectType<TargetValidator<any>>(v2);
+  const v3 = validator.max(mongo.Decimal128.fromString('100'));
+  expectType<TargetValidator<any>>(v3);
+}

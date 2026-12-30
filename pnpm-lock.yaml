@@ -668,25 +668,22 @@ importers:
       '@aomex/internal-file-import':
         specifier: workspace:*
         version: link:../internal-file-import
-      lodash.snakecase:
-        specifier: ^4.1.1
-        version: 4.1.1
     devDependencies:
       '@aomex/common':
         specifier: workspace:*
         version: link:../common
+      '@aomex/console':
+        specifier: workspace:*
+        version: link:../console
       '@aomex/internal-tools':
         specifier: workspace:*
         version: link:../internal-tools
-      '@types/lodash.snakecase':
-        specifier: ^4.1.9
-        version: 4.1.9
       mongodb-memory-server:
-        specifier: ^11.4.0
-        version: 11.4.0(bare-buffer@3.7.1)(supports-color@7.2.0)
+        specifier: ^12.1.0
+        version: 12.1.0(bare-buffer@3.7.1)(supports-color@7.2.0)
       mongoose:
-        specifier: ^9.13.1
-        version: 9.13.1
+        specifier: ^9.13.6
+        version: 9.13.6
 
   packages/oauth2-client:
     dependencies:
@@ -5944,40 +5941,13 @@ packages:
     resolution: {integrity: sha512-ZoS07RoFqpKYQwAk59qmrx8+jJHNHU30UjlU96QktiGn1ltvDr+vCznLX5DiUBLEpMAHatHNWV1nM/74ul66kA==}
     engines: {node: '>=20.19.0'}
 
-  mongodb-memory-server-core@11.4.0:
-    resolution: {integrity: sha512-I4pmBybIQeTzeIfVO/CGyrgqVMZM/rBeYSvVgJTcYD9W+AUj4G8vNHvTPyX89/qI1ip1GiQoaqZxySylRbBHxQ==}
+  mongodb-memory-server-core@12.1.0:
+    resolution: {integrity: sha512-Y/+rlP/0k2tVG+g6cRp5Xv8Mj/8pwBsgBd8XmSQrSvNITpGdIjFhrgt/0lgPkO8gs/JqErZJCM3Du1D206uL4A==}
     engines: {node: '>=20.19.0'}
 
-  mongodb-memory-server@11.4.0:
-    resolution: {integrity: sha512-yi/NFqse40EcRkCLMp+jPiPvGdDwFSRHQdIT7SfA/JPdg5avl7Gj36/0CCMp8NoVfr2bOMi5dwGQI0aeSdR4AQ==}
+  mongodb-memory-server@12.1.0:
+    resolution: {integrity: sha512-URd78JJmwM5gzid/cJz/QH6RR53nOYQTygTxVEOGs+FIiiicY37oKwv9ak9xU2LBuNL70SZJobzuaPlxnPBsdg==}
     engines: {node: '>=20.19.0'}
-
-  mongodb@7.5.0:
-    resolution: {integrity: sha512-5FnrEDLnvp6ycUOGLNLLU33BfCx2qmp2mJjGPDwKLruYsVzXVSK5fsGpoDXvsXJwBfBsD7ebMRdawbDxC2814g==}
-    engines: {node: '>=20.19.0'}
-    peerDependencies:
-      '@aws-sdk/credential-providers': ^3.806.0
-      '@mongodb-js/zstd': ^7.0.0
-      gcp-metadata: ^7.0.1
-      kerberos: ^7.0.0
-      mongodb-client-encryption: ^7.2.0
-      snappy: ^7.3.2
-      socks: ^2.8.6
-    peerDependenciesMeta:
-      '@aws-sdk/credential-providers':
-        optional: true
-      '@mongodb-js/zstd':
-        optional: true
-      gcp-metadata:
-        optional: true
-      kerberos:
-        optional: true
-      mongodb-client-encryption:
-        optional: true
-      snappy:
-        optional: true
-      socks:
-        optional: true
 
   mongodb@7.9.1:
     resolution: {integrity: sha512-OWtk/bcf8tx4Qe6lB8OsMksOwGGhC2FH+zl5UNwE+L7uz2VQDhCcnJThAvInEaBrEDaSsUWlMRbuFR4/TjF44w==}
@@ -6006,8 +5976,8 @@ packages:
       socks:
         optional: true
 
-  mongoose@9.13.1:
-    resolution: {integrity: sha512-P2rNBaSgGIYDrAQtN/4xmsSMFy00UKhWED5pTuhpSzknopozrtdgRu9KFrZZmxpFX7Z4f2Jl5nFoo8iHVBzE/A==}
+  mongoose@9.13.6:
+    resolution: {integrity: sha512-rvMnIP0Vrt17B+9HebV2SBI0KefT/3jlQpwIe5MDSWdVkpyKvS6eMWt+YA4bGdiYJYGVCR6ja/vDd9Udj0wE9w==}
     engines: {node: '>=20.19.0'}
 
   mpath@0.9.0:
@@ -11566,7 +11536,7 @@ snapshots:
 
   async-mutex@0.5.0:
     dependencies:
-      tslib: 2.8.1
+      tslib: 2.9.1
 
   asynckit@0.4.0: {}
 
@@ -13959,7 +13929,7 @@ snapshots:
       '@types/whatwg-url': 13.0.0
       whatwg-url: 14.2.0
 
-  mongodb-memory-server-core@11.4.0(bare-buffer@3.7.1)(supports-color@7.2.0):
+  mongodb-memory-server-core@12.1.0(bare-buffer@3.7.1)(supports-color@7.2.0):
     dependencies:
       async-mutex: 0.5.0
       camelcase: 6.3.0
@@ -13967,7 +13937,7 @@ snapshots:
       find-cache-dir: 3.3.2
       follow-redirects: 1.16.3(debug@4.4.3(supports-color@7.2.0))
       https-proxy-agent: 7.0.6(supports-color@7.2.0)
-      mongodb: 7.5.0
+      mongodb: 7.9.1
       new-find-package-json: 2.0.0(supports-color@7.2.0)
       semver: 7.8.6
       tar-stream: 3.2.2(bare-buffer@3.7.1)
@@ -13986,9 +13956,9 @@ snapshots:
       - socks
       - supports-color
 
-  mongodb-memory-server@11.4.0(bare-buffer@3.7.1)(supports-color@7.2.0):
+  mongodb-memory-server@12.1.0(bare-buffer@3.7.1)(supports-color@7.2.0):
     dependencies:
-      mongodb-memory-server-core: 11.4.0(bare-buffer@3.7.1)(supports-color@7.2.0)
+      mongodb-memory-server-core: 12.1.0(bare-buffer@3.7.1)(supports-color@7.2.0)
       tslib: 2.9.1
     transitivePeerDependencies:
       - '@aws-sdk/credential-providers'
@@ -14003,19 +13973,13 @@ snapshots:
       - socks
       - supports-color
 
-  mongodb@7.5.0:
-    dependencies:
-      '@mongodb-js/saslprep': 1.6.1
-      bson: 7.3.4
-      mongodb-connection-string-url: 7.0.2
-
   mongodb@7.9.1:
     dependencies:
       '@mongodb-js/saslprep': 1.6.1
       bson: 7.3.4
       mongodb-connection-string-url: 7.0.2
 
-  mongoose@9.13.1:
+  mongoose@9.13.6:
     dependencies:
       '@standard-schema/spec': 1.1.0
       kareem: 3.4.1

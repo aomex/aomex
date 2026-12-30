@@ -1,4 +1,65 @@
 export * from './validators';
+export * from './field';
 export * from './define-mongoose-model';
+export { mongooseInput, mongooseOutput } from './schema';
+export {
+  MongooseUniqueConstraintError,
+  isDuplicateKey,
+  mongooseUniqueConstraint,
+} from './unique-constraint';
 export type { ModelOutput, ModelInput } from './type-d';
-export * from './libs/format-mongo-result';
+export type {
+  MongooseInputSchema,
+  MongooseInputShape,
+  MongooseOutputSchema,
+  MongooseOutputShape,
+} from './schema-types';
+export type {
+  ApplyPipeline,
+  ApplyProjection,
+  ApplyStage,
+  DocumentPath,
+  UpdatePath,
+  MongooseBsonType,
+  MongooseBulkWriteOperation,
+  MongooseCondition,
+  MongooseCreate,
+  MongooseInsertManyArg,
+  MongoosePartialWrite,
+  MongooseCastObjectResult,
+  MongooseCastObjectIgnoreErrorsResult,
+  MongooseApplyDefaultsResult,
+  MongooseInitResult,
+  MongooseHydrateDefaultsOffResult,
+  MongooseApplyTimestampsResult,
+  MongooseDocument,
+  MongooseAggregate,
+  MongooseExpr,
+  MongooseFilter,
+  MongooseGroup,
+  MongooseFacet,
+  MongooseGeoNear,
+  MongooseGraphLookup,
+  MongooseLookup,
+  MongooseModel,
+  MongoosePipelineStage,
+  MongooseRankFusion,
+  MongooseRerank,
+  MongooseScoreFusion,
+  MongooseSearch,
+  MongooseUnionWith,
+  MongooseVectorSearch,
+  MongooseProjection,
+  MongooseProjectionArg,
+  MongooseQuery,
+  QueryState,
+  MongooseReplacement,
+  MongooseSelect,
+  MongooseSort,
+  MongooseSortArg,
+  MongooseUpdate,
+  PathValue,
+  QueryDocument,
+  QueryExplainResult,
+} from './query';
+export * from './libs/to-mongoose-output';

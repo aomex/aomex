@@ -1,8 +1,7 @@
 import { MongoMemoryReplSet, MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import { beforeEach, afterEach, test, expect, describe } from 'vitest';
-import { defineMongooseModel } from '../../src';
-import { rule } from '@aomex/common';
+import { defineMongooseModel, field } from '../../src';
 import { getMongoBinary } from '../helper/get-mongo-binary';
 
 describe('单机', () => {
@@ -27,8 +26,8 @@ describe('单机', () => {
     });
     const model = defineMongooseModel('foo', {
       schemas: {
-        str: rule.string(),
-        num: rule.number(),
+        str: field.string(),
+        num: field.number(),
       },
       indexes: [{ fields: { str: 'asc' } }],
     });
@@ -60,8 +59,8 @@ describe('单机', () => {
     });
     const model = defineMongooseModel('foo', {
       schemas: {
-        str: rule.string(),
-        num: rule.number(),
+        str: field.string(),
+        num: field.number(),
       },
       indexes: [{ fields: { str: 'asc' } }],
     });
@@ -111,8 +110,8 @@ describe('副本集', () => {
     });
     const model = defineMongooseModel('foo', {
       schemas: {
-        str: rule.string(),
-        num: rule.number(),
+        str: field.string(),
+        num: field.number(),
       },
       indexes: [{ fields: { str: 'asc' } }],
     });
@@ -145,8 +144,8 @@ describe('副本集', () => {
     });
     const model = defineMongooseModel('foo', {
       schemas: {
-        str: rule.string(),
-        num: rule.number(),
+        str: field.string(),
+        num: field.number(),
       },
       indexes: [{ fields: { str: 'asc' } }],
     });

@@ -7,13 +7,21 @@
   },
   "type": "module",
   "types": "src/index.ts",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./console": "./src/console.ts",
+    "./package.json": "./package.json"
+  },
   "publishConfig": {
     "types": "dist/index.d.ts",
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
         "import": "./dist/index.js"
+      },
+      "./console": {
+        "types": "./dist/console.d.ts",
+        "import": "./dist/console.js"
       },
       "./package.json": "./package.json"
     },
@@ -31,17 +39,22 @@
   "license": "MIT",
   "peerDependencies": {
     "@aomex/common": "^4.0.0",
-    "mongoose": "^9"
+    "@aomex/console": "^4.0.0",
+    "mongoose": "^9.13.6"
+  },
+  "peerDependenciesMeta": {
+    "@aomex/console": {
+      "optional": true
+    }
   },
   "dependencies": {
-    "@aomex/internal-file-import": "workspace:*",
-    "lodash.snakecase": "^4.1.1"
+    "@aomex/internal-file-import": "workspace:*"
   },
   "devDependencies": {
     "@aomex/common": "workspace:*",
+    "@aomex/console": "workspace:*",
     "@aomex/internal-tools": "workspace:*",
-    "@types/lodash.snakecase": "^4.1.9",
-    "mongodb-memory-server": "^11.4.0",
-    "mongoose": "^9.13.1"
+    "mongodb-memory-server": "^12.1.0",
+    "mongoose": "^9.13.6"
   }
 }

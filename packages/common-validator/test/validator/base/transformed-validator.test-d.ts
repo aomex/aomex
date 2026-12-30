@@ -103,3 +103,21 @@ const transformed = new StringValidator().transform((value) => value.length);
     (value: number) => value > 0,
   );
 }
+
+// 类型标记：可识别 transform 之后的校验器，且仍可当作普通 Validator 使用
+{
+  type IsTransformed<T> = T extends TransformedValidator<any> ? true : false;
+  expectType<TypeEqual<IsTransformed<typeof transformed>, true>>(true);
+  expectType<TypeEqual<IsTransformed<ReturnType<typeof transformed.optional>>, true>>(
+    true,
+  );
+  expectType<TypeEqual<IsTransformed<StringValidator>, false>>(true);
+  expectType<TypeEqual<IsTransformed<ReturnType<typeof rule.stream>>, false>>(true);
+  expectType<TypeEqual<IsTransformed<Validator>, false>>(true);
+  expectType<Validator>(transformed);
+  expectType<Validator<number>>(transformed);
+  // @ts-expect-error 未转换的校验器不能当作 TransformedValidator
+  expectType<TransformedValidator<string>>(rule.string());
+  // @ts-expect-error 标记不对外暴露
+  transformed._transformed_validator_;
+}

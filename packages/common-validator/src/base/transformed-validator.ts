@@ -22,4 +22,7 @@ export abstract class TransformedValidator<T = unknown> extends Validator<T> {
   declare public transform: <T1>(
     fn: Validator.TransformFn<T, T1>,
   ) => TransformedValidator<T1>;
+
+  /** 仅类型标记，用于在类型上识别 `transform()` 之后的校验器。 */
+  declare protected readonly _transformed_validator_: true;
 }
