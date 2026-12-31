@@ -3,6 +3,7 @@ import {
   Builder,
   WebResponseMiddleware,
   response,
+  type InferSseMessages,
   type ServerSentEvents,
 } from '../../src';
 import {
@@ -48,7 +49,6 @@ import { createReadStream } from 'node:fs';
   });
   response({
     statusCode: 400,
-    content: rule.object({ message: rule.string() }),
     skipEnvelope: true,
   });
   response({
@@ -61,9 +61,9 @@ import { createReadStream } from 'node:fs';
   response({ statusCode: 200, skipEnvelope: 'true' });
   // SSE 固定自动 skipEnvelope，不接受该字段
   // @ts-expect-error
-  response({ statusCode: 200, contentType: 'sse', skipEnvelope: true });
+  response({ statusCode: 200, contentType: 'sse', emit: {}, skipEnvelope: true });
   // @ts-expect-error
-  response({ statusCode: 200, contentType: 'sse', skipEnvelope: false });
+  response({ statusCode: 200, contentType: 'sse', emit: {}, skipEnvelope: false });
 }
 
 // 枚举状态码
@@ -352,7 +352,7 @@ import { createReadStream } from 'node:fs';
   ctx.send(200, false);
 }
 
-// text/event-stream：content 为事件→data 表，event 与 data 一一对应
+// text/event-stream：emit 为事件→data 表，event 与 data 一一对应
 {
   const readyRule = {
     ok: rule.boolean(),
@@ -365,7 +365,7 @@ import { createReadStream } from 'node:fs';
   const sseMdw = response({
     statusCode: 200,
     contentType: 'sse',
-    content: {
+    emit: {
       ready: readyRule,
       tick: tickRule,
     },
@@ -393,50 +393,190 @@ import { createReadStream } from 'node:fs';
     >
   >(true);
 
+  sse.emit({ event: 'ready', data: { ok: true } }) satisfies Promise<void>;
+  sse.emit({ event: 'ready', data: { ok: true, message: 'hi' }, id: '1' });
+  sse.emit({ event: 'tick', data: { n: 1 } });
+
+  // @ts-expect-error emit 始终返回 Promise
+  sse.emit({ event: 'ready', data: { ok: true } }) satisfies void;
+  // @ts-expect-error 只有 emit
   sse.send({ event: 'ready', data: { ok: true } });
-  sse.send({ event: 'ready', data: { ok: true, message: 'hi' }, id: '1' });
-  sse.send({ event: 'tick', data: { n: 1 } });
-
   // @ts-expect-error event 与 data 不对应
-  sse.send({ event: 'ready', data: { n: 0 } });
+  sse.emit({ event: 'ready', data: { n: 0 } });
   // @ts-expect-error 未声明的 event
-  sse.send({ event: 'ping', data: { ok: true } });
+  sse.emit({ event: 'ping', data: { ok: true } });
   // @ts-expect-error 缺少 event（非 message 默认事件）
-  sse.send({ data: { ok: true } });
+  sse.emit({ data: { ok: true } });
   // @ts-expect-error 缺少 data
-  sse.send({ event: 'ready' });
+  sse.emit({ event: 'ready' });
   // @ts-expect-error ready 缺 ok
-  sse.send({ event: 'ready', data: {} });
+  sse.emit({ event: 'ready', data: {} });
   // @ts-expect-error tick 多余字段
-  sse.send({ event: 'tick', data: { n: 1, extra: true } });
+  sse.emit({ event: 'tick', data: { n: 1, extra: true } });
   // @ts-expect-error
-  sse.send({});
+  sse.emit({});
 
-  const emptyMap = {
+  const omitEmit = {
     statusCode: 200 as const,
     contentType: 'sse' as const,
-    content: {},
   };
-  // @ts-expect-error 禁止空事件表；不约束时省略 content
-  response(emptyMap);
+  // @ts-expect-error SSE 必须声明 emit
+  response(omitEmit);
+
+  const omitStreamEmit = {
+    statusCode: 200 as const,
+    contentType: 'text/event-stream' as const,
+  };
+  // @ts-expect-error SSE 必须声明 emit
+  response(omitStreamEmit);
+
+  const undefinedEmit = {
+    statusCode: 200 as const,
+    contentType: 'sse' as const,
+    emit: undefined,
+  };
+  // @ts-expect-error SSE 必须声明 emit
+  response(undefinedEmit);
+
+  const nullEmit = {
+    statusCode: 200 as const,
+    contentType: 'sse' as const,
+    emit: null,
+  };
+  // @ts-expect-error SSE emit 必须是事件表
+  response(nullEmit);
+
+  const emptyMap = response({
+    statusCode: 200 as const,
+    contentType: 'sse' as const,
+    emit: {},
+  });
+  let emptyCtx!: Union2Intersection<Middleware.Infer<typeof emptyMap>>;
+  const emptySse = emptyCtx.sse();
+  type EmptyMsg = typeof emptySse extends ServerSentEvents<infer M> ? M : never;
+  expectType<TypeEqual<never, EmptyMsg>>(true);
+  // @ts-expect-error 空事件表不能发任何事件
+  emptySse.emit({ event: 'anything', data: { loose: true } });
+  // @ts-expect-error 空事件表不能发任何事件
+  emptySse.emit({ data: 'x' });
+  // @ts-expect-error 空事件表不能发任何事件
+  emptySse.emit({});
 
   const arrayRules = {
     statusCode: 200 as const,
     contentType: 'sse' as const,
-    content: [readyRule, tickRule] as const,
+    emit: [readyRule, tickRule] as const,
   };
   // @ts-expect-error 禁止数组形态
   response(arrayRules);
+
+  const validatorEmit = {
+    statusCode: 200 as const,
+    contentType: 'sse' as const,
+    emit: rule.string(),
+  };
+  // @ts-expect-error SSE emit 必须是事件表
+  response(validatorEmit);
+
+  const sseContent = {
+    statusCode: 200 as const,
+    contentType: 'sse' as const,
+    emit: {
+      ready: readyRule,
+    },
+    content: {
+      ready: readyRule,
+    },
+  };
+  // @ts-expect-error SSE 用 emit 声明事件，禁止 content
+  response(sseContent);
+
+  const httpEmit = {
+    statusCode: 200 as const,
+    contentType: 'json' as const,
+    emit: {
+      ready: readyRule,
+    },
+  };
+  // @ts-expect-error HTTP 禁止 emit
+  response(httpEmit);
+
+  const httpBareEmit = {
+    statusCode: 200 as const,
+    emit: {
+      ready: readyRule,
+    },
+  };
+  // @ts-expect-error 未写 SSE contentType 时禁止 emit
+  response(httpBareEmit);
+
+  const errorEmit = {
+    statusCode: 403 as const,
+    emit: {
+      ready: readyRule,
+    },
+  };
+  // @ts-expect-error 错误状态禁止 emit
+  response(errorEmit);
+
+  const sseBoth = {
+    statusCode: 200 as const,
+    contentType: 'sse' as const,
+    emit: {
+      ready: readyRule,
+    },
+    content: {
+      ready: readyRule,
+    },
+  };
+  // @ts-expect-error SSE 不能同时写 emit 与 content
+  response(sseBoth);
 
   // SSE 模式不注入 send
   // @ts-expect-error
   ctx.send;
 
   void sse.stream(async (emit) => {
-    emit({ event: 'ready', data: { ok: true } });
+    await emit({ event: 'ready', data: { ok: true } });
     // @ts-expect-error
-    emit({ event: 'tick', data: { n: 1, x: 1 } });
+    await emit({ event: 'tick', data: { n: 1, x: 1 } });
   });
+}
+
+// InferSseMessages：空表为 never
+{
+  expectType<TypeEqual<never, InferSseMessages<{}>>>(true);
+}
+
+// InferSseMessages：message 键可省略 event
+{
+  type Msg = InferSseMessages<{
+    message: ReturnType<typeof rule.string>;
+    progress: { percent: ReturnType<typeof rule.number> };
+  }>;
+  expectType<
+    TypeEqual<
+      | {
+          event: 'message';
+          data: string;
+          id?: string;
+          retry?: number;
+        }
+      | {
+          event: 'progress';
+          data: { percent: number };
+          id?: string;
+          retry?: number;
+        }
+      | {
+          event?: 'message';
+          data: string;
+          id?: string;
+          retry?: number;
+        },
+      Msg
+    >
+  >(true);
 }
 
 // message 键：可省略 event（对齐 EventSource 默认事件）
@@ -444,34 +584,41 @@ import { createReadStream } from 'node:fs';
   const sseMdw = response({
     statusCode: 200,
     contentType: 'text/event-stream',
-    content: {
+    emit: {
       message: rule.string(),
       progress: { percent: rule.number() },
     },
   });
   let ctx!: Union2Intersection<Middleware.Infer<typeof sseMdw>>;
   const sse = ctx.sse();
-  sse.send({ data: 'plain' });
-  sse.send({ event: 'message', data: 'plain' });
-  sse.send({ event: 'progress', data: { percent: 1 } });
+  sse.emit({ data: 'plain' });
+  sse.emit({ event: 'message', data: 'plain' });
+  sse.emit({ event: 'progress', data: { percent: 1 } });
   // @ts-expect-error progress 不能省略 event
-  sse.send({ data: { percent: 1 } });
+  sse.emit({ data: { percent: 1 } });
   // @ts-expect-error
-  sse.send({ data: true });
+  sse.emit({ data: true });
 }
 
-// text/event-stream 无 content：消息仍为宽松 Message
+// text/event-stream emit: {}：不能发任何事件
 {
   const sseMdw = response({
     statusCode: 200,
     contentType: 'text/event-stream',
+    emit: {},
   });
   let ctx!: Union2Intersection<Middleware.Infer<typeof sseMdw>>;
   const sse = ctx.sse();
-  sse.send({ data: { anything: 1 } });
-  sse.send({ data: 'x' });
-  sse.send({ event: 'ping' });
-  sse.send({});
+  // @ts-expect-error 空事件表不能发任何事件
+  sse.emit({ data: { anything: 1 } });
+  // @ts-expect-error 空事件表不能发任何事件
+  sse.emit({ data: 'x' });
+  // @ts-expect-error 空事件表不能发任何事件
+  sse.emit({ event: 'ping' });
+  // @ts-expect-error 空事件表不能发任何事件
+  sse.emit({});
+  // @ts-expect-error 空事件表不能发任何事件
+  sse.emit({ data: 1 });
   // @ts-expect-error
   ctx.send;
 }
@@ -494,18 +641,19 @@ import { createReadStream } from 'node:fs';
   const ok = response({
     statusCode: 200,
     contentType: 'text/event-stream',
-    content: { message: { id: rule.number() } },
+    emit: { message: { id: rule.number() } },
   });
   const forbidden = response({
     statusCode: 403,
     contentType: 'json',
-    content: { message: rule.string() },
   });
   type Ctx = Builder.Context<object, [typeof ok, typeof forbidden]>;
   let ctx!: Ctx;
 
   const sse = ctx.sse();
-  sse.send({ data: { id: 1 } });
+  sse.emit({ data: { id: 1 } }) satisfies Promise<void>;
+  // @ts-expect-error Builder 上的 sse.emit 同样按 emit 收窄
+  sse.emit({ data: { id: 'x' } });
   ctx.throw;
   // @ts-expect-error
   ctx.send;
@@ -535,6 +683,7 @@ import { createReadStream } from 'node:fs';
   const ok = response({
     statusCode: 200,
     contentType: 'text/event-stream',
+    emit: {},
   });
   const moved = response({ statusCode: 302 });
   type Ctx = Builder.Context<object, [typeof ok, typeof moved]>;
@@ -564,6 +713,56 @@ import { createReadStream } from 'node:fs';
   errCtx.throw;
   // @ts-expect-error
   errCtx.sse;
+}
+
+// 非 SSE 禁止 emit；仅成功状态可写 content
+{
+  response({ statusCode: 200, content: rule.string() });
+  response({ statusCode: 201, content: rule.string() });
+  response({ statusCode: 202, content: rule.string() });
+  response({ statusCode: 203, content: rule.string() });
+  response({ statusCode: 206, content: rule.string() });
+  response({ statusCode: 207, content: rule.string() });
+  response({ statusCode: 208, content: rule.string() });
+  response({ statusCode: 226, content: rule.string() });
+
+  // @ts-expect-error 204 禁止 content
+  response({ statusCode: 204, content: rule.string() });
+  // @ts-expect-error 205 禁止 content
+  response({ statusCode: 205, content: rule.string() });
+  // @ts-expect-error 304 禁止 content
+  response({ statusCode: 304, content: rule.string() });
+  // @ts-expect-error 302 禁止 content
+  response({ statusCode: 302, content: rule.string() });
+  // @ts-expect-error 400 禁止 content
+  response({ statusCode: 400, content: rule.string() });
+  // @ts-expect-error 500 禁止 content
+  response({ statusCode: 500, content: rule.string() });
+
+  const createdEmit = {
+    statusCode: 201 as const,
+    emit: { ready: rule.boolean() },
+  };
+  // @ts-expect-error 非 SSE 成功码禁止 emit
+  response(createdEmit);
+  const emptyEmit = {
+    statusCode: 204 as const,
+    emit: { ready: rule.boolean() },
+  };
+  // @ts-expect-error 204 禁止 emit
+  response(emptyEmit);
+  const redirectEmit = {
+    statusCode: 302 as const,
+    emit: { ready: rule.boolean() },
+  };
+  // @ts-expect-error 3xx 禁止 emit
+  response(redirectEmit);
+  const errorEmit = {
+    statusCode: 500 as const,
+    emit: { ready: rule.boolean() },
+  };
+  // @ts-expect-error 5xx 禁止 emit
+  response(errorEmit);
 }
 
 // ctx.send：optional / nullable 必须拆开

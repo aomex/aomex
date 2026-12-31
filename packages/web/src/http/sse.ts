@@ -1,3 +1,4 @@
+import { stringifyJSON } from '@aomex/common';
 import type { Exact } from '@aomex/internal-tools';
 import type { WebContext } from './context';
 
@@ -15,9 +16,8 @@ export namespace ServerSentEvents {
   }
 
   /**
-   * 单条 SSE 事件（未声明 `response` content 时的宽松形态）。
-   * 经 `response({ contentType: 'sse', content: { eventName: 规则 } })` 后会收窄为
-   * `event` 与 `data` 一一对应的联合。
+   * 单条 SSE 事件（未挂 SSE `response()` 时的宽松形态）。
+   * 经 `response({ emit })` 后会收窄为 `event` 与 `data` 一一对应的联合；`emit: {}` 时为 `never`。
    */
   export type Message = {
     /**
@@ -48,6 +48,7 @@ export class ServerSentEvents<
   protected readonly teardowns: Array<() => void> = [];
   protected readonly abortController = new AbortController();
   protected readonly heartbeatTimer?: ReturnType<typeof setInterval>;
+  protected readonly inflight = new Set<Promise<void>>();
 
   constructor(
     protected readonly ctx: WebContext,
@@ -102,7 +103,7 @@ export class ServerSentEvents<
    * const after = sse.lastEventId;
    * await sse.stream(async (emit, signal) => {
    *   for await (const item of events.watch({ after, signal })) {
-   *     emit({ id: String(item.id), data: item });
+   *     await emit({ id: String(item.id), data: item });
    *   }
    * });
    * ```
@@ -126,12 +127,28 @@ export class ServerSentEvents<
   }
 
   /**
-   * 发送一条 SSE 事件。整条 `message` 精确匹配泛型 `Msg`（含 `event`↔`data` 对应；封闭对象禁止多余键）。
+   * 发出一条 SSE 事件。始终异步写出并返回 Promise，调用方须 `await`。
+   * 整条 `message` 精确匹配泛型 `Msg`（含 `event`↔`data` 对应；封闭对象禁止多余键）。
+   * 挂了 SSE `response({ emit })` 时会先校验再写出。
    */
-  send<M extends Msg>(message: Exact<Msg, M>): void {
-    if (!this.writable) return;
+  emit<M extends Msg>(message: Exact<Msg, M>): Promise<void> {
+    const task = this.emitAsync(message);
+    this.inflight.add(task);
+    void task.finally(() => {
+      this.inflight.delete(task);
+    });
+    void task.catch(() => {});
+    return task;
+  }
 
-    const payload = message as ServerSentEvents.Message;
+  protected async emitAsync<M extends Msg>(message: Exact<Msg, M>): Promise<void> {
+    if (!this.writable) return;
+    await Promise.resolve();
+    if (!this.writable) return;
+    this.writeEvent(message as ServerSentEvents.Message);
+  }
+
+  protected writeEvent(payload: ServerSentEvents.Message): void {
     const chunks: string[] = [];
     if (payload.id != null) {
       chunks.push(`id: ${this.escapeBreak(String(payload.id))}\n`);
@@ -142,7 +159,7 @@ export class ServerSentEvents<
     if (payload.retry != null) chunks.push(`retry: ${Number(payload.retry)}\n`);
     if (payload.data !== void 0) {
       const raw =
-        typeof payload.data === 'string' ? payload.data : JSON.stringify(payload.data);
+        typeof payload.data === 'string' ? payload.data : stringifyJSON(payload.data);
       for (const line of raw.split(/\r?\n/)) {
         chunks.push(`data: ${line}\n`);
       }
@@ -166,17 +183,22 @@ export class ServerSentEvents<
   /**
    * 跟随异步源推送；结束或中断时自动 `close()`。
    * 第二参数 `signal` 即 `this.signal`，连接关闭时 abort。
+   * 回调里的 `emit` 返回 Promise，须 `await`。
    */
   async stream(
     fn: (
-      emit: ServerSentEvents<Msg>['send'],
+      emit: ServerSentEvents<Msg>['emit'],
       signal: AbortSignal,
     ) => void | Promise<void>,
   ): Promise<void> {
     try {
-      await fn((message) => this.send(message), this.signal);
+      await fn((message) => this.emit(message), this.signal);
     } finally {
-      this.close();
+      try {
+        await Promise.all(this.inflight);
+      } finally {
+        this.close();
+      }
     }
   }
 

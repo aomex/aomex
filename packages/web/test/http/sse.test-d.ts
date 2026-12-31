@@ -12,19 +12,23 @@ const app = new TestWebApp({
       const chained: ServerSentEvents = sse.onClose(() => {});
       chained satisfies ServerSentEvents;
 
+      sse.emit({ data: { a: 1 } }) satisfies Promise<void>;
+      // @ts-expect-error emit 始终返回 Promise
+      sse.emit({ data: { a: 1 } }) satisfies void;
+      // @ts-expect-error 只有 emit
       sse.send({ data: { a: 1 } });
-      sse.send({ event: 'x', id: '1', retry: 2, data: 's' });
-      sse.send({});
-      sse.send({ data: null });
-      sse.send({ data: [] });
-      sse.send({ data: true });
-      sse.send({ event: 'only' });
+      sse.emit({ event: 'x', id: '1', retry: 2, data: 's' });
+      sse.emit({});
+      sse.emit({ data: null });
+      sse.emit({ data: [] });
+      sse.emit({ data: true });
+      sse.emit({ event: 'only' });
 
       // @ts-expect-error data 以外的未知字段
-      sse.send({ foo: 1 });
+      sse.emit({ foo: 1 });
 
       // @ts-expect-error id 应为 string
-      sse.send({ id: 1 });
+      sse.emit({ id: 1 });
 
       // @ts-expect-error heartbeat 类型
       ctx.sse({ heartbeat: 'fast' });
@@ -36,7 +40,7 @@ const app = new TestWebApp({
       ctx.sse({ retry: '3000' });
 
       // @ts-expect-error Message.retry 应为 number
-      sse.send({ retry: '1' });
+      sse.emit({ retry: '1' });
 
       // @ts-expect-error writable 为 protected
       sse.writable;
@@ -45,9 +49,9 @@ const app = new TestWebApp({
       fromResponse.onClose(() => {});
 
       await fromResponse.stream(async (emit, signal) => {
-        emit satisfies ServerSentEvents['send'];
+        emit satisfies ServerSentEvents['emit'];
         signal satisfies AbortSignal;
-        emit({ data: true });
+        emit({ data: true }) satisfies Promise<void>;
       });
 
       await fromResponse.stream((emit) => {

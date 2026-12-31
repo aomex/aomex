@@ -23,7 +23,6 @@ router.get('/mixed', {
     }),
     response({
       statusCode: 400,
-      content: { message: rule.string() },
     }),
   ],
   action: async () => {},
@@ -37,7 +36,6 @@ router.get('/keep-error', {
     }),
     response({
       statusCode: 400,
-      content: { message: rule.string() },
       skipEnvelope: true,
     }),
   ],

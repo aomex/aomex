@@ -638,14 +638,17 @@ describe('envelope openapi middleware', () => {
       statusCode: 200,
       content: { id: rule.number() },
     });
+    const err = formatError({
+      content: { message: formatError.message },
+    });
     const bad = response({
       statusCode: 400,
-      content: { message: rule.string() },
       skipEnvelope: true,
     });
     const methodItem = doc.paths['/']!.get!;
     const opts = optsFor(doc);
 
+    err['openapi']().onMethod?.(methodItem, opts);
     ok['openapi']().onMethod?.(methodItem, opts);
     bad['openapi']().onMethod?.(methodItem, opts);
     expect((methodItem as Record<string, unknown>)[X_SKIP_ENVELOPE]).toEqual([400]);
@@ -859,13 +862,16 @@ describe('envelope openapi middleware', () => {
       description: '裸成功',
       skipEnvelope: true,
     });
+    const err = formatError({
+      content: { message: formatError.message },
+    });
     const bad = response({
       statusCode: 400,
-      content: { message: rule.string() },
     });
     const methodItem = doc.paths['/']!.get!;
     const opts = optsFor(doc);
 
+    err['openapi']().onMethod?.(methodItem, opts);
     raw['openapi']().onMethod?.(methodItem, opts);
     bad['openapi']().onMethod?.(methodItem, opts);
     env.postMethod?.(methodItem, opts);
@@ -903,13 +909,16 @@ describe('envelope openapi middleware', () => {
       contentType: 'html',
       skipEnvelope: true,
     });
+    const err = formatError({
+      content: { message: formatError.message },
+    });
     const bad = response({
       statusCode: 400,
-      content: { message: rule.string() },
     });
     const methodItem = doc.paths['/']!.get!;
     const opts = optsFor(doc);
 
+    err['openapi']().onMethod?.(methodItem, opts);
     html['openapi']().onMethod?.(methodItem, opts);
     bad['openapi']().onMethod?.(methodItem, opts);
     env.postMethod?.(methodItem, opts);
@@ -943,7 +952,7 @@ describe('envelope openapi middleware', () => {
     const sse = response({
       statusCode: 200,
       contentType: 'sse',
-      content: { ready: rule.object({ ok: rule.boolean() }) },
+      emit: { ready: rule.object({ ok: rule.boolean() }) },
     });
     const methodItem = doc.paths['/']!.get!;
     const opts = optsFor(doc);
@@ -977,15 +986,18 @@ describe('envelope openapi middleware', () => {
     const sse = response({
       statusCode: 200,
       contentType: 'sse',
-      content: { tick: rule.object({ n: rule.number() }) },
+      emit: { tick: rule.object({ n: rule.number() }) },
+    });
+    const err = formatError({
+      content: { message: formatError.message },
     });
     const bad = response({
       statusCode: 400,
-      content: { message: rule.string() },
     });
     const methodItem = doc.paths['/']!.get!;
     const opts = optsFor(doc);
 
+    err['openapi']().onMethod?.(methodItem, opts);
     sse['openapi']().onMethod?.(methodItem, opts);
     bad['openapi']().onMethod?.(methodItem, opts);
     env.postMethod?.(methodItem, opts);
@@ -1125,13 +1137,16 @@ describe('envelope openapi middleware', () => {
       headers: { 'x-trace': rule.string() },
       skipEnvelope: true,
     });
+    const err = formatError({
+      content: { message: formatError.message },
+    });
     const bad = response({
       statusCode: 400,
-      content: { message: rule.string() },
     });
     const methodItem = doc.paths['/']!.get!;
     const opts = optsFor(doc);
 
+    err['openapi']().onMethod?.(methodItem, opts);
     raw['openapi']().onMethod?.(methodItem, opts);
     bad['openapi']().onMethod?.(methodItem, opts);
     env.postMethod?.(methodItem, opts);

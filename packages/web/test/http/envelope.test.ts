@@ -337,7 +337,6 @@ describe('envelope runtime', () => {
         }),
         response({
           statusCode: 400,
-          content: { message: rule.string() },
         }),
         middleware.web((ctx) => {
           if (ctx.request.query['err']) {
@@ -425,7 +424,6 @@ describe('envelope runtime', () => {
         }),
         response({
           statusCode: 400,
-          content: { message: rule.string() },
           skipEnvelope: true,
         }),
         middleware.web((ctx) => {
@@ -669,7 +667,7 @@ describe('envelope runtime', () => {
       mount: [
         middleware.web(async (ctx) => {
           const sse = ctx.sse({ heartbeat: false });
-          sse.send({ data: { hello: 1 } });
+          await sse.emit({ data: { hello: 1 } });
           sse.close();
         }),
       ],

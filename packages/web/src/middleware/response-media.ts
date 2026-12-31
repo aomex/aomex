@@ -60,8 +60,9 @@ export interface WebResponseMediaOptions<
   /**
    * 响应格式，支持简写和完整写法。如果不填，则根据 content 的结构判断。
    *
-   * 设为 `text/event-stream` 或简写 `sse` 时，`response()` 会改装 `ctx.sse`；此时 `content` 须为
-   * 事件名 → `data` 规则的非空对象（`event` 与 `data` 一一对应）；OpenAPI 写入 `itemSchema`（3.2 顺序媒体）。
+   * 设为 `text/event-stream` 或简写 `sse` 时，`response()` 会改装 `ctx.sse`；用 `emit`
+   * 声明事件名 → `data` 规则；`{}` 表示不能发任何事件。
+   * OpenAPI 写入 `itemSchema`（3.2 顺序媒体）。
    * `sse` 在入口会归一为 `text/event-stream`（勿走 mime-types，其映射不正确）。
    */
   contentType?:

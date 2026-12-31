@@ -197,7 +197,11 @@ test('response({ skipEnvelope }) 时该状态码不套壳且无临时扩展键',
         data: envelope.payload,
       },
     },
-    mount: [],
+    mount: [
+      formatError({
+        content: { message: formatError.message },
+      }),
+    ],
   });
 
   const result = await generateOpenapi({

@@ -172,13 +172,13 @@ export class WebResponse extends ServerResponse {
   /**
    * 打开 SSE（Server-Sent Events）连接。
    *
-   * 也可由 `response({ contentType: 'sse', content: { eventName: 规则 } })`
-   * 收窄为 `event`↔`data` 对应的消息联合。
+   * 也可由 `response({ contentType: 'sse', emit })` 打开通道，并把消息
+   * 收窄为 `event`↔`data` 对应的联合；`emit: {}` 时不能发任何事件。
    *
    * ```typescript
    * const sse = ctx.response.sse();
    * // 或 ctx.sse()
-   * sse.send({ event: 'ready', data: { ok: true } });
+   * await sse.emit({ event: 'ready', data: { ok: true } });
    * ```
    */
   sse<Msg extends ServerSentEvents.Message = ServerSentEvents.Message>(

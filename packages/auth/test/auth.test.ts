@@ -274,7 +274,6 @@ test('文档：用户已声明 401 时不覆盖', () => {
   const res401 = response({
     statusCode: 401,
     description: '请先登录',
-    content: { tip: rule.string() },
   });
   const md = new Auth({
     strategies: { mock: new MockStrategy() },
@@ -285,13 +284,6 @@ test('文档：用户已声明 401 时不覆盖', () => {
 
   expect(methodItem.responses['401']).toMatchObject({
     description: '请先登录',
-    content: {
-      'application/json': {
-        schema: {
-          properties: { tip: { type: 'string' } },
-        },
-      },
-    },
   });
 });
 

@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import { TestWebApp } from '../../src/testing';
 import { expect, test, vi } from 'vitest';
 import http from 'node:http';
@@ -10,7 +11,7 @@ test('设置 SSE 响应头并发送 data', async () => {
     mount: [
       middleware.web(async (ctx) => {
         const sse = ctx.sse({ heartbeat: false });
-        sse.send({ data: { hello: 'world' } });
+        await sse.emit({ data: { hello: 'world' } });
         sse.close();
       }),
     ],
@@ -27,12 +28,37 @@ test('设置 SSE 响应头并发送 data', async () => {
   expect(res.headers).not.toHaveProperty('content-encoding');
 });
 
+test('data 中的 Buffer / bigint 经 replacer 写出', async () => {
+  const app = new TestWebApp({
+    mount: [
+      middleware.web(async (ctx) => {
+        const sse = ctx.sse({ heartbeat: false });
+        await sse.emit({
+          data: {
+            bin: Buffer.from('hi'),
+            n: 9n,
+          },
+        });
+        sse.close();
+      }),
+    ],
+  });
+
+  const res = await request(app.listen()).get('/').expect(200);
+  expect(res.text).toContain(
+    `data: ${JSON.stringify({
+      bin: Buffer.from('hi').toString('base64'),
+      n: '9',
+    })}`,
+  );
+});
+
 test('response.sse 与 ctx.sse 等价', async () => {
   const app = new TestWebApp({
     mount: [
       middleware.web(async (ctx) => {
         const sse = ctx.response.sse({ heartbeat: false });
-        sse.send({ event: 'ping', data: 'x' });
+        await sse.emit({ event: 'ping', data: 'x' });
         sse.close();
       }),
     ],
@@ -48,7 +74,7 @@ test('多行字符串 data 拆成多行 data 字段', async () => {
     mount: [
       middleware.web(async (ctx) => {
         const sse = ctx.sse({ heartbeat: false });
-        sse.send({ data: 'a\nb\nc' });
+        await sse.emit({ data: 'a\nb\nc' });
         sse.close();
       }),
     ],
@@ -63,7 +89,7 @@ test('id / event / retry 字段', async () => {
     mount: [
       middleware.web(async (ctx) => {
         const sse = ctx.sse({ heartbeat: false, retry: 3000 });
-        sse.send({ id: '42', event: 'job', retry: 5000, data: 1 });
+        await sse.emit({ id: '42', event: 'job', retry: 5000, data: 1 });
         sse.close();
       }),
     ],
@@ -91,12 +117,12 @@ test('Options.retry 为 0 仍写入', async () => {
   expect(res.text.startsWith('retry: 0\n')).toBeTruthy();
 });
 
-test('send 仅 event、无 data', async () => {
+test('emit 仅 event、无 data', async () => {
   const app = new TestWebApp({
     mount: [
       middleware.web(async (ctx) => {
         const sse = ctx.sse({ heartbeat: false });
-        sse.send({ event: 'ready' });
+        await sse.emit({ event: 'ready' });
         sse.close();
       }),
     ],
@@ -107,15 +133,15 @@ test('send 仅 event、无 data', async () => {
   expect(res.text).not.toContain('data:');
 });
 
-test('send 支持 null / boolean / array，undefined 不写 data', async () => {
+test('emit 支持 null / boolean / array，undefined 不写 data', async () => {
   const app = new TestWebApp({
     mount: [
       middleware.web(async (ctx) => {
         const sse = ctx.sse({ heartbeat: false });
-        sse.send({ data: null });
-        sse.send({ data: true });
-        sse.send({ data: [1, 2] });
-        sse.send({ data: undefined });
+        await sse.emit({ data: null });
+        await sse.emit({ data: true });
+        await sse.emit({ data: [1, 2] });
+        await sse.emit({ data: undefined });
         sse.close();
       }),
     ],
@@ -163,6 +189,7 @@ test('无 Last-Event-ID 时为 undefined', async () => {
 test('Last-Event-ID 空字符串为 undefined，数组取首项', async () => {
   let emptyId: string | undefined = 'unset';
   let arrayId: string | undefined;
+  let emptyArrayId: string | undefined = 'unset';
   const app = new TestWebApp({
     mount: [
       middleware.web(async (ctx) => {
@@ -173,6 +200,9 @@ test('Last-Event-ID 空字符串为 undefined，数组取首项', async () => {
         // @ts-expect-error
         ctx.request.headers['last-event-id'] = ['a', 'b'];
         arrayId = sse.lastEventId;
+        // @ts-expect-error
+        ctx.request.headers['last-event-id'] = [''];
+        emptyArrayId = sse.lastEventId;
         sse.close();
       }),
     ],
@@ -181,6 +211,7 @@ test('Last-Event-ID 空字符串为 undefined，数组取首项', async () => {
   await request(app.listen()).get('/').expect(200);
   expect(emptyId).toBeUndefined();
   expect(arrayId).toBe('a');
+  expect(emptyArrayId).toBeUndefined();
 });
 
 test('stream 推送结束后自动 close', async () => {
@@ -189,8 +220,8 @@ test('stream 推送结束后自动 close', async () => {
       middleware.web(async (ctx) => {
         const sse = ctx.sse({ heartbeat: false });
         await sse.stream(async (emit) => {
-          emit({ data: 1 });
-          emit({ data: 2 });
+          await emit({ data: 1 });
+          await emit({ data: 2 });
         });
       }),
     ],
@@ -201,20 +232,20 @@ test('stream 推送结束后自动 close', async () => {
   expect(res.text).toContain('data: 2');
 });
 
-test('stream 支持同步回调', async () => {
+test('emit 在让出调用栈后才写出', async () => {
   const app = new TestWebApp({
     mount: [
       middleware.web(async (ctx) => {
         const sse = ctx.sse({ heartbeat: false });
-        await sse.stream((emit) => {
-          emit({ data: 'sync' });
-        });
+        const pending = sse.emit({ data: 'async-write' });
+        sse.close();
+        await pending;
       }),
     ],
   });
 
   const res = await request(app.listen()).get('/').expect(200);
-  expect(res.text).toContain('data: sync');
+  expect(res.text).not.toContain('async-write');
 });
 
 test('onClose 在 close 时触发', async () => {
@@ -224,7 +255,7 @@ test('onClose 在 close 时触发', async () => {
       middleware.web(async (ctx) => {
         const sse = ctx.sse({ heartbeat: false });
         sse.onClose(spy);
-        sse.send({ data: 'ok' });
+        await sse.emit({ data: 'ok' });
         sse.close();
       }),
     ],
@@ -327,13 +358,32 @@ test('headers 已发送后再开 SSE 抛错', async () => {
   expect((error as Error).message).toMatch(/headers already sent/);
 });
 
-test('close 后 send 不再写入', async () => {
+test('close 后 writeRaw 不再写入', async () => {
+  const { ctx, res } = await mockServer((agent) => agent.get('/'));
+  const sse = ctx.sse({ heartbeat: false });
+  sse.close();
+  sse['writeRaw']('data: nope\n\n');
+  expect(sse.signal.aborted).toBe(true);
+  res.end();
+});
+
+test('signal 已 abort 时 close 仍能收尾', async () => {
+  const { ctx, res } = await mockServer((agent) => agent.get('/'));
+  const sse = ctx.sse({ heartbeat: false });
+  sse['abortController'].abort();
+  expect(sse.signal.aborted).toBe(true);
+  sse.close();
+  expect(sse.signal.aborted).toBe(true);
+  res.end();
+});
+
+test('close 后 emit 不再写入', async () => {
   const app = new TestWebApp({
     mount: [
       middleware.web(async (ctx) => {
         const sse = ctx.sse({ heartbeat: false });
         sse.close();
-        sse.send({ data: 'nope' });
+        await sse.emit({ data: 'nope' });
       }),
     ],
   });
@@ -366,7 +416,7 @@ test('id/event 中的换行会被剔除', async () => {
     mount: [
       middleware.web(async (ctx) => {
         const sse = ctx.sse({ heartbeat: false });
-        sse.send({ id: 'a\nb', event: 'x\ry', data: 'z' });
+        await sse.emit({ id: 'a\nb', event: 'x\ry', data: 'z' });
         sse.close();
       }),
     ],
@@ -416,12 +466,27 @@ test('stream 抛错时仍会 close', async () => {
   expect(spy).toHaveBeenCalledTimes(1);
 });
 
+test('未传 heartbeat 时默认开启，close 会清掉定时器', async () => {
+  const app = new TestWebApp({
+    mount: [
+      middleware.web(async (ctx) => {
+        const sse = ctx.sse();
+        await sse.emit({ data: 'ok' });
+        sse.close();
+      }),
+    ],
+  });
+
+  const res = await request(app.listen()).get('/').expect(200);
+  expect(res.text).toBe('data: ok\n\n');
+});
+
 test('heartbeat: 0 与 false 均关闭心跳', async () => {
   const app = new TestWebApp({
     mount: [
       middleware.web(async (ctx) => {
         const sse = ctx.sse({ heartbeat: 0 });
-        sse.send({ data: 'ok' });
+        await sse.emit({ data: 'ok' });
         sse.close();
       }),
     ],
