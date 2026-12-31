@@ -1,11 +1,20 @@
-import { Validator, type ValidatorToken, type OpenAPI, toDocument } from '@aomex/common';
+import {
+  Validator,
+  rule,
+  toDocument,
+  toValidator,
+  validate,
+  type ValidatorToken,
+  type OpenAPI,
+} from '@aomex/common';
 import type { Exact } from '@aomex/internal-tools';
 import * as statuses from 'statuses';
-import type { Body } from '../http';
+import type { Body, WebApp, WebContext, WebResponse } from '../http';
 import { HttpError } from '../utils';
+import { getMimeType } from '../utils/get-mime-type';
 import { WebMiddleware, type OpenApiInjector } from '../override';
 import {
-  resolveResponseContentType,
+  normalizeResponseContentType,
   type HttpErrorStatus,
   type WebResponseMediaOptions,
 } from './response-media';
@@ -45,7 +54,7 @@ export const peekResponseFormat = (
 };
 
 /**
- * 交给 `formatError.handler` 的公开错误视图。
+ * 交给 `formatError.slot` 的公开错误视图。
  * 写响应请用 `message` / `code` 等顶层字段（已净化）。
  */
 export interface FormatErrorPublic {
@@ -69,34 +78,71 @@ export interface FormatErrorPublic {
   raw: HttpError;
 }
 
-/** `handler` 返回值：有 `content` 时必须对齐推断；无 `content` 时可任意 Body 或省略 */
-export type FormatErrorHandlerResult<Content extends ValidatorToken> =
-  unknown extends Validator.Infer<Content> ? Body | void : Validator.Infer<Content>;
+/** 自定义 `slot` 运行时第二入参（与套壳 / `onError` 一致，含 app 级 `WebApp.Props`） */
+export type FormatErrorSlotContext = WebContext & WebApp.Props;
 
-export type FormatErrorOptions<
-  Content extends ValidatorToken = ValidatorToken,
-  R extends FormatErrorHandlerResult<Content> = FormatErrorHandlerResult<Content>,
-> = WebResponseMediaOptions<Content> & {
-  /**
-   * 仅处理这些状态码（运行时过滤 + OpenAPI 借用槽范围）。
-   * - 省略：接管全部错误；约定键写 `x-response-format-default`
-   * - 指定：只有列表内状态进入；每个 code 写 `x-response-format-{code}`
-   * 不向 `responses` 写文档槽；错误状态须由 `response()` 声明后才能进 OpenAPI。
-   */
-  statusCodes?: readonly HttpErrorStatus[];
-  /**
-   * 返回响应体；status / `err.headers` 已由中间件写好。
-   * 有 `content` 时返回值须精确匹配 `Infer`（封闭对象禁止多余键，含嵌套）。
-   * 写响应请用已净化字段；`err.raw` 见 {@link FormatErrorPublic.raw} 警告。
-   */
-  handler: (
-    err: FormatErrorPublic,
-  ) => unknown extends Validator.Infer<Content>
-    ? FormatErrorHandlerResult<Content> | Promise<FormatErrorHandlerResult<Content>>
-    : Exact<Validator.Infer<Content>, R> | Promise<Exact<Validator.Infer<Content>, R>>;
-};
+export type FormatErrorBuiltinKind = 'statusCode' | 'code' | 'message' | 'expose';
 
-export class FormatErrorMiddleware<Content extends ValidatorToken> extends WebMiddleware {
+type FormatErrorBuiltinValue<Kind extends FormatErrorBuiltinKind> =
+  Kind extends 'statusCode'
+    ? HttpErrorStatus
+    : Kind extends 'code'
+      ? string | undefined
+      : Kind extends 'message'
+        ? string
+        : boolean;
+
+declare const formatErrorBuiltinBrand: unique symbol;
+declare const formatErrorCustomBrand: unique symbol;
+
+/** 内置槽位：statusCode / code / message / expose */
+export class FormatErrorBuiltinSlot<
+  Kind extends FormatErrorBuiltinKind = FormatErrorBuiltinKind,
+> {
+  declare readonly [formatErrorBuiltinBrand]: void;
+  constructor(readonly kind: Kind) {}
+}
+
+/** 自定义槽位：OpenAPI 用 schema，运行时用 get */
+export class FormatErrorCustomSlot<Schema extends ValidatorToken = ValidatorToken> {
+  declare readonly [formatErrorCustomBrand]: void;
+  constructor(
+    readonly schema: Schema,
+    readonly get: (
+      err: FormatErrorPublic,
+      ctx: FormatErrorSlotContext,
+    ) => Validator.Infer<Schema> | Promise<Validator.Infer<Schema>>,
+  ) {}
+}
+
+/**
+ * 错误响应声明树：只允许内置槽位、`formatError.slot`、以及嵌套普通对象。
+ * 禁止直接塞 `rule.*`（无运行时取值来源）。
+ */
+export type FormatErrorContent =
+  | FormatErrorBuiltinSlot
+  | FormatErrorCustomSlot<ValidatorToken>
+  | { readonly [key: string]: FormatErrorContent };
+
+export type FormatErrorOptions<Content extends FormatErrorContent = FormatErrorContent> =
+  Omit<WebResponseMediaOptions, 'content'> & {
+    /**
+     * 错误体结构（声明式）。用内置槽位与 `formatError.slot` 拼装；
+     * OpenAPI / 运行时均遍历此树替换槽位，不执行用户工厂函数。
+     */
+    content: Content;
+    /**
+     * 仅处理这些状态码（运行时过滤 + OpenAPI 借用槽范围）。
+     * - 省略：接管全部错误；约定键写 `x-response-format-default`
+     * - 指定：只有列表内状态进入；每个 code 写 `x-response-format-{code}`
+     * 不向 `responses` 写文档槽；错误状态须由 `response()` 声明后才能进 OpenAPI。
+     */
+    statusCodes?: readonly HttpErrorStatus[];
+  };
+
+export class FormatErrorMiddleware<
+  Content extends FormatErrorContent = FormatErrorContent,
+> extends WebMiddleware {
   constructor(protected readonly options: FormatErrorOptions<Content>) {
     super(async (ctx, next) => {
       try {
@@ -106,20 +152,35 @@ export class FormatErrorMiddleware<Content extends ValidatorToken> extends WebMi
         if (res['_errorHandled']) throw e;
 
         const err = HttpError.from(e);
+        // 头已发出（如 SSE）时不能改写成错误体，原样上抛给 onError 收尾
+        if (res.headersSent) throw err;
+
         const { statusCodes } = options;
         if (statusCodes && !(statusCodes as readonly number[]).includes(err.statusCode)) {
           throw err;
         }
 
+        const assembled = await this.resolveRuntimeNode(
+          options.content,
+          this.toPublic(err),
+          ctx as FormatErrorSlotContext,
+        );
+
+        const payload = await validate(
+          assembled,
+          toValidator(this.toContentToken(options.content)).deepStrict(),
+        ).catch((validateError: unknown) => {
+          void ctx.logger.error(validateError);
+          ctx.throw(500, { cause: validateError, expose: false });
+        });
+
         res.removeHeaders(...res.getHeaderNames());
         err.headers && res.setHeaders(err.headers);
+        // 先丢掉已写入的 body，避免 `statusCode` 按旧 JSON 把 Content-Type 设回去
+        res['clearBody']();
         res.statusCode = err.statusCode;
         res['_errorHandled'] = true;
-
-        const body = await options.handler(this.toPublic(err));
-        if (body !== undefined) {
-          ctx.send(body as Body);
-        }
+        this.writeErrorBody(res, payload);
         throw err;
       }
     });
@@ -136,10 +197,138 @@ export class FormatErrorMiddleware<Content extends ValidatorToken> extends WebMi
     };
   }
 
+  /** 将声明树转为运行时 body */
+  protected async resolveRuntimeNode(
+    node: FormatErrorContent,
+    err: FormatErrorPublic,
+    ctx: FormatErrorSlotContext,
+  ): Promise<unknown> {
+    if (node instanceof FormatErrorBuiltinSlot) {
+      return this.readBuiltin(node.kind, err);
+    }
+    if (node instanceof FormatErrorCustomSlot) {
+      return await node.get(err, ctx);
+    }
+    const out: Record<string, unknown> = {};
+    for (const [key, child] of Object.entries(node)) {
+      out[key] = await this.resolveRuntimeNode(child, err, ctx);
+    }
+    return out;
+  }
+
+  protected readBuiltin(
+    kind: FormatErrorBuiltinKind,
+    err: FormatErrorPublic,
+  ): FormatErrorBuiltinValue<FormatErrorBuiltinKind> {
+    switch (kind) {
+      case 'statusCode':
+        return err.statusCode;
+      case 'code':
+        return err.code;
+      case 'message':
+        return err.message;
+      case 'expose':
+        return err.expose;
+    }
+  }
+
+  /**
+   * 直接写错误体。
+   * 不用 `ctx.send`：数字会被当成 HTTP 状态码，`undefined` 不会写 body。
+   * 数字 / 布尔按 OpenAPI 声明写成 `text/plain`；根节点缺省 `code` 写成空串。
+   */
+  protected writeErrorBody(res: WebResponse, payload: unknown): void {
+    if (payload === undefined) {
+      res.body = '';
+      return;
+    }
+    if (typeof payload === 'number' || typeof payload === 'boolean') {
+      res.body = String(payload);
+      return;
+    }
+    res.body = payload as Body;
+  }
+
+  /**
+   * 将声明树转为运行时校验 token。
+   * 内置 `code` 在错误未带业务码时为 `undefined`，故标为 optional。
+   */
+  protected toContentToken(node: FormatErrorContent): ValidatorToken {
+    if (node instanceof FormatErrorBuiltinSlot) {
+      switch (node.kind) {
+        case 'statusCode':
+          return rule.int();
+        case 'code':
+          return rule.string().optional();
+        case 'message':
+          return rule.string();
+        case 'expose':
+          return rule.boolean();
+      }
+    }
+    if (node instanceof FormatErrorCustomSlot) {
+      return node.schema;
+    }
+    const fields: Record<string, ValidatorToken> = {};
+    for (const [key, child] of Object.entries(node)) {
+      fields[key] = this.toContentToken(child);
+    }
+    return fields;
+  }
+
+  /**
+   * 将声明树转为 OpenAPI schema。
+   * - 内置槽：按字段给出固定 schema
+   * - 自定义槽：用其 schema
+   * - 普通对象：递归 properties；`code` 与可选自定义槽不进 `required`
+   */
+  protected resolveOpenApiNode(node: FormatErrorContent): OpenAPI.SchemaObject {
+    if (node instanceof FormatErrorBuiltinSlot) {
+      switch (node.kind) {
+        case 'statusCode':
+          return { type: 'integer' };
+        case 'code':
+        case 'message':
+          return { type: 'string' };
+        case 'expose':
+          return { type: 'boolean' };
+      }
+    }
+    if (node instanceof FormatErrorCustomSlot) {
+      return structuredClone(toDocument(node.schema).schema);
+    }
+
+    const properties: Record<string, OpenAPI.SchemaObject> = {};
+    const required: string[] = [];
+    for (const [key, child] of Object.entries(node)) {
+      properties[key] = this.resolveOpenApiNode(child);
+      if (!this.isOptionalContent(child)) required.push(key);
+    }
+    return {
+      type: 'object',
+      properties,
+      ...(required.length ? { required } : {}),
+      additionalProperties: false,
+    };
+  }
+
+  /**
+   * 运行时可能省略的槽：内置 `code` 未设置时为 `undefined`；
+   * 自定义槽 schema 非必填时同样可能缺席。
+   */
+  protected isOptionalContent(node: FormatErrorContent): boolean {
+    if (node instanceof FormatErrorBuiltinSlot) return node.kind === 'code';
+    if (node instanceof FormatErrorCustomSlot) {
+      return !toValidator(node.schema)['config'].required;
+    }
+    return false;
+  }
+
   protected override openapi(): OpenApiInjector {
     return {
       onMethod: (methodItem) => {
-        const { content, headers, example, description = '', statusCodes } = this.options;
+        const { headers, example, description = '', statusCodes } = this.options;
+        const content = this.options.content;
 
         // 显式空列表：不挂借用槽，仍压空哨兵帧，避免 postMethod 偷弹外层
         if (statusCodes && statusCodes.length === 0) {
@@ -148,14 +337,12 @@ export class FormatErrorMiddleware<Content extends ValidatorToken> extends WebMi
         }
 
         const template: OpenAPI.ResponseObject = { description };
-        if (content) {
-          template.content = {
-            [resolveResponseContentType(this.options)]: {
-              schema: toDocument(content).schema,
-              example,
-            },
-          };
-        }
+        template.content = {
+          [this.getContentType()]: {
+            schema: this.resolveOpenApiNode(content),
+            example,
+          },
+        };
         if (headers) {
           template.headers = Object.fromEntries(
             Object.entries(headers).map(([name, header]) => [name, toDocument(header)]),
@@ -181,7 +368,30 @@ export class FormatErrorMiddleware<Content extends ValidatorToken> extends WebMi
   }
 
   protected getContentType(): string {
-    return resolveResponseContentType(this.options);
+    let contentType = normalizeResponseContentType(this.options.contentType);
+    if (!contentType) {
+      const schema = this.resolveOpenApiNode(this.options.content as FormatErrorContent);
+      switch (schema.type) {
+        case 'array':
+        case 'object':
+          contentType = getMimeType('json');
+          break;
+        case 'boolean':
+        case 'integer':
+        case 'number':
+          contentType = getMimeType('text');
+          break;
+        case 'string':
+          contentType =
+            schema.format === 'binary' ? getMimeType('bin') : getMimeType('text');
+          break;
+        default:
+          contentType = '*/*';
+      }
+    } else if (!contentType.includes('*')) {
+      contentType = getMimeType(contentType);
+    }
+    return contentType.split(';')[0]!;
   }
 
   /** 记下旧值并写入本层模板 */
@@ -219,8 +429,34 @@ export class FormatErrorMiddleware<Content extends ValidatorToken> extends WebMi
   }
 }
 
+type FormatErrorFactory = {
+  <Content extends FormatErrorContent>(
+    options: FormatErrorOptions<Content>,
+  ): FormatErrorMiddleware<Content>;
+  /** 错误 HTTP 状态码 */
+  statusCode: FormatErrorBuiltinSlot<'statusCode'>;
+  /** 业务/系统错误码；未设置时运行时为 `undefined`（JSON 会省略该键） */
+  code: FormatErrorBuiltinSlot<'code'>;
+  /** 已净化文案 */
+  message: FormatErrorBuiltinSlot<'message'>;
+  /** 原始 `HttpError.expose` */
+  expose: FormatErrorBuiltinSlot<'expose'>;
+  /**
+   * 自定义槽位：`schema` 供 OpenAPI；`get(err, ctx)` 供运行时取值。
+   * `err` 为已净化的 {@link FormatErrorPublic}；`ctx` 为 `WebContext & WebApp.Props`。
+   * 返回值类型精确匹配 `Infer<Schema>`（封闭对象禁止多余键，含嵌套）。
+   */
+  slot: <Schema extends ValidatorToken, R extends Validator.Infer<Schema>>(
+    schema: Schema,
+    get: (
+      err: FormatErrorPublic,
+      ctx: FormatErrorSlotContext,
+    ) => Exact<Validator.Infer<Schema>, R> | Promise<Exact<Validator.Infer<Schema>, R>>,
+  ) => FormatErrorCustomSlot<Schema>;
+};
+
 /**
- * 错误响应格式化：`handler` 返回 body 后重新抛出，
+ * 错误响应格式化：按 `content` 声明树填槽后重新抛出，
  * 外侧中间件的 `catch` 仍可执行；已格式化则跳过默认纯文本兜底。
  *
  * OpenAPI：只挂临时约定键，供无 `content` 的 `response({ statusCode: 4xx/5xx })` 借用；
@@ -229,20 +465,27 @@ export class FormatErrorMiddleware<Content extends ValidatorToken> extends WebMi
  * ```ts
  * formatError({
  *   statusCodes: [400, 422],
- *   content: { code: rule.string(), message: rule.string() },
- *   handler(err) {
- *     // 用 err.message（已净化）；不要把 err.raw.message / stack 写入响应
- *     return { code: err.code ?? 'HTTP_ERROR', message: err.message };
+ *   content: {
+ *     code: formatError.slot(rule.string(), (err) => err.code ?? 'HTTP_ERROR'),
+ *     message: formatError.message,
  *   },
  * });
  * ```
  */
-export const formatError = <
-  Content extends ValidatorToken = ValidatorToken,
-  R extends FormatErrorHandlerResult<Content> = FormatErrorHandlerResult<Content>,
->(
-  options: FormatErrorOptions<Content, R>,
-) => {
-  // R 仅用于调用处收紧多余字段；运行时与默认 R 无关
-  return new FormatErrorMiddleware<Content>(options as FormatErrorOptions<Content>);
-};
+export const formatError: FormatErrorFactory = Object.assign(
+  ((options: FormatErrorOptions) =>
+    new FormatErrorMiddleware(options)) as FormatErrorFactory,
+  {
+    statusCode: new FormatErrorBuiltinSlot('statusCode'),
+    code: new FormatErrorBuiltinSlot('code'),
+    message: new FormatErrorBuiltinSlot('message'),
+    expose: new FormatErrorBuiltinSlot('expose'),
+    slot: <Schema extends ValidatorToken, R extends Validator.Infer<Schema>>(
+      schema: Schema,
+      get: (
+        err: FormatErrorPublic,
+        ctx: FormatErrorSlotContext,
+      ) => Exact<Validator.Infer<Schema>, R> | Promise<Exact<Validator.Infer<Schema>, R>>,
+    ) => new FormatErrorCustomSlot(schema, get as FormatErrorCustomSlot<Schema>['get']),
+  },
+);

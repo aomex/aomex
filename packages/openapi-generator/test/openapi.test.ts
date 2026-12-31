@@ -73,9 +73,9 @@ test('CLI 传入 app 时读取 mount 与 envelope', async () => {
     },
     mount: [
       formatError({
-        content: { code: rule.string(), message: rule.string() },
-        handler(err) {
-          return { code: err.code ?? 'ERR', message: err.message };
+        content: {
+          code: formatError.slot(rule.string(), (err) => err.code ?? 'ERR'),
+          message: formatError.message,
         },
       }),
     ],

@@ -60,7 +60,7 @@ export namespace WebApp {
      *       statusCode: envelope.statusCode,
      *     },
      *   },
-     *   mount: [formatError({ ... })],
+     *   mount: [formatError({ content: { message: formatError.message } })],
      *   // ...
      * });
      * ```

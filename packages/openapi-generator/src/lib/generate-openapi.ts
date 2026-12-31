@@ -25,7 +25,7 @@ export interface GenerateOpenapiOptions {
    * // app.ts —— 只创建并导出
    * export const app = new WebApp({
    *   envelope: { content: { ... } },
-   *   mount: [formatError({ ... })],
+   *   mount: [formatError({ content: { message: formatError.message } })],
    *   // services / logger / ...
    * });
    *

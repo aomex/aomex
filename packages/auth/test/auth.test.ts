@@ -239,9 +239,9 @@ test('文档：有 formatError 时 401 借用错误壳', () => {
   const methodItem = doc.paths['/']!.get!;
   const opts = optsFor(doc);
   const err = formatError({
-    content: { code: rule.string(), message: rule.string() },
-    handler(e) {
-      return { code: e.code ?? 'HTTP_ERROR', message: e.message };
+    content: {
+      code: formatError.slot(rule.string(), (e) => e.code ?? 'HTTP_ERROR'),
+      message: formatError.message,
     },
   });
   const md = new Auth({

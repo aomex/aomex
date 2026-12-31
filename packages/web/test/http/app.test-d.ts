@@ -1,4 +1,4 @@
-import { middleware } from '@aomex/common';
+import { middleware, rule } from '@aomex/common';
 import { WebApp, WebContext, formatError } from '../../src';
 import { TestWebApp, createTestWebLogger } from '../../src/testing';
 import { expectType } from 'ts-expect';
@@ -273,9 +273,12 @@ const proxyIP = { mode: 'detect' } as const;
   // @ts-expect-error code 须为 number
   app.on('exit', (code: string) => {});
   formatError({
-    handler(err) {
-      expectType<string>(err.message);
-      return { code: err.code };
+    content: {
+      message: formatError.slot(rule.string(), (err) => {
+        expectType<string>(err.message);
+        return err.message;
+      }),
+      code: formatError.code,
     },
   });
   // @ts-expect-error 监听器参数类型须匹配 error 事件

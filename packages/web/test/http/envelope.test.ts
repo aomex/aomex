@@ -40,9 +40,9 @@ describe('envelope runtime', () => {
       envelope: baseEnvelope,
       mount: [
         formatError({
-          content: { code: rule.string(), message: rule.string() },
-          handler(err) {
-            return { code: err.code ?? 'ERR', message: err.message };
+          content: {
+            code: formatError.slot(rule.string(), (err) => err.code ?? 'ERR'),
+            message: formatError.message,
           },
         }),
         middleware.web((ctx) => {
@@ -496,8 +496,9 @@ describe('envelope runtime', () => {
       envelope: baseEnvelope,
       mount: [
         formatError({
-          handler(err) {
-            return { code: err.code ?? 'ERR', message: err.message };
+          content: {
+            code: formatError.slot(rule.string(), (err) => err.code ?? 'ERR'),
+            message: formatError.message,
           },
         }),
         middleware.web((ctx) => {

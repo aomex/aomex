@@ -415,9 +415,9 @@ test('无 content 时从 x-response-format-default 借用', () => {
   };
 
   const errMd = formatError({
-    content: { code: rule.string(), message: rule.string().optional() },
-    handler(err) {
-      return { code: err.code ?? 'HTTP_ERROR' };
+    content: {
+      code: formatError.slot(rule.string(), (err) => err.code ?? 'HTTP_ERROR'),
+      message: formatError.message,
     },
   });
   const res400 = response({
@@ -518,12 +518,11 @@ test('整份借用后单点覆盖 description，保留 headers', () => {
   };
 
   const errMd = formatError({
-    content: { code: rule.string() },
+    content: {
+      code: formatError.slot(rule.string(), (err) => err.code ?? 'X'),
+    },
     headers: { 'x-error-id': rule.string() },
     description: '通用错误',
-    handler(err) {
-      return { code: err.code ?? 'X' };
-    },
   });
   const res400 = response({
     statusCode: 400,
@@ -575,9 +574,8 @@ test('formatError 默认空 description 时借用后仍有 description 字段', 
   };
 
   const errMd = formatError({
-    content: { code: rule.string() },
-    handler(err) {
-      return { code: err.code ?? 'X' };
+    content: {
+      code: formatError.slot(rule.string(), (err) => err.code ?? 'X'),
     },
   });
   const res400 = response({ statusCode: 400 });
@@ -613,12 +611,11 @@ test('无 content/description 时整份借用 formatError', () => {
   };
 
   const errMd = formatError({
-    content: { code: rule.string() },
+    content: {
+      code: formatError.slot(rule.string(), (err) => err.code ?? 'X'),
+    },
     headers: { 'x-trace': rule.string() },
     description: '错误信封',
-    handler(err) {
-      return { code: err.code ?? 'X' };
-    },
   });
   // 只声明状态码：整份借 content / description / headers
   const res400 = response({ statusCode: 400 });
@@ -657,12 +654,11 @@ test('借用后单点覆盖 headers', () => {
   };
 
   const errMd = formatError({
-    content: { code: rule.string() },
+    content: {
+      code: formatError.slot(rule.string(), (err) => err.code ?? 'X'),
+    },
     headers: { 'x-error-id': rule.string() },
     description: '通用错误',
-    handler(err) {
-      return { code: err.code ?? 'X' };
-    },
   });
   const res400 = response({
     statusCode: 400,
@@ -705,12 +701,11 @@ test('formatError 指定 statusCodes：按 code 借用，未声明的状态不�
   };
 
   const errMd = formatError({
-    content: { code: rule.string() },
+    content: {
+      code: formatError.slot(rule.string(), (err) => err.code ?? 'HTTP_ERROR'),
+    },
     statusCodes: [400, 404],
     description: '错误信封',
-    handler(err) {
-      return { code: err.code ?? 'HTTP_ERROR' };
-    },
   });
   const res400 = response({
     statusCode: 400,
@@ -784,11 +779,11 @@ test('空状态码与成功/重定向无 content 时不借用 formatError', () =
   };
 
   const errMd = formatError({
-    content: { code: rule.string(), message: rule.string() },
-    description: '错误信封',
-    handler(err) {
-      return { code: err.code ?? 'HTTP_ERROR', message: err.message };
+    content: {
+      code: formatError.slot(rule.string(), (err) => err.code ?? 'HTTP_ERROR'),
+      message: formatError.message,
     },
+    description: '错误信封',
   });
   const res204 = response({ statusCode: 204 });
   const res205 = response({ statusCode: 205, description: '重置内容' });

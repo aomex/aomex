@@ -368,6 +368,13 @@ export class WebResponse extends ServerResponse {
     return this.getHeader('Vary')!;
   }
 
+  /** 丢掉已写入内容，不改 `_explicitBody`，避免 `statusCode` 按旧 JSON 重设 Content-Type */
+  protected clearBody(): void {
+    this._body = null;
+    this._bodyType = 'null';
+    this._jsonString = '';
+  }
+
   protected setStatus(code: number) {
     assert(code >= 100 && code <= 999);
     this._statusCode = code;

@@ -50,7 +50,9 @@ export type HttpStatus =
   OKStatus | EmptyStatus | RedirectStatus | ClientErrorStatus | ServerErrorStatus;
 
 /**
- * `response` / `formatError` 共享的响应媒体声明（写入 OpenAPI ResponseObject）。
+ * `response` 的响应媒体声明（写入 OpenAPI ResponseObject）。
+ * `formatError` 只复用其中的 `contentType` / `headers` / `example` / `description`；
+ * 错误体结构走 slot 声明树，不再使用这里的 `content` 校验器。
  */
 export interface WebResponseMediaOptions<
   Content extends ValidatorToken = ValidatorToken,

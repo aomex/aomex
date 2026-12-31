@@ -194,11 +194,8 @@ test('全局 mount 注入到每个接口', async () => {
     mount: [
       formatError({
         content: {
-          code: rule.string(),
-          message: rule.string(),
-        },
-        handler(err) {
-          return { code: 'ERR', message: err.message };
+          code: formatError.slot(rule.string(), () => 'ERR'),
+          message: formatError.message,
         },
       }),
       middleware.web({

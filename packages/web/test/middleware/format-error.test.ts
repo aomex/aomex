@@ -2,6 +2,7 @@ import { middleware, OpenAPI, rule } from '@aomex/common';
 import { describe, expect, test } from 'vitest';
 import supertest from 'supertest';
 import {
+  HttpError,
   X_RESPONSE_FORMAT_DEFAULT,
   X_RESPONSE_FORMAT_UNDO,
   formatError,
@@ -10,18 +11,21 @@ import {
 } from '../../src';
 import { TestWebApp } from '../../src/testing';
 
+const codeSlot = formatError.slot(rule.string(), (err) => err.code ?? 'HTTP_ERROR');
+
 describe('formatError', () => {
   test('内侧格式优先于外侧', async () => {
     const app = new TestWebApp({
       mount: [
         formatError({
-          handler() {
-            return { scope: 'outer' };
+          content: {
+            scope: formatError.slot(rule.string(), () => 'outer'),
           },
         }),
         formatError({
-          handler(err) {
-            return { scope: 'inner', code: err.code };
+          content: {
+            scope: formatError.slot(rule.string(), () => 'inner'),
+            code: formatError.code,
           },
         }),
         middleware.web((ctx) => {
@@ -39,8 +43,9 @@ describe('formatError', () => {
     const app = new TestWebApp({
       mount: [
         formatError({
-          handler(err) {
-            return { scope: 'global', code: err.code };
+          content: {
+            scope: formatError.slot(rule.string(), () => 'global'),
+            code: formatError.code,
           },
         }),
         middleware.web((ctx) => {
@@ -58,8 +63,9 @@ describe('formatError', () => {
     const admin = new TestWebApp({
       mount: [
         formatError({
-          handler(err) {
-            return { api: 'admin', code: err.code };
+          content: {
+            api: formatError.slot(rule.string(), () => 'admin'),
+            code: formatError.code,
           },
         }),
         middleware.web((ctx) => {
@@ -70,8 +76,9 @@ describe('formatError', () => {
     const pub = new TestWebApp({
       mount: [
         formatError({
-          handler(err) {
-            return { api: 'public', error: err.code };
+          content: {
+            api: formatError.slot(rule.string(), () => 'public'),
+            error: formatError.code,
           },
         }),
         middleware.web((ctx) => {
@@ -101,9 +108,7 @@ describe('formatError', () => {
           }
         }),
         formatError({
-          handler(err) {
-            return { code: err.code };
-          },
+          content: { code: formatError.code },
         }),
         middleware.web((ctx) => {
           ctx.throw(400, { code: 'BUBBLE' });
@@ -138,8 +143,9 @@ describe('formatError', () => {
       mount: [
         formatError({
           statusCodes: [400],
-          handler(err) {
-            return { handled: true, code: err.code };
+          content: {
+            handled: formatError.slot(rule.boolean(), () => true),
+            code: formatError.code,
           },
         }),
         middleware.web((ctx) => {
@@ -166,14 +172,16 @@ describe('formatError', () => {
       mount: [
         formatError({
           statusCodes: [500],
-          handler(err) {
-            return { scope: 'outer', code: err.code };
+          content: {
+            scope: formatError.slot(rule.string(), () => 'outer'),
+            code: formatError.code,
           },
         }),
         formatError({
           statusCodes: [400],
-          handler(err) {
-            return { scope: 'inner', code: err.code };
+          content: {
+            scope: formatError.slot(rule.string(), () => 'inner'),
+            code: formatError.code,
           },
         }),
         middleware.web((ctx) => {
@@ -195,18 +203,22 @@ describe('formatError', () => {
   });
 
   test('内侧已格式化后外侧 formatError 因 _errorHandled 直接上抛', async () => {
-    let outerHandlerCalled = false;
+    let outerSlotCalled = false;
     const app = new TestWebApp({
       mount: [
         formatError({
-          handler(err) {
-            outerHandlerCalled = true;
-            return { scope: 'outer', code: err.code };
+          content: {
+            scope: formatError.slot(rule.string(), () => {
+              outerSlotCalled = true;
+              return 'outer';
+            }),
+            code: formatError.code,
           },
         }),
         formatError({
-          handler(err) {
-            return { scope: 'inner', code: err.code };
+          content: {
+            scope: formatError.slot(rule.string(), () => 'inner'),
+            code: formatError.code,
           },
         }),
         middleware.web((ctx) => {
@@ -216,7 +228,7 @@ describe('formatError', () => {
     });
 
     const res = await supertest(app.listen()).get('/');
-    expect(outerHandlerCalled).toBe(false);
+    expect(outerSlotCalled).toBe(false);
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ scope: 'inner', code: 'HANDLED' });
   });
@@ -225,9 +237,7 @@ describe('formatError', () => {
     const app = new TestWebApp({
       mount: [
         formatError({
-          handler(err) {
-            return { code: err.code };
-          },
+          content: { code: formatError.code },
         }),
         middleware.web((ctx) => {
           ctx.throw(429, {
@@ -249,9 +259,7 @@ describe('formatError', () => {
     const app = new TestWebApp({
       mount: [
         formatError({
-          handler(err) {
-            return { code: err.code };
-          },
+          content: { code: formatError.code },
         }),
         middleware.web((ctx) => {
           ctx.throw(403, {
@@ -273,13 +281,35 @@ describe('formatError', () => {
     ]);
   });
 
+  test('未知状态码且未 expose 时 message 回退为 Error', async () => {
+    const app = new TestWebApp({
+      mount: [
+        formatError({
+          content: { message: formatError.message },
+        }),
+        middleware.web((ctx) => {
+          try {
+            ctx.throw(400, 'secret', { expose: false });
+          } catch (e) {
+            const err = e as HttpError;
+            (err as { statusCode: number }).statusCode = 599;
+            throw err;
+          }
+        }),
+      ],
+    });
+
+    const res = await supertest(app.listen()).get('/');
+    expect(res.body).toEqual({ message: 'Error' });
+  });
+
   test('message 按 expose 净化', async () => {
     const app = new TestWebApp({
       mount: [
         formatError({
-          content: { message: rule.string(), expose: rule.boolean() },
-          handler(err) {
-            return { message: err.message, expose: err.expose };
+          content: {
+            message: formatError.message,
+            expose: formatError.expose,
           },
         }),
         middleware.web((ctx) => {
@@ -308,10 +338,11 @@ describe('formatError', () => {
     const app = new TestWebApp({
       mount: [
         formatError({
-          content: { message: rule.string() },
-          handler(err) {
-            rawMessage = err.raw.message;
-            return { message: err.message };
+          content: {
+            message: formatError.slot(rule.string(), (err) => {
+              rawMessage = err.raw.message;
+              return err.message;
+            }),
           },
         }),
         middleware.web((ctx) => {
@@ -325,14 +356,105 @@ describe('formatError', () => {
     expect(res.body).toEqual({ message: 'Internal Server Error' });
   });
 
-  test('async handler 返回 content 对齐的 body', async () => {
+  test('slot 可读取 ctx', async () => {
     const app = new TestWebApp({
       mount: [
         formatError({
-          content: { code: rule.string(), message: rule.string().optional() },
-          async handler(err) {
-            await Promise.resolve();
-            return { code: err.code ?? 'X', message: err.message };
+          content: {
+            path: formatError.slot(rule.string(), (_err, ctx) => ctx.request.pathname),
+          },
+        }),
+        middleware.web((ctx) => {
+          ctx.throw(400, 'bad');
+        }),
+      ],
+    });
+
+    const res = await supertest(app.listen()).get('/err-path');
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ path: '/err-path' });
+  });
+
+  test('内置槽写出 statusCode', async () => {
+    const app = new TestWebApp({
+      mount: [
+        formatError({
+          content: {
+            statusCode: formatError.statusCode,
+            message: formatError.message,
+          },
+        }),
+        middleware.web((ctx) => {
+          ctx.throw(404, 'missing');
+        }),
+      ],
+    });
+
+    const res = await supertest(app.listen()).get('/');
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ statusCode: 404, message: 'missing' });
+  });
+
+  test('嵌套对象声明树', async () => {
+    const app = new TestWebApp({
+      mount: [
+        formatError({
+          content: {
+            error: {
+              code: codeSlot,
+              message: formatError.message,
+            },
+          },
+        }),
+        middleware.web((ctx) => {
+          ctx.throw(400, 'bad', { code: 'BAD' });
+        }),
+      ],
+    });
+
+    const res = await supertest(app.listen()).get('/');
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: { code: 'BAD', message: 'bad' } });
+  });
+
+  test('slot 抛错时外侧 formatError 能接手 500', async () => {
+    const app = new TestWebApp({
+      mount: [
+        formatError({
+          statusCodes: [500],
+          content: {
+            scope: formatError.slot(rule.string(), () => 'outer'),
+          },
+        }),
+        formatError({
+          statusCodes: [400],
+          content: {
+            message: formatError.slot(rule.string(), () => {
+              throw new Error('slot failed');
+            }),
+          },
+        }),
+        middleware.web((ctx) => {
+          ctx.throw(400, 'bad');
+        }),
+      ],
+    });
+
+    const res = await supertest(app.listen()).get('/');
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ scope: 'outer' });
+  });
+
+  test('async slot 返回对齐的字段', async () => {
+    const app = new TestWebApp({
+      mount: [
+        formatError({
+          content: {
+            code: formatError.slot(rule.string(), async (err) => {
+              await Promise.resolve();
+              return err.code ?? 'X';
+            }),
+            message: formatError.message,
           },
         }),
         middleware.web((ctx) => {
@@ -346,46 +468,11 @@ describe('formatError', () => {
     expect(res.body).toEqual({ code: 'BAD', message: 'bad' });
   });
 
-  test('无 content 时 handler 可返回任意 body 或省略', async () => {
-    const withBody = new TestWebApp({
-      mount: [
-        formatError({
-          handler() {
-            return { loose: true };
-          },
-        }),
-        middleware.web((ctx) => {
-          ctx.throw(400);
-        }),
-      ],
-    });
-    const empty = new TestWebApp({
-      mount: [
-        formatError({
-          handler() {},
-        }),
-        middleware.web((ctx) => {
-          ctx.throw(400, 'x');
-        }),
-      ],
-    });
-
-    const a = await supertest(withBody.listen()).get('/');
-    expect(a.status).toBe(400);
-    expect(a.body).toEqual({ loose: true });
-
-    const b = await supertest(empty.listen()).get('/');
-    expect(b.status).toBe(400);
-  });
-
-  test('content 为 string / array 时返回对应 body', async () => {
+  test('根节点可以是 string / array 槽', async () => {
     const textApp = new TestWebApp({
       mount: [
         formatError({
-          content: rule.string(),
-          handler(err) {
-            return err.message;
-          },
+          content: formatError.slot(rule.string(), (err) => err.message),
         }),
         middleware.web((ctx) => {
           ctx.throw(400, 'plain-err');
@@ -395,10 +482,10 @@ describe('formatError', () => {
     const arrApp = new TestWebApp({
       mount: [
         formatError({
-          content: rule.array(rule.string()),
-          handler(err) {
-            return [err.code ?? 'X', err.message];
-          },
+          content: formatError.slot(rule.array(rule.string()), (err) => [
+            err.code ?? 'X',
+            err.message,
+          ]),
         }),
         middleware.web((ctx) => {
           ctx.throw(422, 'nope', { code: 'INVALID' });
@@ -414,6 +501,117 @@ describe('formatError', () => {
     expect(arr.status).toBe(422);
     expect(arr.body).toEqual(['INVALID', 'nope']);
   });
+
+  test('根节点 statusCode 写成 text，不改 HTTP 状态', async () => {
+    const app = new TestWebApp({
+      mount: [
+        formatError({
+          content: formatError.statusCode,
+        }),
+        middleware.web((ctx) => {
+          ctx.throw(404, 'missing');
+        }),
+      ],
+    });
+
+    const res = await supertest(app.listen()).get('/');
+    expect(res.status).toBe(404);
+    expect(res.type).toMatch(/text\/plain/);
+    expect(res.text).toBe('404');
+  });
+
+  test('根节点数字槽写成 text，不把数字当成状态码', async () => {
+    const app = new TestWebApp({
+      mount: [
+        formatError({
+          content: formatError.slot(rule.int(), () => 1),
+        }),
+        middleware.web((ctx) => {
+          ctx.throw(400, 'bad');
+        }),
+      ],
+    });
+
+    const res = await supertest(app.listen()).get('/');
+    expect(res.status).toBe(400);
+    expect(res.type).toMatch(/text\/plain/);
+    expect(res.text).toBe('1');
+  });
+
+  test('根节点 expose 写成 text/plain', async () => {
+    const app = new TestWebApp({
+      mount: [
+        formatError({
+          content: formatError.expose,
+        }),
+        middleware.web((ctx) => {
+          ctx.throw(400, 'bad');
+        }),
+      ],
+    });
+
+    const res = await supertest(app.listen()).get('/');
+    expect(res.status).toBe(400);
+    expect(res.type).toMatch(/text\/plain/);
+    expect(res.text).toBe('true');
+  });
+
+  test('根节点 code 有值时写成 text', async () => {
+    const app = new TestWebApp({
+      mount: [
+        formatError({
+          content: formatError.code,
+        }),
+        middleware.web((ctx) => {
+          ctx.throw(400, 'bad', { code: 'BAD' });
+        }),
+      ],
+    });
+
+    const res = await supertest(app.listen()).get('/');
+    expect(res.status).toBe(400);
+    expect(res.type).toMatch(/text\/plain/);
+    expect(res.text).toBe('BAD');
+  });
+
+  test('根节点 code 未设置时写出空 body，状态码保持错误码', async () => {
+    const app = new TestWebApp({
+      mount: [
+        formatError({
+          content: formatError.code,
+        }),
+        middleware.web((ctx) => {
+          ctx.throw(400, 'bad');
+        }),
+      ],
+    });
+
+    const res = await supertest(app.listen()).get('/');
+    expect(res.status).toBe(400);
+    expect(res.type).toMatch(/text\/plain/);
+    expect(res.text).toBe('');
+  });
+
+  test('对象里未设置的 code 从 JSON 省略', async () => {
+    const app = new TestWebApp({
+      mount: [
+        formatError({
+          content: {
+            code: formatError.code,
+            message: formatError.message,
+          },
+        }),
+        middleware.web((ctx) => {
+          ctx.throw(400, 'bad');
+        }),
+      ],
+    });
+
+    const res = await supertest(app.listen()).get('/');
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ message: 'bad' });
+    expect(res.body).not.toHaveProperty('code');
+  });
 });
 
 describe('formatError openapi', () => {
@@ -428,11 +626,8 @@ describe('formatError openapi', () => {
 
     const md = formatError({
       content: {
-        code: rule.string(),
-        message: rule.string().optional(),
-      },
-      handler(err) {
-        return { code: err.code ?? 'HTTP_ERROR' };
+        code: formatError.code,
+        message: formatError.message,
       },
     });
     const methodItem = doc.paths['/']!.get!;
@@ -454,7 +649,7 @@ describe('formatError openapi', () => {
               code: { type: 'string' },
               message: { type: 'string' },
             },
-            required: ['code'],
+            required: ['message'],
           },
         },
       },
@@ -485,17 +680,11 @@ describe('formatError openapi', () => {
     };
     const outer = formatError({
       description: 'outer',
-      content: { scope: rule.string() },
-      handler() {
-        return { scope: 'outer' };
-      },
+      content: { scope: formatError.slot(rule.string(), () => 'outer') },
     });
     const inner = formatError({
       description: 'inner',
-      content: { scope: rule.string() },
-      handler() {
-        return { scope: 'inner' };
-      },
+      content: { scope: formatError.slot(rule.string(), () => 'inner') },
     });
     const ext = methodItem as Record<string, unknown>;
 
@@ -511,7 +700,6 @@ describe('formatError openapi', () => {
     expect(peekResponseFormat(methodItem, 401)?.description).toBe('inner');
     expect(ext[X_RESPONSE_FORMAT_UNDO]).toHaveLength(2);
 
-    // 内层先收尾：外层 default 应恢复
     inner['openapi']().postMethod?.(methodItem, opts);
     expect((ext[X_RESPONSE_FORMAT_DEFAULT] as OpenAPI.ResponseObject).description).toBe(
       'outer',
@@ -541,18 +729,12 @@ describe('formatError openapi', () => {
     };
     const outer = formatError({
       description: 'outer-default',
-      content: { code: rule.string() },
-      handler(err) {
-        return { code: err.code ?? 'OUTER' };
-      },
+      content: { code: codeSlot },
     });
     const inner = formatError({
       statusCodes: [400],
       description: 'inner-400',
-      content: { code: rule.string() },
-      handler(err) {
-        return { code: err.code ?? 'INNER' };
-      },
+      content: { code: codeSlot },
     });
     const ext = methodItem as Record<string, unknown>;
 
@@ -590,17 +772,11 @@ describe('formatError openapi', () => {
     };
     const outer = formatError({
       description: 'outer-default',
-      content: { code: rule.string() },
-      handler(err) {
-        return { code: err.code ?? 'OUTER' };
-      },
+      content: { code: codeSlot },
     });
     const inner = formatError({
       statusCodes: [],
-      content: { code: rule.string() },
-      handler(err) {
-        return { code: err.code ?? 'INNER' };
-      },
+      content: { code: codeSlot },
     });
     const ext = methodItem as Record<string, unknown>;
 
@@ -612,7 +788,6 @@ describe('formatError openapi', () => {
     });
     expect(ext[X_RESPONSE_FORMAT_UNDO]).toHaveLength(2);
 
-    // 内层空哨兵帧：postMethod 只弹本层，外层 default 仍在
     inner['openapi']().postMethod?.(methodItem, opts);
     expect((ext[X_RESPONSE_FORMAT_DEFAULT] as OpenAPI.ResponseObject).description).toBe(
       'outer-default',
@@ -635,12 +810,9 @@ describe('formatError openapi', () => {
     };
 
     const md = formatError({
-      content: { code: rule.string() },
+      content: { code: codeSlot },
       statusCodes: [400, 404],
       description: '业务错误',
-      handler(err) {
-        return { code: err.code ?? 'HTTP_ERROR' };
-      },
     });
     const methodItem = doc.paths['/']!.get!;
     const opts = {
@@ -675,79 +847,151 @@ describe('formatError openapi', () => {
   test('contentType 推断与简写', () => {
     expect(
       formatError({
-        content: rule.string(),
+        content: formatError.slot(rule.string(), () => 'x'),
         contentType: 'json',
-        handler() {
-          return 'x';
-        },
       })['getContentType'](),
     ).toBe('application/json');
 
     expect(
       formatError({
-        content: { foo: rule.string() },
-        handler() {
-          return { foo: 'a' };
-        },
+        content: { foo: formatError.slot(rule.string(), () => 'a') },
       })['getContentType'](),
     ).toBe('application/json');
 
     expect(
       formatError({
-        content: rule.array(rule.string()),
-        handler() {
-          return ['a'];
-        },
+        content: formatError.slot(rule.array(rule.string()), () => ['a']),
       })['getContentType'](),
     ).toBe('application/json');
 
     expect(
       formatError({
-        content: rule.string(),
-        handler() {
-          return 'x';
-        },
+        content: formatError.message,
       })['getContentType'](),
     ).toBe('text/plain');
 
     expect(
       formatError({
-        content: rule.number(),
-        handler() {
-          return 1;
-        },
+        content: formatError.slot(rule.number(), () => 1),
       })['getContentType'](),
     ).toBe('text/plain');
 
     expect(
       formatError({
-        content: rule.boolean(),
-        handler() {
-          return true;
-        },
+        content: formatError.expose,
       })['getContentType'](),
     ).toBe('text/plain');
 
     expect(
       formatError({
-        content: rule.file(),
-        // 仅测 contentType 推断；file 推断非 Body，断言绕过
-        handler: () => null as never,
+        content: formatError.statusCode,
+      })['getContentType'](),
+    ).toBe('text/plain');
+
+    expect(
+      formatError({
+        content: formatError.slot(rule.file(), () => null as never),
       })['getContentType'](),
     ).toBe('application/octet-stream');
 
     expect(
       formatError({
-        content: rule.string(),
+        content: formatError.slot(rule.string(), () => 'x'),
         contentType: 'application/*',
-        handler() {
-          return 'x';
-        },
       })['getContentType'](),
     ).toBe('application/*');
   });
 
-  test('无 content 仍挂约定键，不写 responses', () => {
+  test('内置 code 不进 required；仅 code 时省略 required', () => {
+    const withMessage = formatError({
+      content: {
+        code: formatError.code,
+        message: formatError.message,
+      },
+    })['resolveOpenApiNode']({
+      code: formatError.code,
+      message: formatError.message,
+    });
+    expect(withMessage).toEqual({
+      type: 'object',
+      properties: {
+        code: { type: 'string' },
+        message: { type: 'string' },
+      },
+      required: ['message'],
+      additionalProperties: false,
+    });
+
+    const onlyCode = formatError({
+      content: { code: formatError.code },
+    })['resolveOpenApiNode']({ code: formatError.code });
+    expect(onlyCode).toEqual({
+      type: 'object',
+      properties: {
+        code: { type: 'string' },
+      },
+      additionalProperties: false,
+    });
+    expect(onlyCode).not.toHaveProperty('required');
+  });
+
+  test('嵌套对象里的内置 code 不进 required', () => {
+    const schema = formatError({
+      content: {
+        error: {
+          code: formatError.code,
+          message: formatError.message,
+        },
+      },
+    })['resolveOpenApiNode']({
+      error: {
+        code: formatError.code,
+        message: formatError.message,
+      },
+    });
+    expect(schema).toEqual({
+      type: 'object',
+      properties: {
+        error: {
+          type: 'object',
+          properties: {
+            code: { type: 'string' },
+            message: { type: 'string' },
+          },
+          required: ['message'],
+          additionalProperties: false,
+        },
+      },
+      required: ['error'],
+      additionalProperties: false,
+    });
+  });
+
+  test('可选自定义槽不进 required', () => {
+    const schema = formatError({
+      content: {
+        note: formatError.slot(rule.string().optional(), () => undefined),
+        message: formatError.message,
+      },
+    })['resolveOpenApiNode']({
+      note: formatError.slot(rule.string().optional(), () => undefined),
+      message: formatError.message,
+    });
+    expect(schema).toMatchObject({
+      type: 'object',
+      required: ['message'],
+    });
+  });
+
+  test('schema 无 type 时 contentType 为 */*', () => {
+    expect(
+      formatError({
+        content: formatError.slot(rule.any(), () => 'x'),
+      })['getContentType'](),
+    ).toBe('*/*');
+  });
+
+  test('未先 onMethod 时 postMethod 直接返回', () => {
     const doc: OpenAPI.Document = {
       openapi: '',
       info: { title: '', version: '' },
@@ -755,24 +999,21 @@ describe('formatError openapi', () => {
         '/': { get: { responses: {} } },
       },
     };
-
     const md = formatError({
-      description: '未声明结构',
-      handler() {
-        return 'plain';
-      },
+      content: { message: formatError.message },
     });
-    const methodItem = doc.paths['/']!.get!;
-    md['openapi']().onMethod?.(methodItem, {
+    md['openapi']().postMethod?.(doc.paths['/']!.get!, {
       document: doc,
       pathName: '/',
       pathItem: doc.paths['/']!,
       methodName: 'get',
     });
-    expect((methodItem as Record<string, unknown>)[X_RESPONSE_FORMAT_DEFAULT]).toEqual({
-      description: '未声明结构',
-    });
-    expect(methodItem.responses).toEqual({});
+    expect(doc.paths['/']!.get!.responses).toEqual({});
+  });
+
+  test('成功状态码不借用 formatError 约定键', () => {
+    const methodItem = { responses: {} } as OpenAPI.OperationObject;
+    expect(peekResponseFormat(methodItem, 200)).toBeUndefined();
   });
 
   test('statusCodes 为空数组时不挂约定键也不写 responses', () => {
@@ -785,11 +1026,8 @@ describe('formatError openapi', () => {
     };
 
     const md = formatError({
-      content: { code: rule.string() },
+      content: { code: codeSlot },
       statusCodes: [],
-      handler(err) {
-        return { code: err.code ?? 'X' };
-      },
     });
     const methodItem = doc.paths['/']!.get!;
     const opts = {
@@ -818,12 +1056,9 @@ describe('formatError openapi', () => {
     };
 
     const md = formatError({
-      content: { code: rule.string() },
+      content: { code: codeSlot },
       headers: {
         'x-error-id': rule.string(),
-      },
-      handler(err) {
-        return { code: err.code ?? 'X' };
       },
     });
     const methodItem = doc.paths['/']!.get!;
@@ -863,5 +1098,91 @@ describe('formatError openapi', () => {
       errorTemplate,
     );
     expect(methodItem.responses).toEqual({});
+  });
+
+  test('自定义槽剥掉深度嵌套的多余字段', async () => {
+    const app = new TestWebApp({
+      mount: [
+        formatError({
+          content: {
+            detail: formatError.slot(
+              {
+                user: {
+                  profile: {
+                    name: rule.string(),
+                    tags: rule.array({ id: rule.int() }),
+                  },
+                },
+              },
+              () =>
+                ({
+                  extra: true,
+                  user: {
+                    leak: 1,
+                    profile: {
+                      name: 'neo',
+                      secret: 'x',
+                      tags: [{ id: 1, extra: true }],
+                    },
+                  },
+                }) as any,
+            ),
+          },
+        }),
+        middleware.web((ctx) => {
+          ctx.throw(400, 'bad');
+        }),
+      ],
+    });
+
+    const res = await supertest(app.listen()).get('/');
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({
+      detail: { user: { profile: { name: 'neo', tags: [{ id: 1 }] } } },
+    });
+  });
+
+  test('错误体校验失败返回 500 且不暴露细节', async () => {
+    const app = new TestWebApp({
+      mount: [
+        formatError({
+          content: {
+            message: formatError.slot(rule.string(), () => 1 as any),
+          },
+        }),
+        middleware.web((ctx) => {
+          ctx.throw(400, 'bad');
+        }),
+      ],
+    });
+
+    const res = await supertest(app.listen()).get('/');
+    expect(res.status).toBe(500);
+    expect(res.text).not.toMatch(/message/);
+  });
+
+  test('headers 已发送后不再改写错误响应', async () => {
+    const app = new TestWebApp({
+      mount: [
+        formatError({
+          content: {
+            message: formatError.slot(rule.string(), () => 'fail'),
+          },
+        }),
+        middleware.web((ctx) => {
+          ctx.response.statusCode = 200;
+          ctx.response.setHeader('Content-Type', 'text/event-stream');
+          ctx.response.flushHeaders();
+          ctx.response.write('data: ok\n\n');
+          throw new Error('after headers');
+        }),
+      ],
+    });
+
+    const res = await supertest(app.listen()).get('/');
+    expect(res.status).toBe(200);
+    expect(res.type).toMatch(/event-stream/);
+    expect(res.text).toContain('data: ok');
+    expect(res.body).not.toEqual({ message: 'fail' });
   });
 });

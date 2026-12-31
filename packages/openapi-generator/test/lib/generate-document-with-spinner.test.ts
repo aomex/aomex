@@ -89,9 +89,9 @@ test('app.envelope 经 spinner 路径收成 200 套壳', async () => {
     },
     mount: [
       formatError({
-        content: { code: rule.string(), message: rule.string() },
-        handler(err) {
-          return { code: err.code ?? 'ERR', message: err.message };
+        content: {
+          code: formatError.slot(rule.string(), (err) => err.code ?? 'ERR'),
+          message: formatError.message,
         },
       }),
     ],

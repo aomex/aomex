@@ -163,9 +163,9 @@ describe('envelope openapi middleware', () => {
       content: baseEnvelope.content,
     });
     const err = formatError({
-      content: { code: rule.string(), message: rule.string() },
-      handler(err) {
-        return { code: err.code ?? 'ERR', message: err.message };
+      content: {
+        code: formatError.slot(rule.string(), (e) => e.code ?? 'ERR'),
+        message: formatError.message,
       },
     });
     const ok = response({
@@ -284,9 +284,8 @@ describe('envelope openapi middleware', () => {
       content: baseEnvelope.content,
     });
     const err = formatError({
-      content: { code: rule.string() },
-      handler(err) {
-        return { code: err.code ?? 'ERR' };
+      content: {
+        code: formatError.slot(rule.string(), (e) => e.code ?? 'ERR'),
       },
     });
     const bad = response({ statusCode: 400 });
@@ -328,9 +327,8 @@ describe('envelope openapi middleware', () => {
       content: baseEnvelope.content,
     });
     const err = formatError({
-      content: { code: rule.string() },
-      handler(e) {
-        return { code: e.code ?? 'ERR' };
+      content: {
+        code: formatError.slot(rule.string(), (err) => err.code ?? 'ERR'),
       },
     });
     const methodItem = doc.paths['/']!.get!;
@@ -448,9 +446,9 @@ describe('envelope openapi middleware', () => {
       skipEnvelope: true,
     });
     const err = formatError({
-      content: { code: rule.string(), message: rule.string() },
-      handler(e) {
-        return { code: e.code ?? 'ERR', message: e.message };
+      content: {
+        code: formatError.slot(rule.string(), (err) => err.code ?? 'ERR'),
+        message: formatError.message,
       },
     });
     const bad = response({ statusCode: 400 });
@@ -617,9 +615,9 @@ describe('envelope openapi middleware', () => {
       content: { id: rule.number() },
     });
     const err = formatError({
-      content: { code: rule.string(), message: rule.string() },
-      handler(e) {
-        return { code: e.code ?? 'ERR', message: e.message };
+      content: {
+        code: formatError.slot(rule.string(), (err) => err.code ?? 'ERR'),
+        message: formatError.message,
       },
     });
     const bad = response({ statusCode: 400 });
