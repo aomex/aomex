@@ -624,23 +624,47 @@ test('partitionKey 与 header 计入发送大小', async () => {
   );
 });
 
-test('循环引用无法编码', async () => {
+test('produce 剥掉未声明键后再编码', async () => {
+  const kafka = new ShopKafka();
+  await kafka.produce({
+    topic: orderCreatedTopic,
+    value: { orderId: '1', amount: 1, n: 9n } as never,
+  });
+  expect(producer().send).toHaveBeenCalledWith({
+    topic: 'order.created',
+    messages: [{ value: Buffer.from('{"orderId":"1","amount":1}') }],
+  });
+});
+
+test('循环引用若落在未声明键上会被剥掉', async () => {
   const kafka = new ShopKafka();
   const value: { orderId: string; amount: number; self?: unknown } = {
     orderId: '1',
     amount: 1,
   };
   value.self = value;
-  await expect(kafka.produce({ topic: orderCreatedTopic, value: value })).rejects.toThrow(
-    i18n.t('encode_failed'),
-  );
+  await kafka.produce({ topic: orderCreatedTopic, value: value as never });
+  expect(producer().send).toHaveBeenCalledWith({
+    topic: 'order.created',
+    messages: [{ value: Buffer.from('{"orderId":"1","amount":1}') }],
+  });
 });
 
-test('顶层 undefined 无法编码', async () => {
+test('默认编码遇到循环引用或非 JSON 文本时失败', () => {
+  const kafka = new ShopKafka() as unknown as {
+    encodeValue(value: unknown): Buffer;
+  };
+  const cyclic: { self?: unknown } = {};
+  cyclic.self = cyclic;
+  expect(() => kafka.encodeValue(cyclic)).toThrow(i18n.t('encode_failed'));
+  expect(() => kafka.encodeValue(undefined)).toThrow(i18n.t('encode_failed'));
+});
+
+test('顶层 undefined 无法通过出站校验', async () => {
   const kafka = new ShopKafka();
   await expect(
     kafka.produce({ topic: orderCreatedTopic, value: undefined as never }),
-  ).rejects.toThrow(i18n.t('encode_failed'));
+  ).rejects.toThrow();
   expect(state.clients).toHaveLength(0);
 });
 
@@ -1815,6 +1839,12 @@ test('客户端日志经适配器写入应用 logger，默认 WARN，不转发 e
   logger.debug('d2');
   expect(info).toHaveBeenCalledExactlyOnceWith('i2');
   expect(debug).toHaveBeenCalledExactlyOnceWith('d2');
+
+  logger.setLogLevel(0);
+  logger.warn('w2');
+  logger.error('e2');
+  expect(warn).toHaveBeenCalledExactlyOnceWith('w');
+  expect(error).toHaveBeenCalledExactlyOnceWith('e');
   expect(logger.namespace()).toBe(logger);
 
   info.mockRestore();
@@ -2002,6 +2032,120 @@ test('非法时长在创建时拒绝', () => {
     }),
   ).toThrow(RangeError);
   expect(state.clients).toHaveLength(0);
+});
+
+const nestedOrderTopic = defineKafkaTopic('order.nested', {
+  user: {
+    profile: {
+      name: rule.string(),
+      tags: rule.array({ id: rule.int() }),
+    },
+  },
+});
+
+const nestedOrder = {
+  user: {
+    profile: {
+      name: 'neo',
+      tags: [{ id: 1 }],
+    },
+  },
+};
+
+test('produce 剥掉深度嵌套的多余字段', async () => {
+  const kafka = new ShopKafka();
+  await kafka.produce({
+    topic: nestedOrderTopic,
+    value: {
+      extra: true,
+      user: {
+        leak: 1,
+        profile: {
+          name: 'neo',
+          secret: 'x',
+          tags: [{ id: 1, extra: true }],
+        },
+      },
+    } as never,
+  });
+  expect(producer().send).toHaveBeenCalledWith({
+    topic: 'order.nested',
+    messages: [{ value: Buffer.from(JSON.stringify(nestedOrder)) }],
+  });
+});
+
+test('produce 校验失败不建连也不发送', async () => {
+  const kafka = new ShopKafka();
+  await expect(
+    kafka.produce({
+      topic: orderCreatedTopic,
+      value: { orderId: '1', amount: '20' } as never,
+    }),
+  ).rejects.toThrow();
+  expect(state.clients).toHaveLength(0);
+});
+
+test('produceMany 剥掉每条消息的多余字段', async () => {
+  const kafka = new ShopKafka();
+  await kafka.produceMany([
+    {
+      topic: nestedOrderTopic,
+      value: {
+        extra: true,
+        user: {
+          profile: { name: 'neo', secret: 'x', tags: [{ id: 1, extra: true }] },
+        },
+      } as never,
+    },
+    {
+      topic: orderCreatedTopic,
+      value: { orderId: '2', amount: 3, extra: true } as never,
+    },
+  ]);
+  expect(producer().sendBatch).toHaveBeenCalledWith({
+    topicMessages: [
+      {
+        topic: 'order.nested',
+        messages: [{ value: Buffer.from(JSON.stringify(nestedOrder)) }],
+      },
+      {
+        topic: 'order.created',
+        messages: [{ value: Buffer.from(JSON.stringify({ orderId: '2', amount: 3 })) }],
+      },
+    ],
+  });
+});
+
+test('produceMany 任一条校验失败则整批不发送', async () => {
+  const kafka = new ShopKafka();
+  await expect(
+    kafka.produceMany([
+      { topic: orderCreatedTopic, value: order },
+      {
+        topic: orderCreatedTopic,
+        value: { orderId: '2', amount: 'bad' } as never,
+      },
+    ]),
+  ).rejects.toThrow();
+  expect(state.clients).toHaveLength(0);
+});
+
+test('自定义 encode 收到的是剥掉多余键后的值', async () => {
+  const seen: unknown[] = [];
+  const kafka = new (createKafkaService({
+    logger: testLogger,
+    brokers: ['127.0.0.1:9092'],
+    clientId: 'shop',
+    encode: (value) => {
+      seen.push(value);
+      return Buffer.from(JSON.stringify(value));
+    },
+  }))();
+  await kafka.produce({
+    topic: orderCreatedTopic,
+    value: { ...order, extra: true } as never,
+  });
+  expect(seen).toEqual([order]);
 });
 
 test('异步加载语言包', async () => {

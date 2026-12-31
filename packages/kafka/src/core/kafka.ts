@@ -3,6 +3,8 @@ import {
   middleware,
   parseDuration,
   Service,
+  stringifyJSON,
+  toValidator,
   validate,
   type ComposeFn,
   type DurationInput,
@@ -214,7 +216,8 @@ class KafkaRuntime extends Service {
   }
 
   /**
-   * 生产一条消息。返回 broker 回执；`acks` 为 `0` 时数组为空。
+   * 生产一条消息。写出前按主题契约 `deepStrict` 校验，并剥掉未声明键。
+   * 返回 broker 回执；`acks` 为 `0` 时数组为空。
    */
   public async produce<T>(
     message: {
@@ -223,7 +226,8 @@ class KafkaRuntime extends Service {
     } & Kafka.SendOptions,
   ): Promise<readonly Kafka.Receipt[]> {
     this.assertOpen();
-    const wire = this.toMessage(message.value, message);
+    const trusted = await this.validateOutgoing(message.topic, message.value);
+    const wire = this.toMessage(trusted, message);
     const producer = await this.ensureProducer();
     const metadata = await producer.send({
       topic: message.topic.name,
@@ -234,6 +238,7 @@ class KafkaRuntime extends Service {
 
   /**
    * 一次生产多条消息，按主题分组提交。空数组直接返回。
+   * 每条先按主题契约 `deepStrict` 校验并剥掉未声明键；任一条失败则整批不发送。
    * 回执顺序与 broker 响应一致，不保证与入参下标对齐。
    * 单条形状与 `produce` 相同。
    */
@@ -246,8 +251,21 @@ class KafkaRuntime extends Service {
     this.assertOpen();
     if (messages.length === 0) return [];
 
-    const grouped = new Map<string, WireMessage[]>();
+    const trustedItems: Array<
+      {
+        topic: KafkaTopic<unknown>;
+        value: unknown;
+      } & Kafka.SendOptions
+    > = [];
     for (const item of messages) {
+      trustedItems.push({
+        ...item,
+        value: await this.validateOutgoing(item.topic, item.value),
+      });
+    }
+
+    const grouped = new Map<string, WireMessage[]>();
+    for (const item of trustedItems) {
       const wire = this.toMessage(item.value, item);
       const list = grouped.get(item.topic.name);
       if (list) list.push(wire);
@@ -526,6 +544,14 @@ class KafkaRuntime extends Service {
     await producer.disconnect();
   }
 
+  /** 出站按主题契约严格校验，返回剥掉未声明键后的可信值。 */
+  private async validateOutgoing<T>(
+    topic: KafkaTopic<T>,
+    value: unknown,
+  ): Promise<unknown> {
+    return validate(value, toValidator(topic.rule).deepStrict());
+  }
+
   private toMessage(value: unknown, options?: Kafka.SendOptions): WireMessage {
     const encoded = this.encodeValue(value);
     let size = encoded.byteLength;
@@ -554,7 +580,7 @@ class KafkaRuntime extends Service {
     if (encode) return encode(value);
     let json: string | undefined;
     try {
-      json = JSON.stringify(value) as string | undefined;
+      json = stringifyJSON(value) as string | undefined;
     } catch (error) {
       throw new Error(i18n.t('encode_failed'), { cause: error });
     }
