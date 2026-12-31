@@ -92,21 +92,25 @@ import {
       ctx.emit('chat.message', {
         from: 'u1',
         text: 'hi',
-        // @ts-expect-error 多余字段
+        // @ts-expect-error 对象字面量仍不能写未声明键
         extra: true,
       });
       ctx.client.emit('chat.message', {
         from: 'u1',
         text: 'hi',
-        // @ts-expect-error 多余字段
+        // @ts-expect-error 对象字面量仍不能写未声明键
         extra: true,
       });
       ctx.room('lobby').emit('chat.message', {
         from: 'u1',
         text: 'hi',
-        // @ts-expect-error room 同样禁多余字段
+        // @ts-expect-error room 对象字面量同样不能写未声明键
         extra: true,
       });
+      const widerMessage = { from: 'u1', text: 'hi', extra: true };
+      ctx.emit('chat.message', widerMessage);
+      ctx.client.emit('chat.message', widerMessage);
+      ctx.room('lobby').emit('chat.message', widerMessage);
       // @ts-expect-error chat.ack 无载荷
       ctx.emit('chat.ack', { x: 1 });
       // @ts-expect-error chat.ack 无载荷
@@ -217,10 +221,13 @@ import {
       ctx.emit('opt', { b: 1 });
       // @ts-expect-error
       ctx.client.emit('opt', { b: 1 });
-      // @ts-expect-error 多余字段
+      // @ts-expect-error 对象字面量仍不能写未声明键
       ctx.emit('opt', { a: 'x', extra: true });
-      // @ts-expect-error 广播同样禁多余字段
+      // @ts-expect-error 广播对象字面量同样不能写未声明键
       ctx.all.emit('opt', { a: 'x', extra: true }, { except: ctx.client });
+      const widerOpt = { a: 'x', extra: true };
+      ctx.emit('opt', widerOpt);
+      ctx.all.emit('opt', widerOpt, { except: ctx.client });
     },
   });
 }
@@ -247,7 +254,7 @@ import {
       ctx.emit('pack', {
         user: {
           id: 1,
-          // @ts-expect-error 嵌套多余
+          // @ts-expect-error 嵌套对象字面量仍不能写未声明键
           x: 1,
         },
         rows: [],
@@ -257,7 +264,7 @@ import {
         rows: [
           {
             n: 1,
-            // @ts-expect-error 数组元素多余
+            // @ts-expect-error 数组元素对象字面量仍不能写未声明键
             x: 1,
           },
         ],
@@ -267,7 +274,6 @@ import {
         rows: [] as { n: number }[],
         extra: 1,
       };
-      // @ts-expect-error 变量带回多余键
       ctx.emit('pack', wider);
     },
   });
@@ -281,6 +287,201 @@ import {
     action: async (ctx) => {
       // @ts-expect-error
       ctx.__emitContracts;
+    },
+  });
+}
+
+// optional / nullable 必须拆开；顶层标量与数组
+{
+  const channel = new Channel();
+  channel.on('x', {
+    mount: [
+      emit({ event: 'opt', data: rule.string().optional() }),
+      emit({ event: 'nil', data: rule.string().nullable() }),
+      emit({ event: 'mix', data: rule.string().optional().nullable() }),
+      emit({ event: 'narr', data: rule.array(rule.string()).nullable() }),
+      emit({ event: 'oarr', data: rule.array(rule.string()).optional() }),
+      emit({
+        event: 'fields',
+        data: {
+          id: rule.number(),
+          nick: rule.string().optional(),
+          remark: rule.string().nullable(),
+          tag: rule.string().optional().nullable(),
+        },
+      }),
+    ],
+    action: async (ctx) => {
+      ctx.emit('opt', undefined);
+      ctx.emit('opt', 'x');
+      ctx.emit('nil', null);
+      ctx.emit('nil', 'x');
+      ctx.emit('mix', undefined);
+      ctx.emit('mix', null);
+      ctx.emit('mix', 'x');
+      ctx.emit('narr', null);
+      ctx.emit('narr', ['a']);
+      ctx.emit('oarr', undefined);
+      ctx.emit('oarr', ['a']);
+      ctx.emit('fields', { id: 1, remark: null });
+      ctx.emit('fields', { id: 1, remark: 'x', nick: 'n', tag: null });
+      ctx.client.emit('opt', undefined);
+      ctx.client.emit('nil', null);
+
+      // @ts-expect-error optional 不能是 null
+      ctx.emit('opt', null);
+      // @ts-expect-error nullable 不能是 undefined
+      ctx.emit('nil', undefined);
+      // @ts-expect-error nullable 数组不能是 undefined
+      ctx.emit('narr', undefined);
+      // @ts-expect-error optional 数组不能是 null
+      ctx.emit('oarr', null);
+      // @ts-expect-error 缺必填 nullable 字段
+      ctx.emit('fields', { id: 1 });
+      // @ts-expect-error optional 字段不能是 null
+      ctx.emit('fields', { id: 1, remark: null, nick: null });
+      // @ts-expect-error nullable 字段不能是 undefined
+      ctx.emit('fields', { id: 1, remark: undefined });
+    },
+  });
+}
+
+// 嵌套对象 / 数组元素 × optional / nullable
+{
+  const channel = new Channel();
+  channel.on('x', {
+    mount: [
+      emit({
+        event: 'tree',
+        data: {
+          profile: rule
+            .object({
+              bio: rule.string().optional(),
+              level: rule.int().nullable(),
+            })
+            .optional(),
+          owner: rule.object({ id: rule.number() }).nullable(),
+          tags: rule.array(rule.string().nullable()),
+          flags: rule.array(rule.boolean().optional()),
+        },
+      }),
+    ],
+    action: async (ctx) => {
+      ctx.emit('tree', { owner: null, tags: ['a', null], flags: [true, undefined] });
+      ctx.emit('tree', {
+        profile: { level: null },
+        owner: { id: 1 },
+        tags: [],
+        flags: [],
+      });
+      ctx.emit('tree', {
+        profile: { bio: 'x', level: 1 },
+        owner: null,
+        tags: [null],
+        flags: [false],
+      });
+
+      // @ts-expect-error optional 对象不能是 null
+      ctx.emit('tree', { profile: null, owner: null, tags: [], flags: [] });
+      // @ts-expect-error nullable 对象不能是 undefined
+      ctx.emit('tree', { owner: undefined, tags: [], flags: [] });
+      // @ts-expect-error 内层 nullable 不能省略
+      ctx.emit('tree', { profile: {}, owner: null, tags: [], flags: [] });
+      ctx.emit('tree', {
+        profile: {
+          // @ts-expect-error 内层 optional 不能是 null
+          bio: null,
+          level: 1,
+        },
+        owner: null,
+        tags: [],
+        flags: [],
+      });
+      ctx.emit('tree', {
+        owner: null,
+        tags: [
+          // @ts-expect-error 数组元素 nullable 不能是 undefined
+          undefined,
+        ],
+        flags: [],
+      });
+      ctx.emit('tree', {
+        owner: null,
+        tags: [],
+        flags: [
+          // @ts-expect-error 数组元素 optional 不能是 null
+          null,
+        ],
+      });
+      ctx.emit('tree', {
+        owner: {
+          id: 1,
+          // @ts-expect-error 非 null 时对象字面量仍不能写未声明键
+          extra: true,
+        },
+        tags: [],
+        flags: [],
+      });
+    },
+  });
+}
+
+// anyOf / oneOf / allOf
+{
+  const channel = new Channel();
+  channel.on('x', {
+    mount: [
+      emit({
+        event: 'choice',
+        data: rule.anyOf([rule.string(), rule.number()]),
+      }),
+      emit({
+        event: 'pick',
+        data: rule.oneOf([
+          rule.object({ kind: rule.literal('a'), n: rule.number() }),
+          rule.object({ kind: rule.literal('b'), s: rule.string() }),
+          rule.literal(null),
+        ]),
+      }),
+      emit({
+        event: 'both',
+        data: rule.allOf([{ a: rule.number() }, { b: rule.string() }]),
+      }),
+      emit({
+        event: 'either',
+        data: rule.anyOf([{ a: rule.number() }, { b: rule.string() }]),
+      }),
+    ],
+    action: async (ctx) => {
+      ctx.emit('choice', 'x');
+      ctx.emit('choice', 1);
+      ctx.emit('pick', null);
+      ctx.emit('pick', { kind: 'a', n: 1 });
+      ctx.emit('pick', { kind: 'b', s: 'ok' });
+      ctx.emit('both', { a: 1, b: 'x' });
+      ctx.emit('either', { a: 1 });
+      ctx.emit('either', { b: 'y' });
+      ctx.client.emit('choice', 'x');
+      ctx.all.emit('both', { a: 1, b: 'x' });
+
+      // @ts-expect-error anyOf 不匹配
+      ctx.emit('choice', true);
+      // @ts-expect-error anyOf 默认不含 null
+      ctx.emit('choice', null);
+      ctx.emit('pick', {
+        kind: 'a',
+        n: 1,
+        // @ts-expect-error oneOf 不能混用两支
+        s: 'no',
+      });
+      // @ts-expect-error oneOf 空对象不匹配
+      ctx.emit('pick', {});
+      // @ts-expect-error allOf 缺 b
+      ctx.emit('both', { a: 1 });
+      // @ts-expect-error anyOf 对象两支都不匹配
+      ctx.emit('either', { c: true });
+      // @ts-expect-error 命中对象支时对象字面量仍不能写未声明键
+      ctx.emit('either', { a: 1, extra: true });
     },
   });
 }

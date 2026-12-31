@@ -79,10 +79,8 @@ test('emit 写出前校验，并剥掉未声明键', async () => {
       emit({ event: 'chat.ack' }),
     ],
     action: async (ctx) => {
-      await ctx.client.emit('chat.message', {
-        text: ctx.payload.text,
-        extra: true,
-      } as any);
+      const leaky = { text: ctx.payload.text, extra: true };
+      await ctx.client.emit('chat.message', leaky);
       await ctx.client.emit('chat.ack');
     },
   });
@@ -91,8 +89,8 @@ test('emit 写出前校验，并剥掉未声明键', async () => {
   expect(fn).toBeTypeOf('function');
 
   const fakeCtx = fakeSendCtx();
-  await fn!(fakeCtx as any, async () => {});
-  await fn!(fakeCtx as any, async () => {});
+  await fn!(fakeCtx, async () => {});
+  await fn!(fakeCtx, async () => {});
   expect(fakeCtx.seen).toEqual([
     ['chat.message', { text: 'hi' }],
     ['chat.ack'],
@@ -176,10 +174,10 @@ test('ctx.emit / client / all / room 都剥掉深度嵌套多余字段', async (
     mount: [emit({ event: 'chat.message', data: nestedData })],
     action: async (ctx) => {
       await ctx.client.join('lobby');
-      await ctx.emit('chat.message', nestedLeaky as any);
-      await ctx.client.emit('chat.message', nestedLeaky as any);
-      await ctx.all.emit('chat.message', nestedLeaky as any);
-      await ctx.room('lobby').emit('chat.message', nestedLeaky as any);
+      await ctx.emit('chat.message', nestedLeaky);
+      await ctx.client.emit('chat.message', nestedLeaky);
+      await ctx.all.emit('chat.message', nestedLeaky);
+      await ctx.room('lobby').emit('chat.message', nestedLeaky);
     },
   });
 
@@ -204,7 +202,7 @@ test('出站校验失败回推 error，且不写出业务事件', async () => {
   channel.on('chat.send', {
     mount: [emit({ event: 'chat.message', data: { text: rule.string() } })],
     action: async (ctx) => {
-      await ctx.emit('chat.message', { text: 1 } as any);
+      await ctx.emit('chat.message', { text: 1 } as unknown as { text: string });
     },
   });
 
@@ -221,7 +219,10 @@ test('未声明的出站事件失败', async () => {
   channel.on('chat.send', {
     mount: [emit({ event: 'chat.ack' })],
     action: async (ctx) => {
-      await ctx.emit('chat.message' as any, { text: 'x' } as any);
+      await ctx.emit(
+        'chat.message' as unknown as 'chat.ack',
+        { text: 'x' } as unknown as undefined,
+      );
     },
   });
 
@@ -238,7 +239,7 @@ test('无载荷事件不接受 data', async () => {
   channel.on('chat.send', {
     mount: [emit({ event: 'chat.ack' })],
     action: async (ctx) => {
-      await ctx.emit('chat.ack', { extra: true } as any);
+      await ctx.emit('chat.ack', { extra: true } as unknown as undefined);
     },
   });
 
@@ -274,7 +275,7 @@ test('App 级 emit 也会约束 Channel 内的 emit', async () => {
   const channel = new Channel();
   channel.on('chat.send', {
     action: async (ctx) => {
-      await ctx.emit('chat.message', { text: 'hi', extra: true } as any);
+      await ctx.emit('chat.message', { text: 'hi', extra: true });
     },
   });
 

@@ -7,7 +7,7 @@ import {
   type Validator,
   type ValidatorToken,
 } from '@aomex/common';
-import type { Exact, Union2Intersection } from '@aomex/internal-tools';
+import type { Union2Intersection } from '@aomex/internal-tools';
 import type {
   WebsocketAll,
   WebsocketBroadcastOptions,
@@ -44,8 +44,8 @@ export type CollectEmitMap<Props extends object | unknown> = Props extends {
 type EmitPointOverload<E extends string, Data> = [Data] extends [void]
   ? (event: E, data?: undefined) => Promise<void>
   : undefined extends Data
-    ? <R extends Data>(event: E, data?: Exact<Data, R>) => Promise<void>
-    : <R extends Data>(event: E, data: Exact<Data, R>) => Promise<void>;
+    ? (event: E, data?: Data) => Promise<void>
+    : (event: E, data: Data) => Promise<void>;
 
 type EmitBroadcastOverload<E extends string, Data> = [Data] extends [void]
   ? {
@@ -53,16 +53,8 @@ type EmitBroadcastOverload<E extends string, Data> = [Data] extends [void]
       (event: E, data?: undefined, options?: WebsocketBroadcastOptions): Promise<void>;
     }
   : undefined extends Data
-    ? <R extends Data>(
-        event: E,
-        data?: Exact<Data, R>,
-        options?: WebsocketBroadcastOptions,
-      ) => Promise<void>
-    : <R extends Data>(
-        event: E,
-        data: Exact<Data, R>,
-        options?: WebsocketBroadcastOptions,
-      ) => Promise<void>;
+    ? (event: E, data?: Data, options?: WebsocketBroadcastOptions) => Promise<void>
+    : (event: E, data: Data, options?: WebsocketBroadcastOptions) => Promise<void>;
 
 /**
  * 点对点 `emit` 重载（`client.emit`，无 `except`）。
@@ -120,8 +112,9 @@ export interface EmitOptions<
 
 /**
  * 声明可出站事件及其载荷形状。挂上后，`ctx.emit` / `ctx.client.emit` /
- * `ctx.all.emit` / `ctx.room().emit` 会按事件名收窄 `data`；写出前按契约
- * `deepStrict` 校验，并剥掉未声明键。未声明的事件或校验失败会抛错。
+ * `ctx.all.emit` / `ctx.room().emit` 会按事件名收窄 `data`；必填字段不能少，
+ * 允许多余字段。写出前按契约 `deepStrict` 校验，并剥掉未声明键。
+ * 未声明的事件或校验失败会抛错。
  *
  * AsyncAPI：经 `addSend` 声明出站 message（只填鸭；骨架由生成器创建）。
  *
