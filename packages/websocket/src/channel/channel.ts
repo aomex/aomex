@@ -3,9 +3,10 @@ import type { Union2Intersection } from '@aomex/internal-tools';
 import type { WebsocketContext } from '../core/context';
 import type { WebsocketClient, WebsocketAll, WebsocketRoom } from '../core/client';
 import {
+  guardEmit,
   type CollectEmitMap,
   type EmitBroadcastSender,
-  type EmitPointSendOverloads,
+  type EmitPointEmitOverloads,
   type EmitPointSender,
 } from '../middleware/emit';
 import { type SocketMiddlewareToken } from '../override';
@@ -54,12 +55,12 @@ export interface ChannelHandlerOptions<
   mount?: T;
   /**
    * 事件处理函数；`ctx` 类型会合并 Channel / 事件级 `mount` 的 Props。
-   * 若挂了 `emit()`，`ctx.send` / `client` / `all` / `room` 的 `send` 会按事件收窄。
+   * 若挂了 `emit()`，`ctx.emit` / `client` / `all` / `room` 的 `emit` 会按事件收窄。
    *
    * ```ts
    * action: async (ctx) => {
-   *   await ctx.send('chat.ack', { ok: true });
-   *   await ctx.room('lobby').send(
+   *   await ctx.emit('chat.ack', { ok: true });
+   *   await ctx.room('lobby').emit(
    *     'chat.message',
    *     { from: ctx.client.id, text: ctx.payload.text },
    *     { except: ctx.client },
@@ -77,17 +78,15 @@ export declare namespace Channel {
   > = Props & Union2Intersection<Middleware.CollectArrayType<T[number]>>;
 
   /**
-   * 有 `emit()` 契约时，收窄出站 `send`（含 `ctx.send`）；否则保留 `WebsocketContext` 上的宽松发送面。
+   * 有 `emit()` 契约时，收窄出站 `emit`（含 `ctx.emit`）；否则保留 `WebsocketContext` 上的宽松推送面。
    */
-  export type WithEmitSenders<M extends Record<string, unknown>> = [keyof M] extends [
-    never,
-  ]
-    ? Pick<WebsocketContext, 'client' | 'all' | 'room' | 'send'>
+  export type WithEmitters<M extends Record<string, unknown>> = [keyof M] extends [never]
+    ? Pick<WebsocketContext, 'client' | 'all' | 'room' | 'emit'>
     : {
-        send: EmitPointSendOverloads<M>;
-        client: Omit<WebsocketClient, 'send'> & EmitPointSender<M>;
-        all: Omit<WebsocketAll, 'send'> & EmitBroadcastSender<M>;
-        room(name: string): Omit<WebsocketRoom, 'send'> & EmitBroadcastSender<M>;
+        emit: EmitPointEmitOverloads<M>;
+        client: Omit<WebsocketClient, 'emit'> & EmitPointSender<M>;
+        all: Omit<WebsocketAll, 'emit'> & EmitBroadcastSender<M>;
+        room(name: string): Omit<WebsocketRoom, 'emit'> & EmitBroadcastSender<M>;
       };
 
   /**
@@ -99,10 +98,10 @@ export declare namespace Channel {
     T extends SocketMiddlewareToken[] | [],
   > = Omit<
     WebsocketContext,
-    'client' | 'all' | 'room' | 'send' | keyof Interface<Props, T> | '__emitContracts'
+    'client' | 'all' | 'room' | 'emit' | keyof Interface<Props, T> | '__emitContracts'
   > &
     Omit<Interface<Props, T>, '__emitContracts'> &
-    WithEmitSenders<CollectEmitMap<Interface<Props, T>>>;
+    WithEmitters<CollectEmitMap<Interface<Props, T>>>;
 }
 
 /**
@@ -121,7 +120,7 @@ export declare namespace Channel {
  *   mount: [payload({ roomId: rule.string() })],
  *   action: async (ctx) => {
  *     await ctx.client.join(ctx.payload.roomId);
- *     await ctx.room(ctx.payload.roomId).send('room.joined', { id: ctx.client.id });
+ *     await ctx.room(ctx.payload.roomId).emit('room.joined', { id: ctx.client.id });
  *   },
  * });
  *
@@ -137,7 +136,7 @@ export declare namespace Channel {
  *     }),
  *   ],
  *   action: async (ctx) => {
- *     await ctx.room(ctx.payload.roomId).send(
+ *     await ctx.room(ctx.payload.roomId).emit(
  *       'chat.message',
  *       { from: ctx.client.id, text: ctx.payload.text },
  *       { except: ctx.client },
@@ -181,7 +180,7 @@ export class Channel<
    * ```ts
    * channel.on('ping', {
    *   action: async (ctx) => {
-   *     await ctx.send('pong', Date.now());
+   *     await ctx.emit('pong', Date.now());
    *   },
    * });
    * ```
@@ -210,7 +209,11 @@ export class Channel<
       const list = [
         ...this.middlewareList,
         ...handler.middlewareList,
-        middleware.socket((ctx, _) => handler.action(ctx as any)),
+        middleware.socket((ctx, _) => {
+          // 全部 emit() 登记完后再包 emit，避免 payload() 的 error 帧被出站契约拦住
+          guardEmit(ctx as WebsocketContext);
+          return handler.action(ctx as any);
+        }),
       ];
       map.set(event, compose(list));
     }

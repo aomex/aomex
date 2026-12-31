@@ -48,7 +48,7 @@ export interface WebsocketAppOptions<
    *   `header` 默认 `accept-language`（按 q 排序）；其它头按逗号分隔、忽略 q。
    *
    * 作用在握手失败日志、非法帧的关闭原因，以及这条连接的入站处理（错误帧、限流文案）。
-   * HTTP 路由里的 `room().send()` 仍跟随该 HTTP 请求的语言。
+   * HTTP 路由里的 `room().emit()` 仍跟随该 HTTP 请求的语言。
    *
    * ```ts
    * language: { mode: 'fixed', language: 'zh-CN' }
@@ -206,7 +206,7 @@ export interface WebsocketAppOptions<
  *
  * // 路由或 console 指令：落库成功后推给已 join 的连接
  * import { ws } from './ws';
- * await ws.room(`order:${order.id}`).send('order.updated', order);
+ * await ws.room(`order:${order.id}`).emit('order.updated', order);
  * ```
  */
 export class WebsocketApp<T extends SocketMiddlewareToken[] | [] = any[]> {
@@ -223,8 +223,8 @@ export class WebsocketApp<T extends SocketMiddlewareToken[] | [] = any[]> {
    * HTTP 写库成功后推给所有已连接客户端：
    *
    * ```ts
-   * await ws.all.send('order.updated', order);
-   * await ws.all.send('order.updated', order, { except: clientId });
+   * await ws.all.emit('order.updated', order);
+   * await ws.all.emit('order.updated', order, { except: clientId });
    * ```
    *
    * 投递为 at-most-once：`await` 结束表示已交给 Hub 或已发布到总线，不表示对端已收到。
@@ -254,8 +254,8 @@ export class WebsocketApp<T extends SocketMiddlewareToken[] | [] = any[]> {
    * 连接建立时只会自动加入名为 `client.id` 的房间。
    *
    * ```ts
-   * await ws.room(`order:${order.id}`).send('order.updated', order);
-   * await ws.room(clientId).send('dm', { text: 'hi' });
+   * await ws.room(`order:${order.id}`).emit('order.updated', order);
+   * await ws.room(clientId).emit('dm', { text: 'hi' });
    * ```
    *
    * 空房间名、含 `\\0` 的房间名会同步抛错。投递语义同 {@link all}。
@@ -284,7 +284,7 @@ export class WebsocketApp<T extends SocketMiddlewareToken[] | [] = any[]> {
    * 只在 HTTP 入口对导出的那一个实例调用一次；模块顶层和 console 进程不要调用。
    * `web` 供握手请求挂 `req.app`；`server` 一般为 `web.http()` / `https()` 的返回值。
    * 同步返回，并立刻把 upgrade 挂到 `server` 上。
-   * Hub 不在这里初始化：HTTP / console 的 `room().send()` 不经过 `attach`，
+   * Hub 不在这里初始化：HTTP / console 的 `room().emit()` 不经过 `attach`，
    * 接入、进房、退房和广播各自等待同一次 `ensureReady`。
    * 传输的 `listen` 已经创建了升级服务器，所以这里触发一次传输 `ensureReady` 来登记 `onDestroy`，
    * 不等待。握手仍会等这同一次 promise。

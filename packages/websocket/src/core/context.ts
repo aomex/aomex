@@ -32,8 +32,8 @@ export declare namespace WebsocketContext {
  *     ctx.client;       // 当前连接
  *     ctx.logger;       // 与 WebsocketApp 构造时传入的 logger 相同
  *     ctx.all;          // 全体在线广播（句柄，非数组）
- *     await ctx.send('ack', { ok: true }); // 等同 ctx.client.send
- *     ctx.room('lobby').send('chat.message', ctx.payload);
+ *     await ctx.emit('ack', { ok: true }); // 等同 ctx.client.emit
+ *     ctx.room('lobby').emit('chat.message', ctx.payload);
  *   },
  * });
  * ```
@@ -65,8 +65,8 @@ export class WebsocketContext {
      * 当前连接：回推、进房、踢人、读写 `client.data`。
      *
      * ```ts
-     * ctx.client.send('ack', { ok: true });
-     * // 或：await ctx.send('ack', { ok: true });
+     * ctx.client.emit('ack', { ok: true });
+     * // 或：await ctx.emit('ack', { ok: true });
      * ```
      */
     public readonly client: WebsocketClient,
@@ -74,7 +74,7 @@ export class WebsocketContext {
      * 全体在线广播入口（句柄，不是连接列表）。
      *
      * ```ts
-     * await ctx.all.send('broadcast', { text: 'hello all' });
+     * await ctx.all.emit('broadcast', { text: 'hello all' });
      * ```
      */
     public readonly all: WebsocketAll,
@@ -84,7 +84,7 @@ export class WebsocketContext {
      *
      * ```ts
      * // 无 payload() 时也可直接用
-     * await ctx.send('echo', ctx.rawPayload);
+     * await ctx.emit('echo', ctx.rawPayload);
      * ```
      */
     public readonly rawPayload: unknown,
@@ -95,27 +95,27 @@ export class WebsocketContext {
   ) {}
 
   /**
-   * 只推给当前连接（`ctx.client.send` 的快捷写法）。
+   * 只推给当前连接（`ctx.client.emit` 的快捷写法）。
    *
-   * **投递语义：** at-most-once，与 `client.send` 相同。
+   * **投递语义：** at-most-once，与 `client.emit` 相同。
    *
    * ```ts
-   * await ctx.send('chat.ack', { ok: true });
+   * await ctx.emit('chat.ack', { ok: true });
    * ```
    */
-  send(event: string, data?: unknown): Promise<void> {
-    return this.client.send(event, data);
+  emit(event: string, data?: unknown): Promise<void> {
+    return this.client.emit(event, data);
   }
 
   /**
    * 按房间名取广播目标（默认含自己；排除自己传 `{ except: ctx.client }`）。
    *
    * ```ts
-   * ctx.room('lobby').send('chat.message', {
+   * ctx.room('lobby').emit('chat.message', {
    *   from: ctx.client.id,
    *   text: 'hi',
    * });
-   * ctx.room('lobby').send('chat.message', payload, { except: ctx.client });
+   * ctx.room('lobby').emit('chat.message', payload, { except: ctx.client });
    * ```
    */
   room(name: string): WebsocketRoom {

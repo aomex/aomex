@@ -9,8 +9,8 @@ export interface WebsocketBroadcastOptions {
    * 写成 `{ id: string }` 以便在 `emit()` 收窄 `ctx.client` 后仍可传入。
    *
    * ```ts
-   * await ctx.room('lobby').send('chat.message', payload, { except: ctx.client });
-   * await ctx.all.send('notice', { text: 'x' }, { except: someClientId });
+   * await ctx.room('lobby').emit('chat.message', payload, { except: ctx.client });
+   * await ctx.all.emit('notice', { text: 'x' }, { except: someClientId });
    * ```
    */
   except?: { readonly id: string } | string;
@@ -20,10 +20,10 @@ export interface WebsocketBroadcastOptions {
  * 当前 WebSocket 连接。业务里通过 `ctx.client` 使用。
  *
  * ```ts
- * await ctx.client.send('chat.ack', { ok: true });
+ * await ctx.client.emit('chat.ack', { ok: true });
  * await ctx.client.join('lobby');
- * await ctx.room('lobby').send('chat.message', { text: 'hi' }, { except: ctx.client });
- * await ctx.room(otherClientId).send('dm', { text: 'hi' });
+ * await ctx.room('lobby').emit('chat.message', { text: 'hi' }, { except: ctx.client });
+ * await ctx.room(otherClientId).emit('dm', { text: 'hi' });
  * ctx.client.data['userId'] = 'u1';
  * ```
  */
@@ -53,7 +53,7 @@ export class WebsocketClient {
    * 连接唯一 id（传输层 `generateClientId`，默认 256-bit CSPRNG / base64url）。
    *
    * ```ts
-   * await ctx.room('lobby').send('member.joined', { id: ctx.client.id });
+   * await ctx.room('lobby').emit('member.joined', { id: ctx.client.id });
    * ```
    */
   get id(): string {
@@ -91,10 +91,10 @@ export class WebsocketClient {
    * **投递语义：** at-most-once。`await` 结束表示已交给传输层写出，不保证对端已收。
    *
    * ```ts
-   * await ctx.client.send('chat.ack', { ok: true });
+   * await ctx.client.emit('chat.ack', { ok: true });
    * ```
    */
-  async send(event: string, data?: unknown): Promise<void> {
+  async emit(event: string, data?: unknown): Promise<void> {
     await this.transport.send(event, data);
   }
 
@@ -103,7 +103,7 @@ export class WebsocketClient {
    *
    * ```ts
    * await ctx.client.join(ctx.payload.roomId);
-   * await ctx.room(ctx.payload.roomId).send('room.joined', { id: ctx.client.id });
+   * await ctx.room(ctx.payload.roomId).emit('room.joined', { id: ctx.client.id });
    * ```
    */
   join(room: string): Promise<void> {
@@ -138,8 +138,8 @@ export class WebsocketClient {
  * 全体在线连接的广播入口，对应 `ctx.all`（不是连接数组）。
  *
  * ```ts
- * await ctx.all.send('system.notice', { text: '维护 5 分钟' });
- * await ctx.all.send('system.notice', { text: '...' }, { except: ctx.client });
+ * await ctx.all.emit('system.notice', { text: '维护 5 分钟' });
+ * await ctx.all.emit('system.notice', { text: '...' }, { except: ctx.client });
  * ```
  */
 export class WebsocketAll {
@@ -151,7 +151,7 @@ export class WebsocketAll {
    * **投递语义：** at-most-once。`await` 结束表示已发布/扇出，不保证对端已收；
    * 无框架级 ack / 离线补发。详见 {@link WebsocketHub.broadcastAll}。
    */
-  send(
+  emit(
     event: string,
     data?: unknown,
     options?: WebsocketBroadcastOptions,
@@ -166,8 +166,8 @@ export class WebsocketAll {
  * 默认含自己；排除自己时传 `{ except: ctx.client }`。
  *
  * ```ts
- * await ctx.room('lobby').send('chat.message', { text: 'hi' });
- * await ctx.room('lobby').send('chat.message', { text: 'hi' }, { except: ctx.client });
+ * await ctx.room('lobby').emit('chat.message', { text: 'hi' });
+ * await ctx.room('lobby').emit('chat.message', { text: 'hi' }, { except: ctx.client });
  * ```
  */
 export class WebsocketRoom {
@@ -182,7 +182,7 @@ export class WebsocketRoom {
    * **投递语义：** at-most-once。`await` 结束表示已发布/扇出，不保证对端已收；
    * 无框架级 ack / 离线补发。详见 {@link WebsocketHub.broadcast}。
    */
-  send(
+  emit(
     event: string,
     data?: unknown,
     options?: WebsocketBroadcastOptions,

@@ -24,7 +24,7 @@ test('onMetric：连接上下线上报 online', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
   const { port } = await listenWebsocket(
@@ -59,7 +59,7 @@ test('onMetric：房间广播上报 fanout', async () => {
   });
   channel.on('ping', {
     action: async (ctx) => {
-      await ctx.room('lobby').send('pong', { ok: true });
+      await ctx.room('lobby').emit('pong', { ok: true });
     },
   });
   const { port } = await listenWebsocket(
@@ -100,7 +100,7 @@ test('stats：连接与进房后快照正确', async () => {
   channel.on('join', {
     action: async (ctx) => {
       await ctx.client.join('lobby');
-      ctx.client.send('joined');
+      ctx.client.emit('joined');
     },
   });
   const { port, ws } = await listenWebsocket(
@@ -155,7 +155,7 @@ test('onMetric：broadcastAll 上报 fanout scope=all', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      await ctx.all.send('notice', { ok: true });
+      await ctx.all.emit('notice', { ok: true });
     },
   });
   const { port } = await listenWebsocket(
@@ -192,7 +192,7 @@ test('onMetric：入站上报成败与耗时', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
   channel.on('boom', {
@@ -232,7 +232,7 @@ test('onMetric 抛错不影响收发', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
   const { port } = await listenWebsocket(

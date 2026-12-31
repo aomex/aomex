@@ -28,12 +28,12 @@ test('disabled 事件不注册', async () => {
   channel.on('ping', {
     disabled: true,
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
   channel.on('ok', {
     action: async (ctx) => {
-      ctx.client.send('ok');
+      ctx.client.emit('ok');
     },
   });
 
@@ -68,7 +68,7 @@ test('Channel 级 mount 先于事件级执行', async () => {
     ],
     action: async (ctx) => {
       order.push('action');
-      ctx.client.send('done');
+      ctx.client.emit('done');
     },
   });
 
@@ -99,7 +99,7 @@ test('App 级 mount 先于 Channel 与事件级', async () => {
     ],
     action: async (ctx) => {
       order.push('action');
-      ctx.client.send('done');
+      ctx.client.emit('done');
     },
   });
 
@@ -129,7 +129,7 @@ test('Channel 级 payload 写入 ctx.payload', async () => {
   });
   channel.on('x', {
     action: async (ctx) => {
-      ctx.client.send('ok', ctx.payload);
+      ctx.client.emit('ok', ctx.payload);
     },
   });
 
@@ -143,11 +143,11 @@ test('Channel 级 payload 写入 ctx.payload', async () => {
   ws.close();
 });
 
-test('ctx.send 等同 ctx.client.send', async () => {
+test('ctx.emit 等同 ctx.client.emit', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      await ctx.send('pong', ctx.rawPayload);
+      await ctx.emit('pong', ctx.rawPayload);
     },
   });
 

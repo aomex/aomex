@@ -64,7 +64,7 @@ const fakeCtx = (options: { id?: string; ip?: string; event?: string } = {}) => 
       id: options.id ?? 'c1',
       request: { ip: options.ip ?? '203.0.113.1' },
       data: {},
-      send: async () => {},
+      emit: async () => {},
     },
   } as unknown as WebsocketContext;
 };
@@ -167,7 +167,7 @@ test('真实连接会打日志', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
   const { port } = await listenWebsocket(

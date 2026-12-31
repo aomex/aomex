@@ -77,7 +77,7 @@ export const websocketRateLimit = (options: WebsocketRateLimitOptions) => {
 
   return middleware.socket(async (ctx, next) => {
     if (await denyList(ctx)) {
-      await ctx.client.send('error', { message: i18n.t('denied') });
+      await ctx.client.emit('error', { message: i18n.t('denied') });
       return;
     }
 
@@ -91,7 +91,7 @@ export const websocketRateLimit = (options: WebsocketRateLimitOptions) => {
     });
     if (state.remaining) return next();
 
-    await ctx.client.send('error', {
+    await ctx.client.emit('error', {
       message: options.errorMessage || i18n.t('too_many_requests'),
     });
   });

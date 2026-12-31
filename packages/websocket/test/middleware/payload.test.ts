@@ -18,7 +18,7 @@ test('payload 校验成功写入 ctx.payload（字段表字面量）', async () 
   channel.on('chat.send', {
     mount: [payload({ text: rule.string() })],
     action: async (ctx) => {
-      ctx.client.send('chat.message', ctx.payload);
+      ctx.client.emit('chat.message', ctx.payload);
     },
   });
 
@@ -37,7 +37,7 @@ test('payload 校验失败回推 error', async () => {
   channel.on('chat.send', {
     mount: [payload({ text: rule.string() })],
     action: async (ctx) => {
-      ctx.client.send('ok', ctx.payload);
+      ctx.client.emit('ok', ctx.payload);
     },
   });
 
@@ -55,7 +55,7 @@ test('payload 接受 rule.object', async () => {
   channel.on('obj', {
     mount: [payload(rule.object({ id: rule.number() }))],
     action: async (ctx) => {
-      ctx.client.send('ok', ctx.payload);
+      ctx.client.emit('ok', ctx.payload);
     },
   });
   const { port } = await listenWebsocket(new TestWebApp(), { channels: [channel] }, slot);
@@ -70,25 +70,25 @@ test('payload 接受 string / number / boolean / array', async () => {
   channel.on('str', {
     mount: [payload(rule.string())],
     action: async (ctx) => {
-      ctx.client.send('str', ctx.payload);
+      ctx.client.emit('str', ctx.payload);
     },
   });
   channel.on('num', {
     mount: [payload(rule.number())],
     action: async (ctx) => {
-      ctx.client.send('num', ctx.payload);
+      ctx.client.emit('num', ctx.payload);
     },
   });
   channel.on('bool', {
     mount: [payload(rule.boolean())],
     action: async (ctx) => {
-      ctx.client.send('bool', ctx.payload);
+      ctx.client.emit('bool', ctx.payload);
     },
   });
   channel.on('arr', {
     mount: [payload(rule.array(rule.number()))],
     action: async (ctx) => {
-      ctx.client.send('arr', ctx.payload);
+      ctx.client.emit('arr', ctx.payload);
     },
   });
 
@@ -113,7 +113,7 @@ test('payload 非 Error 拒绝时仍回推 message', async () => {
   channel.on('x', {
     mount: [payload(rule.string())],
     action: async (ctx) => {
-      ctx.client.send('ok', ctx.payload);
+      ctx.client.emit('ok', ctx.payload);
     },
   });
   const { port } = await listenWebsocket(new TestWebApp(), { channels: [channel] }, slot);

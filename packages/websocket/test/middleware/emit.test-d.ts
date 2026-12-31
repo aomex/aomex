@@ -35,7 +35,7 @@ import {
   expectType<TypeEqual<{ a: number } & { b: string }, Map>>(true);
 }
 
-// 声明出站事件后，send 按事件名收窄 data
+// 声明出站事件后，emit 按事件名收窄 data
 {
   const channel = new Channel();
   channel.on('chat.send', {
@@ -53,84 +53,100 @@ import {
     action: async (ctx) => {
       expectType<string>(ctx.payload.text);
 
-      ctx.send('chat.message', {
+      ctx.emit('chat.message', {
         from: ctx.client.id,
         text: ctx.payload.text,
       });
-      ctx.send('chat.ack');
-      ctx.client.send('chat.message', {
+      ctx.emit('chat.ack');
+      ctx.client.emit('chat.message', {
         from: ctx.client.id,
         text: ctx.payload.text,
       });
-      ctx.client.send('chat.ack');
-      ctx.room('lobby').send('chat.message', {
+      ctx.client.emit('chat.ack');
+      ctx.room('lobby').emit('chat.message', {
         from: 'u1',
         text: 'hi',
       });
       ctx
         .room('lobby')
-        .send('chat.message', { from: 'u1', text: 'hi' }, { except: ctx.client });
-      ctx.all.send('chat.ack');
-      ctx.all.send('chat.ack', undefined, { except: ctx.client.id });
+        .emit('chat.message', { from: 'u1', text: 'hi' }, { except: ctx.client });
+      ctx.all.emit('chat.ack');
+      ctx.all.emit('chat.ack', undefined, { except: ctx.client.id });
 
       // 仍可读写连接态
       await ctx.client.join('lobby');
       ctx.client.data['x'] = 1;
 
       // @ts-expect-error 未声明的事件
-      ctx.send('unknown', {});
+      ctx.emit('unknown', {});
       // @ts-expect-error 未声明的事件
-      ctx.client.send('unknown', {});
+      ctx.client.emit('unknown', {});
       // @ts-expect-error data 形状错误
-      ctx.send('chat.message', { from: 1, text: 'x' });
+      ctx.emit('chat.message', { from: 1, text: 'x' });
       // @ts-expect-error data 形状错误
-      ctx.client.send('chat.message', { from: 1, text: 'x' });
+      ctx.client.emit('chat.message', { from: 1, text: 'x' });
       // @ts-expect-error 缺少必填字段
-      ctx.send('chat.message', { from: 'u1' });
+      ctx.emit('chat.message', { from: 'u1' });
       // @ts-expect-error 缺少必填字段
-      ctx.client.send('chat.message', { from: 'u1' });
-      ctx.send('chat.message', {
+      ctx.client.emit('chat.message', { from: 'u1' });
+      ctx.emit('chat.message', {
         from: 'u1',
         text: 'hi',
         // @ts-expect-error 多余字段
         extra: true,
       });
-      ctx.client.send('chat.message', {
+      ctx.client.emit('chat.message', {
         from: 'u1',
         text: 'hi',
         // @ts-expect-error 多余字段
         extra: true,
       });
-      ctx.room('lobby').send('chat.message', {
+      ctx.room('lobby').emit('chat.message', {
         from: 'u1',
         text: 'hi',
         // @ts-expect-error room 同样禁多余字段
         extra: true,
       });
       // @ts-expect-error chat.ack 无载荷
-      ctx.send('chat.ack', { x: 1 });
+      ctx.emit('chat.ack', { x: 1 });
       // @ts-expect-error chat.ack 无载荷
-      ctx.client.send('chat.ack', { x: 1 });
+      ctx.client.emit('chat.ack', { x: 1 });
       // @ts-expect-error room 同样收窄
-      ctx.room('lobby').send('chat.message', { text: 'hi' });
+      ctx.room('lobby').emit('chat.message', { text: 'hi' });
       // @ts-expect-error all 同样收窄
-      ctx.all.send('chat.message', { from: 1, text: 'x' });
+      ctx.all.emit('chat.message', { from: 1, text: 'x' });
+      // @ts-expect-error 出站只有 emit
+      ctx.send('chat.ack');
+      // @ts-expect-error 出站只有 emit
+      ctx.client.send('chat.ack');
+      // @ts-expect-error 出站只有 emit
+      ctx.all.send('chat.ack');
+      // @ts-expect-error 出站只有 emit
+      ctx.room('lobby').send('chat.ack');
     },
   });
 }
 
-// 未挂 emit 时仍是宽松 send
+// 未挂 emit 时仍是宽松 emit
 {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
+      ctx.emit('anything', { a: 1 });
+      ctx.emit('pong');
+      ctx.client.emit('anything', { a: 1 });
+      ctx.client.emit('pong');
+      ctx.all.emit('y', undefined, { except: ctx.client });
+      ctx.room('r').emit('y', undefined, { except: ctx.client });
+      ctx.room('r').emit('y', undefined, { except: ctx.client.id });
+      // @ts-expect-error 出站只有 emit
       ctx.send('anything', { a: 1 });
-      ctx.send('pong');
+      // @ts-expect-error 出站只有 emit
       ctx.client.send('anything', { a: 1 });
-      ctx.client.send('pong');
-      ctx.all.send('y', undefined, { except: ctx.client });
-      ctx.room('r').send('y', undefined, { except: ctx.client });
-      ctx.room('r').send('y', undefined, { except: ctx.client.id });
+      // @ts-expect-error 出站只有 emit
+      ctx.all.send('y');
+      // @ts-expect-error 出站只有 emit
+      ctx.room('r').send('y');
     },
   });
 }
@@ -143,18 +159,18 @@ import {
   channel.on('x', {
     mount: [emit({ event: 'local.done' })],
     action: async (ctx) => {
-      ctx.send('global.tick', 1);
-      ctx.send('local.done');
-      ctx.client.send('global.tick', 1);
-      ctx.client.send('local.done');
+      ctx.emit('global.tick', 1);
+      ctx.emit('local.done');
+      ctx.client.emit('global.tick', 1);
+      ctx.client.emit('local.done');
       // @ts-expect-error
-      ctx.send('global.tick', 'x');
+      ctx.emit('global.tick', 'x');
       // @ts-expect-error
-      ctx.client.send('global.tick', 'x');
+      ctx.client.emit('global.tick', 'x');
       // @ts-expect-error
-      ctx.send('missing');
+      ctx.emit('missing');
       // @ts-expect-error
-      ctx.client.send('missing');
+      ctx.client.emit('missing');
     },
   });
 }
@@ -177,34 +193,34 @@ import {
       }),
     ],
     action: async (ctx) => {
-      ctx.send('str', 'ok');
-      ctx.send('num', 1);
-      ctx.send('bool', true);
-      ctx.send('arr', ['a']);
-      ctx.send('opt', { a: 'x' });
-      ctx.send('opt', { a: 'x', b: 1 });
-      ctx.client.send('str', 'ok');
-      ctx.client.send('num', 1);
-      ctx.client.send('bool', true);
-      ctx.client.send('arr', ['a']);
-      ctx.client.send('opt', { a: 'x' });
-      ctx.client.send('opt', { a: 'x', b: 1 });
+      ctx.emit('str', 'ok');
+      ctx.emit('num', 1);
+      ctx.emit('bool', true);
+      ctx.emit('arr', ['a']);
+      ctx.emit('opt', { a: 'x' });
+      ctx.emit('opt', { a: 'x', b: 1 });
+      ctx.client.emit('str', 'ok');
+      ctx.client.emit('num', 1);
+      ctx.client.emit('bool', true);
+      ctx.client.emit('arr', ['a']);
+      ctx.client.emit('opt', { a: 'x' });
+      ctx.client.emit('opt', { a: 'x', b: 1 });
       // @ts-expect-error
-      ctx.send('str', 1);
+      ctx.emit('str', 1);
       // @ts-expect-error
-      ctx.client.send('str', 1);
+      ctx.client.emit('str', 1);
       // @ts-expect-error
-      ctx.send('arr', [1]);
+      ctx.emit('arr', [1]);
       // @ts-expect-error
-      ctx.client.send('arr', [1]);
+      ctx.client.emit('arr', [1]);
       // @ts-expect-error
-      ctx.send('opt', { b: 1 });
+      ctx.emit('opt', { b: 1 });
       // @ts-expect-error
-      ctx.client.send('opt', { b: 1 });
+      ctx.client.emit('opt', { b: 1 });
       // @ts-expect-error 多余字段
-      ctx.send('opt', { a: 'x', extra: true });
+      ctx.emit('opt', { a: 'x', extra: true });
       // @ts-expect-error 广播同样禁多余字段
-      ctx.all.send('opt', { a: 'x', extra: true }, { except: ctx.client });
+      ctx.all.emit('opt', { a: 'x', extra: true }, { except: ctx.client });
     },
   });
 }
@@ -223,12 +239,12 @@ import {
       }),
     ],
     action: async (ctx) => {
-      ctx.send('pack', { user: null, rows: [] });
-      ctx.send('pack', { user: { id: 1 }, rows: [{ n: 1 }] });
-      ctx.client.send('pack', { user: { id: 1 }, rows: [{ n: 0 }] });
+      ctx.emit('pack', { user: null, rows: [] });
+      ctx.emit('pack', { user: { id: 1 }, rows: [{ n: 1 }] });
+      ctx.client.emit('pack', { user: { id: 1 }, rows: [{ n: 0 }] });
       // @ts-expect-error user 不能 undefined
-      ctx.send('pack', { user: undefined, rows: [] });
-      ctx.send('pack', {
+      ctx.emit('pack', { user: undefined, rows: [] });
+      ctx.emit('pack', {
         user: {
           id: 1,
           // @ts-expect-error 嵌套多余
@@ -236,7 +252,7 @@ import {
         },
         rows: [],
       });
-      ctx.send('pack', {
+      ctx.emit('pack', {
         user: null,
         rows: [
           {
@@ -252,7 +268,7 @@ import {
         extra: 1,
       };
       // @ts-expect-error 变量带回多余键
-      ctx.send('pack', wider);
+      ctx.emit('pack', wider);
     },
   });
 }

@@ -4,8 +4,8 @@ export {
   type EmitOptions,
   type EmitContracts,
   type CollectEmitMap,
-  type EmitPointSendOverloads,
-  type EmitBroadcastSendOverloads,
+  type EmitPointEmitOverloads,
+  type EmitBroadcastEmitOverloads,
   type EmitPointSender,
   type EmitBroadcastSender,
 } from './emit';

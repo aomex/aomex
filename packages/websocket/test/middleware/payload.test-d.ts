@@ -14,9 +14,9 @@ import { Channel, payload } from '../../src';
     ],
     action: async (ctx) => {
       expectType<{ roomId: string; text: string }>(ctx.payload);
-      ctx.client.send('chat.message', ctx.payload);
-      ctx.room(ctx.payload.roomId).send('chat.message', ctx.payload);
-      ctx.all.send('chat.message', ctx.payload);
+      ctx.client.emit('chat.message', ctx.payload);
+      ctx.room(ctx.payload.roomId).emit('chat.message', ctx.payload);
+      ctx.all.emit('chat.message', ctx.payload);
       // @ts-expect-error 无此字段
       ctx.payload.missing;
     },

@@ -264,7 +264,7 @@ export class Abuse<
     const rejectBlocked = async (ctx: WebsocketContext) => {
       const message = socketOptions.errorMessage || i18n.t('blocked');
       try {
-        await ctx.client.send('error', { message });
+        await ctx.client.emit('error', { message });
       } finally {
         // 1008 Policy Violation；reason 与 error 帧一致，传输层会截断超长 reason
         await ctx.client.close(1008, message);

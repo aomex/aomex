@@ -45,7 +45,7 @@ export interface WebsocketHubOptions {
  *
  * - 默认 `MemoryHub`（单机）
  * - 多机传入自定义 `hub`（与传输层 `transport` 正交）
- * - 每条连接自动加入以 `client.id` 为名的房间，便于点对点 `ctx.room(id).send`
+ * - 每条连接自动加入以 `client.id` 为名的房间，便于点对点 `ctx.room(id).emit`
  * - `join` / `leave` 返回 `Promise`，分布式 hub 可真正异步落库/发总线
  * - 入站经 `pipeline`（App `mount`）；未匹配事件在 `next` 时按 `unknownEvent` 处理
  *
@@ -81,7 +81,7 @@ export class WebsocketHub {
       this.hub.bindMetric(options.onMetric);
     }
     this.hub.bind((clientId, event, data) => {
-      return this.clients.get(clientId)?.send(event, data);
+      return this.clients.get(clientId)?.emit(event, data);
     });
   }
 
@@ -101,7 +101,7 @@ export class WebsocketHub {
 
   /**
    * 让随后的翻译使用这条连接的语言。
-   * 只包接入失败、断线清理和入站处理；HTTP 里的 `room().send()` 不经过这里。
+   * 只包接入失败、断线清理和入站处理；HTTP 里的 `room().emit()` 不经过这里。
    */
   protected inLanguage<T>(language: I18nLanguage, task: () => Promise<T>): Promise<T> {
     return ensureI18nLanguage(language).then(() => I18n.provider(language, task));
@@ -234,7 +234,7 @@ export class WebsocketHub {
   }
 
   /**
-   * 向房间广播。Socket 里用 `await ctx.room(name).send`，HTTP 里用 `await ws.room(name).send`。
+   * 向房间广播。Socket 里用 `await ctx.room(name).emit`，HTTP 里用 `await ws.room(name).emit`。
    * 排除某个连接时加 `{ except }`。
    *
    * 先等 Hub 初始化（多机时即 Redis 已连上），再写出。
@@ -254,7 +254,7 @@ export class WebsocketHub {
   }
 
   /**
-   * 向全体在线连接广播。Socket 里用 `await ctx.all.send`，HTTP 里用 `await ws.all.send`。
+   * 向全体在线连接广播。Socket 里用 `await ctx.all.emit`，HTTP 里用 `await ws.all.emit`。
    * 先等 Hub 初始化。投递语义同 {@link broadcast}（at-most-once）。
    */
   async broadcastAll(
@@ -336,7 +336,7 @@ export class WebsocketHub {
     try {
       await this.pipeline(ctx, async () => {
         if (this.unknownEvent === 'error') {
-          await client.send('error', {
+          await client.emit('error', {
             message: i18n.t('unknown_event', { event }),
           });
         }
@@ -347,7 +347,7 @@ export class WebsocketHub {
       void this.logger.error(err, i18n.t('inbound_task_failed'));
       const message = err instanceof Error ? err.message : i18n.t('handler_error');
       try {
-        await client.send('error', { message });
+        await client.emit('error', { message });
       } catch (sendErr) {
         // 连接已经写不出去。这次失败不能再抛回入站队列。
         void this.logger.warn(sendErr, i18n.t('error_frame_failed'));

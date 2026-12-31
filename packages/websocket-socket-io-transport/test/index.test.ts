@@ -66,7 +66,7 @@ test('Socket.IO 适配器可收发 Channel 事件', async () => {
   channel.on('echo', {
     mount: [payload(rule.object({ text: rule.string() }))],
     action: async (ctx) => {
-      ctx.client.send('echo', ctx.payload);
+      ctx.client.emit('echo', ctx.payload);
     },
   });
 
@@ -82,19 +82,39 @@ test('Socket.IO 适配器可收发 Channel 事件', async () => {
   await expect(reply).resolves.toEqual({ text: 'sio' });
 });
 
+test('Socket.IO 回发载荷里的 bigint 写成十进制字符串', async () => {
+  const channel = new Channel();
+  channel.on('echo', {
+    action: async (ctx) => {
+      ctx.client.emit('echo', { n: 9n });
+    },
+  });
+
+  const port = await start({
+    path: '/ws',
+    channels: [channel],
+    transport: new SocketIoTransport(),
+  });
+
+  const socket = await connect(port);
+  const reply = onceEvent(socket, 'echo');
+  socket.emit('echo', {});
+  await expect(reply).resolves.toEqual({ n: '9' });
+});
+
 test('Socket.IO 适配器支持 room 广播', async () => {
   const channel = new Channel();
   channel.on('join', {
     mount: [payload(rule.object({ roomId: rule.string() }))],
     action: async (ctx) => {
       await ctx.client.join(ctx.payload.roomId);
-      ctx.client.send('joined', true);
+      ctx.client.emit('joined', true);
     },
   });
   channel.on('say', {
     mount: [payload(rule.object({ roomId: rule.string(), text: rule.string() }))],
     action: async (ctx) => {
-      ctx.room(ctx.payload.roomId).send('said', { text: ctx.payload.text });
+      ctx.room(ctx.payload.roomId).emit('said', { text: ctx.payload.text });
     },
   });
 
@@ -122,7 +142,7 @@ test('Socket.IO 入站忽略 ack 回调，不把函数当 payload', async () => 
   channel.on('echo', {
     mount: [payload(rule.object({ text: rule.string() }))],
     action: async (ctx) => {
-      ctx.client.send('echo', ctx.payload);
+      ctx.client.emit('echo', ctx.payload);
     },
   });
 
@@ -143,7 +163,7 @@ test('client.id 由传输层 CSPRNG 生成，不复用 socket.id', async () => {
   const channel = new Channel();
   channel.on('whoami', {
     action: async (ctx) => {
-      ctx.client.send('id', ctx.client.id);
+      ctx.client.emit('id', ctx.client.id);
     },
   });
   const port = await start({
@@ -163,13 +183,13 @@ test('Socket.IO 点对点：room(对方 id) 可推送', async () => {
   const channel = new Channel();
   channel.on('whoami', {
     action: async (ctx) => {
-      ctx.client.send('id', ctx.client.id);
+      ctx.client.emit('id', ctx.client.id);
     },
   });
   channel.on('dm', {
     mount: [payload(rule.object({ to: rule.string(), text: rule.string() }))],
     action: async (ctx) => {
-      ctx.room(ctx.payload.to).send('dm', { text: ctx.payload.text });
+      ctx.room(ctx.payload.to).emit('dm', { text: ctx.payload.text });
     },
   });
 

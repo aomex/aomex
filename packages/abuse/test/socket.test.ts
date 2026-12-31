@@ -30,7 +30,7 @@ test('socket：未封禁时入站正常', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      await ctx.client.send('pong');
+      await ctx.client.emit('pong');
     },
   });
   const { port } = await listenWebsocket(
@@ -117,7 +117,7 @@ test('socket：bypass 跳过封禁检查', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      await ctx.client.send('pong');
+      await ctx.client.emit('pong');
     },
   });
   const { port } = await listenWebsocket(
@@ -150,7 +150,7 @@ test('socket：send error 失败时仍会 close', async () => {
         client: {
           id: 'c1',
           request: { ip: '203.0.113.10' },
-          send: async () => {
+          emit: async () => {
             throw new Error('send failed');
           },
           close: async () => {
@@ -176,7 +176,7 @@ test('web 与 socket 共用封禁态', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      await ctx.client.send('pong');
+      await ctx.client.emit('pong');
     },
   });
   // 直接跑中间件：模拟已封 IP
@@ -189,7 +189,7 @@ test('web 与 socket 共用封禁态', async () => {
       client: {
         id: 'c1',
         request: { ip: '203.0.113.9' },
-        send: async () => {},
+        emit: async () => {},
         close: async () => {
           closed = true;
         },
@@ -210,7 +210,7 @@ test('web 与 socket 共用封禁态', async () => {
       client: {
         id: 'c1',
         request: { ip: '203.0.113.9' },
-        send: async () => {},
+        emit: async () => {},
         close: async () => {},
         data: {},
       },
@@ -286,7 +286,7 @@ test('socket-events：未满额仍放行业务', async () => {
   const channel = new Channel();
   channel.on('trap', {
     action: async (ctx) => {
-      await ctx.client.send('ok');
+      await ctx.client.emit('ok');
     },
   });
   const { port } = await listenWebsocket(
@@ -330,7 +330,7 @@ test('socket-events：未命中事件不计数', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      await ctx.client.send('pong');
+      await ctx.client.emit('pong');
     },
   });
   const { port } = await listenWebsocket(

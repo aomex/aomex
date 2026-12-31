@@ -29,7 +29,7 @@ import '../override/socket-middleware.js';
  *   ],
  *   action: async (ctx) => {
  *     // ctx.payload 已推断为 { roomId: string; text: string }
- *     await ctx.room(ctx.payload.roomId).send('chat.message', ctx.payload, {
+ *     await ctx.room(ctx.payload.roomId).emit('chat.message', ctx.payload, {
  *       except: ctx.client,
  *     });
  *   },
@@ -52,7 +52,7 @@ export const payload = <T extends ValidatorToken>(
       } catch (e) {
         const message =
           e instanceof ValidateDeniedError || e instanceof Error ? e.message : String(e);
-        await wsCtx.client.send('error', { message });
+        await wsCtx.client.emit('error', { message });
       }
     },
     asyncapi: {

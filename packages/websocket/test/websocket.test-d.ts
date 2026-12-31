@@ -168,12 +168,12 @@ const language = { mode: 'fixed', language: 'zh-CN' } as const;
   });
   expectType<WebsocketAll>(app.all);
   expectType<WebsocketRoom>(app.room('order:1'));
-  void app.all.send('order.updated', { id: '1' });
-  void app.all.send('order.updated');
-  void app.all.send('order.updated', { id: '1' }, { except: 'cid' });
-  void app.all.send('order.updated', { id: '1' }, { except: { id: 'cid' } });
-  void app.room('order:1').send('order.updated', { id: '1' });
-  void app.room('order:1').send('dm', { text: 'hi' }, { except: { id: 'cid' } });
+  void app.all.emit('order.updated', { id: '1' });
+  void app.all.emit('order.updated');
+  void app.all.emit('order.updated', { id: '1' }, { except: 'cid' });
+  void app.all.emit('order.updated', { id: '1' }, { except: { id: 'cid' } });
+  void app.room('order:1').emit('order.updated', { id: '1' });
+  void app.room('order:1').emit('dm', { text: 'hi' }, { except: { id: 'cid' } });
 }
 
 // ctx.rawPayload 始终可读
@@ -191,13 +191,21 @@ const language = { mode: 'fixed', language: 'zh-CN' } as const;
       ctx.client.id;
       ctx.client.data['userId'] = '1';
       await ctx.client.getRooms();
+      // @ts-expect-error 出站只有 emit
+      ctx.send('y');
+      // @ts-expect-error 出站只有 emit
+      ctx.client.send('y');
+      // @ts-expect-error 出站只有 emit
+      ctx.all.send('y');
+      // @ts-expect-error 出站只有 emit
+      ctx.room('r').send('y');
       expectType<BaseWebRequest>(ctx.client.request);
       expectType<I18nLanguage>(ctx.client.language);
       ctx.client.request.cookies;
       ctx.client.request.ip;
-      ctx.all.send('y', undefined, { except: ctx.client });
-      ctx.room('r').send('y', undefined, { except: ctx.client });
-      ctx.room('r').send('y', undefined, { except: ctx.client.id });
+      ctx.all.emit('y', undefined, { except: ctx.client });
+      ctx.room('r').emit('y', undefined, { except: ctx.client });
+      ctx.room('r').emit('y', undefined, { except: ctx.client.id });
     },
   });
 }
@@ -234,6 +242,13 @@ const language = { mode: 'fixed', language: 'zh-CN' } as const;
 {
   const c = new Channel();
   c.on('ok', { action: async () => {} });
+}
+
+// 传输层出站是 send，没有 emit
+{
+  connection.send('x', 1);
+  // @ts-expect-error 传输层没有 emit
+  connection.emit('x', 1);
 }
 
 // accept 的 language 必填

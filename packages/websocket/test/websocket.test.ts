@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import { once } from 'node:events';
 import { IncomingMessage } from 'node:http';
 import { join } from 'node:path';
@@ -64,7 +65,7 @@ test('attach 只挂到指定 server，另一端口无 WS', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
   const app = new TestWebApp();
@@ -97,12 +98,30 @@ test('attach 只挂到指定 server，另一端口无 WS', async () => {
   });
 });
 
+test('回发载荷里的 Buffer / bigint 按 JSON 文档形态编码', async () => {
+  const channel = new Channel();
+  channel.on('echo', {
+    action: async (ctx) => {
+      ctx.client.emit('echo', { bin: Buffer.from('hi'), n: 9n });
+    },
+  });
+
+  const { port } = await listenWebsocket(new TestWebApp(), { channels: [channel] }, slot);
+  const ws = await connect(port);
+  send(ws, 'echo', {});
+  await expect(recv(ws)).resolves.toEqual({
+    event: 'echo',
+    data: { bin: Buffer.from('hi').toString('base64'), n: '9' },
+  });
+  ws.close();
+});
+
 test('入站事件经 Channel 处理并可回发', async () => {
   const channel = new Channel();
   channel.on('echo', {
     action: async (ctx) => {
       expect(ctx.event).toBe('echo');
-      ctx.client.send('echo', ctx.rawPayload);
+      ctx.client.emit('echo', ctx.rawPayload);
     },
   });
 
@@ -124,7 +143,7 @@ test('ctx.logger 与 App logger 为同一实例并可写', async () => {
     action: async (ctx) => {
       expect(ctx.logger).toBe(logger);
       ctx.logger.info('from-ctx');
-      ctx.client.send('ok');
+      ctx.client.emit('ok');
     },
   });
 
@@ -146,7 +165,7 @@ test('未知事件默认忽略', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
 
@@ -162,7 +181,7 @@ test('unknownEvent: error 时未知事件回推 error', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
 
@@ -182,7 +201,7 @@ test('非法帧关闭连接', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
 
@@ -198,13 +217,13 @@ test('room 广播只推给房内连接', async () => {
     mount: [payload(rule.object({ roomId: rule.string() }))],
     action: async (ctx) => {
       await ctx.client.join(ctx.payload.roomId);
-      ctx.client.send('room.joined', { roomId: ctx.payload.roomId });
+      ctx.client.emit('room.joined', { roomId: ctx.payload.roomId });
     },
   });
   channel.on('chat.send', {
     mount: [payload(rule.object({ roomId: rule.string(), text: rule.string() }))],
     action: async (ctx) => {
-      ctx.room(ctx.payload.roomId).send('chat.message', {
+      ctx.room(ctx.payload.roomId).emit('chat.message', {
         text: ctx.payload.text,
         from: ctx.client.id,
       });
@@ -242,12 +261,12 @@ test('room 广播只推给房内连接', async () => {
   c.close();
 });
 
-test('all.send 广播全体', async () => {
+test('all.emit 广播全体', async () => {
   const channel = new Channel();
   channel.on('shout', {
     mount: [payload(rule.object({ text: rule.string() }))],
     action: async (ctx) => {
-      ctx.all.send('shout', { text: ctx.payload.text });
+      ctx.all.emit('shout', { text: ctx.payload.text });
     },
   });
 
@@ -268,7 +287,7 @@ test('HTTP 写完后用 ws.room / ws.all 推给已连接客户端', async () => 
     mount: [payload(rule.object({ orderId: rule.string() }))],
     action: async (ctx) => {
       await ctx.client.join(`order:${ctx.payload.orderId}`);
-      ctx.client.send('watched', { id: ctx.client.id });
+      ctx.client.emit('watched', { id: ctx.client.id });
     },
   });
 
@@ -289,19 +308,19 @@ test('HTTP 写完后用 ws.room / ws.all 推给已连接客户端', async () => 
   const idB = (watchedB.data as { id: string }).id;
 
   const outsider = raceMessage(c);
-  await ws.room('order:1').send('order.updated', { id: '1', title: 'x' });
+  await ws.room('order:1').emit('order.updated', { id: '1', title: 'x' });
   const [msgA, msgB] = await Promise.all([recv(a), recv(b)]);
   expect(msgA).toEqual({ event: 'order.updated', data: { id: '1', title: 'x' } });
   expect(msgB).toEqual(msgA);
   await expect(outsider).resolves.toBe('timeout');
 
   const missedDm = raceMessage(b);
-  await ws.room(idA).send('dm', { text: 'only-a' });
+  await ws.room(idA).emit('dm', { text: 'only-a' });
   await expect(recv(a)).resolves.toEqual({ event: 'dm', data: { text: 'only-a' } });
   await expect(missedDm).resolves.toBe('timeout');
 
   const skipped = raceMessage(b);
-  await ws.all.send('notice', { text: 'all' }, { except: idB });
+  await ws.all.emit('notice', { text: 'all' }, { except: idB });
   const [noticeA, noticeC] = await Promise.all([recv(a), recv(c)]);
   expect(noticeA).toEqual({ event: 'notice', data: { text: 'all' } });
   expect(noticeC).toEqual(noticeA);
@@ -310,7 +329,7 @@ test('HTTP 写完后用 ws.room / ws.all 推给已连接客户端', async () => 
   expect(() => ws.room('')).toThrow();
   expect(() => ws.room('a\0b')).toThrow();
   const nobody = Promise.all([raceMessage(a), raceMessage(b), raceMessage(c)]);
-  await ws.room('order:nobody').send('order.updated', { id: 'nobody' });
+  await ws.room('order:nobody').emit('order.updated', { id: 'nobody' });
   await expect(nobody).resolves.toEqual(['timeout', 'timeout', 'timeout']);
 
   a.close();
@@ -340,7 +359,7 @@ test('广播等到 Hub onInit 完成才写出', async () => {
     mount: [channels([])],
   });
   let settled = false;
-  const pending = ws.all.send('notice', { ok: true }).then(() => {
+  const pending = ws.all.emit('notice', { ok: true }).then(() => {
     settled = true;
   });
   await new Promise((resolve) => setImmediate(resolve));
@@ -355,7 +374,7 @@ test('自定义 path', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong', true);
+      ctx.client.emit('pong', true);
     },
   });
 
@@ -461,20 +480,20 @@ test('leave 后不再收到房间广播', async () => {
     mount: [payload(rule.object({ roomId: rule.string() }))],
     action: async (ctx) => {
       await ctx.client.join(ctx.payload.roomId);
-      ctx.client.send('joined', true);
+      ctx.client.emit('joined', true);
     },
   });
   channel.on('leave', {
     mount: [payload(rule.object({ roomId: rule.string() }))],
     action: async (ctx) => {
       await ctx.client.leave(ctx.payload.roomId);
-      ctx.client.send('left', true);
+      ctx.client.emit('left', true);
     },
   });
   channel.on('say', {
     mount: [payload(rule.object({ roomId: rule.string(), text: rule.string() }))],
     action: async (ctx) => {
-      ctx.room(ctx.payload.roomId).send('said', { text: ctx.payload.text });
+      ctx.room(ctx.payload.roomId).emit('said', { text: ctx.payload.text });
     },
   });
 
@@ -536,7 +555,7 @@ test('path 自动补斜杠', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
   const { port } = await listenWebsocket(
@@ -554,7 +573,7 @@ test('path 去掉尾部斜杠', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
   const { port } = await listenWebsocket(
@@ -572,7 +591,7 @@ test('非法 maxPayload 回退默认仍可连', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
   for (const maxPayload of [-1, Number.NaN, 0] as const) {
@@ -593,7 +612,7 @@ test('合法 maxPayload 写入 App 并仍可连', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
   const { port, ws } = await listenWebsocket(
@@ -638,7 +657,7 @@ test('attach 立刻 listen；Hub 等到广播或接入才初始化', async () =>
   ws.attach(app, server);
   expect(order).toEqual(['listen', 'transport-init']);
 
-  await ws.room('lobby').send('hi', null);
+  await ws.room('lobby').emit('hi', null);
   expect(order).toEqual(['listen', 'transport-init', 'hub-init']);
 
   slot.server = server.listen(0) as http.Server;
@@ -648,7 +667,7 @@ test('attach 立刻 listen；Hub 等到广播或接入才初始化', async () =>
   sock.close();
 });
 
-test('Hub 初始化失败时 room.send 拒绝，attach 不产生未处理 rejection', async () => {
+test('Hub 初始化失败时 room.emit 拒绝，attach 不产生未处理 rejection', async () => {
   class BoomHub extends MemoryHub {
     override onInit(): Promise<void> {
       return Promise.reject(new Error('hub-down'));
@@ -672,7 +691,7 @@ test('Hub 初始化失败时 room.send 拒绝，attach 不产生未处理 reject
     await new Promise((resolve) => setImmediate(resolve));
     expect(rejections).toEqual([]);
 
-    await expect(ws.all.send('notice', 1)).rejects.toThrow('hub-down');
+    await expect(ws.all.emit('notice', 1)).rejects.toThrow('hub-down');
     slot.server = server.listen(0) as http.Server;
     const port = (slot.server.address() as AddressInfo).port;
     const sock = new WebSocket(`ws://127.0.0.1:${port}/ws`);
@@ -699,13 +718,13 @@ test('ctx.client.close 断开连接', async () => {
   await once(ws, 'close');
 });
 
-test('room.send + except 广播排除自己', async () => {
+test('room.emit + except 广播排除自己', async () => {
   const channel = new Channel();
   channel.on('join', {
     mount: [payload(rule.object({ roomId: rule.string() }))],
     action: async (ctx) => {
       await ctx.client.join(ctx.payload.roomId);
-      ctx.client.send('joined', true);
+      ctx.client.emit('joined', true);
     },
   });
   channel.on('say', {
@@ -713,7 +732,7 @@ test('room.send + except 广播排除自己', async () => {
     action: async (ctx) => {
       ctx
         .room(ctx.payload.roomId)
-        .send('said', { text: ctx.payload.text }, { except: ctx.client });
+        .emit('said', { text: ctx.payload.text }, { except: ctx.client });
     },
   });
 
@@ -736,13 +755,13 @@ test('room.send + except 广播排除自己', async () => {
   b.close();
 });
 
-test('room.send + except 可用 client.id 字符串', async () => {
+test('room.emit + except 可用 client.id 字符串', async () => {
   const channel = new Channel();
   channel.on('join', {
     mount: [payload(rule.object({ roomId: rule.string() }))],
     action: async (ctx) => {
       await ctx.client.join(ctx.payload.roomId);
-      ctx.client.send('joined', true);
+      ctx.client.emit('joined', true);
     },
   });
   channel.on('say', {
@@ -750,7 +769,7 @@ test('room.send + except 可用 client.id 字符串', async () => {
     action: async (ctx) => {
       ctx
         .room(ctx.payload.roomId)
-        .send('said', { text: ctx.payload.text }, { except: ctx.client.id });
+        .emit('said', { text: ctx.payload.text }, { except: ctx.client.id });
     },
   });
 
@@ -862,7 +881,7 @@ test('client.data 与 rooms / request 可用', async () => {
     action: async (ctx) => {
       ctx.client.data['userId'] = ctx.payload.userId;
       await ctx.client.join('vip');
-      ctx.client.send('ok', {
+      ctx.client.emit('ok', {
         userId: ctx.client.data['userId'],
         rooms: [...(await ctx.client.getRooms())],
         ip: ctx.client.request.ip,
@@ -887,13 +906,13 @@ test('room(client.id) 可点对点推送', async () => {
   const channel = new Channel();
   channel.on('whoami', {
     action: async (ctx) => {
-      ctx.client.send('id', ctx.client.id);
+      ctx.client.emit('id', ctx.client.id);
     },
   });
   channel.on('dm', {
     mount: [payload(rule.object({ to: rule.string(), text: rule.string() }))],
     action: async (ctx) => {
-      ctx.room(ctx.payload.to).send('dm', { text: ctx.payload.text });
+      ctx.room(ctx.payload.to).emit('dm', { text: ctx.payload.text });
     },
   });
 
@@ -1009,7 +1028,7 @@ test('fixed 语言包住握手校验和入站处理', async () => {
     action: async (ctx) => {
       seen = i18n.language;
       expect(ctx.client.language).toBe('en-US');
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
   let verifyLanguage = '';

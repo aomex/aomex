@@ -81,6 +81,39 @@ test('emit 无 data 时不写 payload', () => {
   ).toBeUndefined();
 });
 
+test('emit 未写 description 时不填 description', () => {
+  const md = emit({
+    event: 'chat.message',
+    data: { text: rule.string() },
+  }) as SocketMiddleware;
+  const ctx = createAsyncApiEventContext('ignored');
+  md['asyncapi']().onEvent?.(ctx);
+
+  expect(ctx.document.components?.messages?.['chat.message']).toMatchObject({
+    name: 'chat.message',
+    contentType: 'application/json',
+    payload: {
+      schemaFormat: 'application/vnd.oai.openapi;version=3.2.0',
+      schema: {
+        type: 'object',
+        properties: { text: { type: 'string' } },
+        required: ['text'],
+      },
+    },
+  });
+  expect(ctx.document.operations?.['send:chat.message']).toMatchObject({
+    action: 'send',
+  });
+  expect(
+    (ctx.document.components?.messages?.['chat.message'] as { description?: unknown })
+      .description,
+  ).toBeUndefined();
+  expect(
+    (ctx.document.operations?.['send:chat.message'] as { description?: unknown })
+      .description,
+  ).toBeUndefined();
+});
+
 test('同一上下文可叠加 payload + emit', () => {
   const document = emptyAsyncApiDocument();
   const ctx = createAsyncApiEventContext('chat.send', document);

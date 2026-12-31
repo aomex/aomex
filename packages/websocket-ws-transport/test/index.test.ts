@@ -118,7 +118,7 @@ test('WsTransport + 自定义 maxPayload / perMessageDeflate 可连', async () =
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
   const port = await start({
@@ -247,7 +247,7 @@ test('二进制帧被忽略；心跳 pong 维持连接', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
   const port = await start({
@@ -270,7 +270,7 @@ test('非法 heartbeatInterval 回退默认仍可连', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
   const port = await start({

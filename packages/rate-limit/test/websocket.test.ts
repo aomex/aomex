@@ -32,7 +32,7 @@ const fakeCtx = (options: { id?: string; ip?: string } = {}) => {
     client: {
       id: options.id ?? 'c1',
       request: { ip: options.ip ?? '203.0.113.1' },
-      send: async (event: string, data?: unknown) => {
+      emit: async (event: string, data?: unknown) => {
         sent.push({ event, data });
       },
     },
@@ -172,7 +172,7 @@ test('存储抛错会冒泡；回推失败也会冒泡', async () => {
   );
 
   const limited = fakeCtx();
-  limited.ctx.client.send = async () => {
+  limited.ctx.client.emit = async () => {
     throw new Error('gone');
   };
   const store = new Caching(new CacheMemoryAdapter());
@@ -226,7 +226,7 @@ test('真实连接超限后仍保持打开', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
   const { port } = await listenWebsocket(
@@ -301,7 +301,7 @@ test('超限与拒绝文案跟随 WebsocketApp 的 language', async () => {
   const channel = new Channel();
   channel.on('ping', {
     action: async (ctx) => {
-      ctx.client.send('pong');
+      ctx.client.emit('pong');
     },
   });
   const { port: limitedPort } = await listenWebsocket(

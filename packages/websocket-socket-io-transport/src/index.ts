@@ -33,8 +33,8 @@ export type SocketIoTransportOptions = Omit<
  * 用 Socket.IO 作为 `@aomex/websocket` 的**传输层**（不含房间）。
  *
  * - 客户端必须用 `socket.io-client`（不是浏览器原生 `WebSocket`）
- * - 事件名与载荷仍走 `Channel.on`；服务端 `client.send(event, data)` 对应 `socket.emit`
- * - `join` / `room().send` / `all.send` 走配置项 `hub`（默认内存）
+ * - 事件名与载荷仍走 `Channel.on`；服务端 `client.emit(event, data)` 对应 `socket.emit`
+ * - `join` / `room().emit` / `all.emit` 走配置项 `hub`（默认内存）
  * - 心跳由 Socket.IO 的 `pingInterval` / `pingTimeout` 负责
  * - `verify` 会转成 `io.use` 中间件
  * - `WebApp.onShutdown`（经 `WebsocketApp.attach`）调用 `shutdown()`：踢连接并关 Engine；`onDestroy` 幂等收尾
