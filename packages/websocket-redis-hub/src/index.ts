@@ -1,4 +1,5 @@
 import { Redis, type RedisOptions } from 'ioredis';
+import { stringifyJSON } from '@aomex/common';
 import {
   WebsocketHubAdapter,
   type WebsocketHubAdapterOptions,
@@ -201,7 +202,7 @@ export class RedisHub extends WebsocketHubAdapter {
       data,
       exceptId: options?.exceptId,
     };
-    await this.publishBus(this.roomChannel(room), JSON.stringify(message), {
+    await this.publishBus(this.roomChannel(room), stringifyJSON(message), {
       scope: 'room',
       room,
     });
@@ -217,7 +218,7 @@ export class RedisHub extends WebsocketHubAdapter {
       data,
       exceptId: options?.exceptId,
     };
-    await this.publishBus(this.allChannel, JSON.stringify(message), {
+    await this.publishBus(this.allChannel, stringifyJSON(message), {
       scope: 'all',
     });
   }

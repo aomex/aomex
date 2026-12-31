@@ -1,5 +1,6 @@
 export * from './to-array';
 export * from './sleep';
+export * from './stringify-json';
 export * from './race-with-timeout';
 export * from './type';
 export * from './create-i18n';

@@ -1,6 +1,7 @@
 import type http from 'node:http';
 import type https from 'node:https';
 import { Server as SocketIoServer, type ServerOptions, type Socket } from 'socket.io';
+import { stringifyJSON } from '@aomex/common';
 import type { BaseWebRequest } from '@aomex/web';
 import {
   WebsocketTransportAdapter,
@@ -140,7 +141,7 @@ export class SocketIoTransport extends WebsocketTransportAdapter {
 
   /**
    * 把 Socket.IO `Socket` 包成 `WebsocketTransport`。
-   * 入站用 `onAny`（忽略 ack 回调函数）；出站用 `emit`。
+   * 入站用 `onAny`（忽略 ack 回调函数）；出站由 `send` 转调 Socket.IO 的 `socket.emit`。
    * `request` 须已由 {@link acceptConnection} 提升。
    */
   protected createTransport(socket: Socket, request: BaseWebRequest): WebsocketTransport {
@@ -174,7 +175,8 @@ export class SocketIoTransport extends WebsocketTransportAdapter {
       id: this.generateClientId(request),
       request,
       send(event, data) {
-        socket.emit(event, data);
+        // Socket.IO 自己做 JSON 序列化；先走同一套编码，避免 Buffer / bigint 形态分叉
+        socket.emit(event, data === undefined ? data : JSON.parse(stringifyJSON(data)));
       },
       close(_code, _reason) {
         // Socket.IO 无 WS close code；close 参数仅保留接口对齐

@@ -31,6 +31,7 @@
     "access": "public"
   },
   "peerDependencies": {
+    "@aomex/common": "^4.0.0",
     "@aomex/web": "^4.0.0",
     "@aomex/websocket": "^4.0.0"
   },

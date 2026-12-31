@@ -1,4 +1,4 @@
-import { middleware } from '@aomex/common';
+import { middleware, stringifyJSON } from '@aomex/common';
 import type { WebMiddleware } from '@aomex/web';
 import { Readable } from 'node:stream';
 import StreamStringify from 'streaming-json-stringify';
@@ -42,7 +42,7 @@ export const prettyJson = (options: PrettyJsonOptions = {}): WebMiddleware => {
       response.body = body.pipe(StreamStringify({ space: spaces }));
     } else if (response.isJSON(body)) {
       response.contentType = 'json';
-      response.body = JSON.stringify(body, null, spaces);
+      response.body = stringifyJSON(body, spaces);
     }
   });
 };

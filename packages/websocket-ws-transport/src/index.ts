@@ -1,7 +1,7 @@
 import type http from 'node:http';
 import type https from 'node:https';
 import { WebSocketServer, type ServerOptions, type WebSocket } from 'ws';
-import type { I18nLanguage } from '@aomex/common';
+import { stringifyJSON, type I18nLanguage } from '@aomex/common';
 import type { BaseWebRequest } from '@aomex/web';
 import {
   WebsocketTransportAdapter,
@@ -220,7 +220,7 @@ export class WsTransport extends WebsocketTransportAdapter {
       request,
       send(event, data) {
         if (socket.readyState !== socket.OPEN) return;
-        socket.send(JSON.stringify({ event, data }));
+        socket.send(stringifyJSON({ event, data }));
       },
       close(code, reason) {
         socket.close(code, reason ? truncateCloseReason(reason) : undefined);

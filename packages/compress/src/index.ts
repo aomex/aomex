@@ -1,7 +1,7 @@
 import zlib from 'node:zlib';
 import Stream, { Transform } from 'node:stream';
 import { compressible } from 'compressible';
-import { middleware } from '@aomex/common';
+import { middleware, stringifyJSON } from '@aomex/common';
 import { bytes } from '@aomex/internal-tools';
 import { statuses, type WebMiddleware } from '@aomex/web';
 
@@ -141,7 +141,7 @@ export const compress = (options: CompressOptions = {}): WebMiddleware<CompressP
     if (body instanceof Stream) {
       response.body = body.pipe(transform);
     } else {
-      response.body = transform.end(response.isJSON(body) ? JSON.stringify(body) : body);
+      response.body = transform.end(response.isJSON(body) ? stringifyJSON(body) : body);
     }
   });
 };

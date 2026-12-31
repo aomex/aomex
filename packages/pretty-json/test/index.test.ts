@@ -185,3 +185,20 @@ test('普通流不美化', async () => {
       );
     });
 });
+
+test('bigint 美化时写成十进制字符串', async () => {
+  const app = new TestWebApp({
+    mount: [
+      prettyJson(),
+      middleware.web((ctx) => {
+        ctx.send({ n: 9n } as any);
+      }),
+    ],
+  });
+
+  await supertest(app.listen())
+    .get('/')
+    .expect((res) => {
+      expect(res.text).toBe('{\n  "n": "9"\n}');
+    });
+});

@@ -19,10 +19,12 @@ import { i18n } from '../i18n';
  * 房间与广播由 `WebsocketHubAdapter` 负责，传输层不要维护 room。
  *
  * ```ts
+ * import { stringifyJSON } from '@aomex/common';
+ *
  * const transport: WebsocketTransport = {
  *   id: 'xxx',
  *   request: req,
- *   send(event, data) { socket.send(JSON.stringify({ event, data })); },
+ *   send(event, data) { socket.send(stringifyJSON({ event, data })); },
  *   close(code, reason) { socket.close(code, reason); },
  *   onMessage(handler) { ... },
  *   onClose(handler) { ... },

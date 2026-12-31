@@ -1,7 +1,7 @@
 import { ReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { etag as calculate } from 'etag';
-import { middleware } from '@aomex/common';
+import { middleware, stringifyJSON } from '@aomex/common';
 import type { WebMiddleware } from '@aomex/web';
 import { Stream } from 'node:stream';
 
@@ -34,7 +34,7 @@ export const etag = (options: EtagOptions = {}): WebMiddleware => {
     } else if (typeof body === 'string' || Buffer.isBuffer(body)) {
       entity = body;
     } else {
-      entity = JSON.stringify(body);
+      entity = stringifyJSON(body);
     }
 
     if (!entity) return;
