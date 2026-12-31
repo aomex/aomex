@@ -5,7 +5,11 @@ import type { WebContext } from '../http';
 import { i18n } from '../i18n';
 import type { HttpErrorStatus } from './response-media';
 import { HttpError } from '../utils';
-import formidable, { errors as formidableErrors } from 'formidable';
+import formidable, {
+  errors as formidableErrors,
+  PersistentFile,
+  type File,
+} from 'formidable';
 import coBody from 'co-body';
 import { unlink } from 'node:fs/promises';
 import { finished } from 'node:stream/promises';
@@ -127,7 +131,7 @@ const ensureBody = async (
   const maxFiles = Math.max(0, options.maxFiles);
   const maxFields = Math.max(0, options.maxFields ?? DEFAULT_MAX_FIELDS);
 
-  const filepaths: string[] = [];
+  const uploadedFiles: File[] = [];
   const form = formidable({
     hashAlgorithm: 'md5',
     keepExtensions: true,
@@ -138,27 +142,38 @@ const ensureBody = async (
     filter: ({ name }) => !!name && allowFileFields.has(name),
   });
   form.on('fileBegin', (_name, file) => {
-    filepaths.push(file.filepath);
+    uploadedFiles.push(file);
   });
 
+  const unlinkTempFile = async (filepath: string) => {
+    // formidable 在 fileBegin 之后才异步 open 写流：解析失败时文件可能尚未落盘，
+    // 立刻 unlink 会得到 ENOENT，随后写流才把临时文件建出来。不能把 ENOENT 当成清理完成。
+    // Windows 上未关闭的写流还可能返回 EBUSY / EPERM。
+    for (let i = 0; i <= 5; i++) {
+      try {
+        await unlink(filepath);
+        return;
+      } catch (e) {
+        const code =
+          e && typeof e === 'object' && 'code' in e
+            ? (e as NodeJS.ErrnoException).code
+            : undefined;
+        if (code !== 'ENOENT' && code !== 'EBUSY' && code !== 'EPERM') return;
+        if (i === 5) return;
+        await sleep(20 * (i + 1));
+      }
+    }
+  };
+
   const cleanupFiles = () => {
-    for (const filepath of filepaths) {
-      void (async () => {
-        for (let i = 0; i < 5; i++) {
-          try {
-            await unlink(filepath);
-            return;
-          } catch (e) {
-            const code =
-              e && typeof e === 'object' && 'code' in e
-                ? (e as NodeJS.ErrnoException).code
-                : undefined;
-            if (code === 'ENOENT') return;
-            if (code !== 'EBUSY' && code !== 'EPERM') return;
-            await sleep(20 * (i + 1));
-          }
-        }
-      })();
+    for (const file of uploadedFiles) {
+      try {
+        // 超限时 formidable 只销毁已经 open 的文件；后到的写流需要主动关掉
+        if (file instanceof PersistentFile) file.destroy();
+      } catch {
+        // fileBegin 与 open 之间写流可能还不存在
+      }
+      void unlinkTempFile(file.filepath);
     }
   };
 
@@ -178,7 +193,7 @@ const ensureBody = async (
     );
     request['_body'] = { ...fixedFields, ...files };
 
-    if (filepaths.length) {
+    if (uploadedFiles.length) {
       let cleaned = false;
       const cleanup = () => {
         if (cleaned) return;

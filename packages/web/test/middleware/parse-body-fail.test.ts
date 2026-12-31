@@ -36,59 +36,62 @@ vi.mock('formidable', async (importOriginal) => {
   return typeof mod === 'function' ? { default: create } : { ...mod, default: create };
 });
 
-test('form.parse 拒绝后清理已落盘临时文件', { timeout: 10_000 }, async () => {
-  captured.length = 0;
+test('form.parse 拒绝后清理已落盘临时文件', { timeout: 20_000 }, async () => {
+  // fileBegin 早于写流真正落盘，单次请求可能碰巧赶在 open 完成之后；多跑几次锁住竞态
+  for (let round = 0; round < 8; round++) {
+    captured.length = 0;
 
-  await new Promise<void>((resolve, reject) => {
-    const server = createServer(
-      {
-        IncomingMessage: WebRequest,
-        // @ts-ignore
-        ServerResponse: WebResponse,
-      },
-      (req: WebRequest, res: WebResponse) => {
-        const app = new TestWebApp({});
-        const ctx = new WebContext(app, req, res);
-        compose([
-          parseBody(),
-          middleware.web(async (c, next) => {
-            await (c as typeof c & ParseBodyProps)[internalEnsureBodyKey]({
-              allowFileFields: ['files'],
-              maxFiles: 1,
-            });
-            return next();
-          }),
-        ])(ctx).then(
-          () => reject(new Error('expected ensureBody to reject')),
-          (err) => {
-            expect(err).toBeTruthy();
-            expect(captured.length).toBeGreaterThan(0);
-            // 等 close 走完 ensureBody catch 里的兜底清理；若已 closed 则不再等
-            let settled = false;
-            const finish = () => {
-              if (settled) return;
-              settled = true;
-              server.close();
-              resolve();
-            };
-            req.once('close', finish);
-            res.statusCode = 400;
-            res.end();
-            if (!req.closed) req.destroy();
-            if (req.closed) finish();
-          },
-        );
-      },
-    );
+    await new Promise<void>((resolve, reject) => {
+      const server = createServer(
+        {
+          IncomingMessage: WebRequest,
+          // @ts-ignore
+          ServerResponse: WebResponse,
+        },
+        (req: WebRequest, res: WebResponse) => {
+          const app = new TestWebApp({});
+          const ctx = new WebContext(app, req, res);
+          compose([
+            parseBody(),
+            middleware.web(async (c, next) => {
+              await (c as typeof c & ParseBodyProps)[internalEnsureBodyKey]({
+                allowFileFields: ['files'],
+                maxFiles: 1,
+              });
+              return next();
+            }),
+          ])(ctx).then(
+            () => reject(new Error('expected ensureBody to reject')),
+            (err) => {
+              expect(err).toBeTruthy();
+              expect(captured.length).toBeGreaterThan(0);
+              // 等 close 走完 ensureBody catch 里的兜底清理；若已 closed 则不再等
+              let settled = false;
+              const finish = () => {
+                if (settled) return;
+                settled = true;
+                server.close();
+                resolve();
+              };
+              req.once('close', finish);
+              res.statusCode = 400;
+              res.end();
+              if (!req.closed) req.destroy();
+              if (req.closed) finish();
+            },
+          );
+        },
+      );
 
-    supertest(server)
-      .post('/')
-      .attach('files', join(dir, 'fixture/upload-1.txt'))
-      .attach('files', join(dir, 'fixture/upload-2.txt'))
-      .end(() => {});
-  });
+      supertest(server)
+        .post('/')
+        .attach('files', join(dir, 'fixture/upload-1.txt'))
+        .attach('files', join(dir, 'fixture/upload-2.txt'))
+        .end(() => {});
+    });
 
-  for (const filepath of captured) {
-    await expect.poll(() => existsSync(filepath), { timeout: 5_000 }).toBeFalsy();
+    for (const filepath of captured) {
+      await expect.poll(() => existsSync(filepath), { timeout: 5_000 }).toBeFalsy();
+    }
   }
 });
