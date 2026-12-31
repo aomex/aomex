@@ -2,6 +2,7 @@ import { type ValidatorToken, type OpenAPI, toDocument } from '@aomex/common';
 import { WebMiddleware } from '../override';
 import { peekResponseFormat } from './format-error';
 import { X_SKIP_ENVELOPE } from '../http/envelope';
+import type { WebContext } from '../http';
 import type { HttpStatus } from './response-media';
 
 /** `response` / SSE 共用的声明字段 */
@@ -24,9 +25,18 @@ export abstract class WebResponseMiddlewareBase<
       if (options.skipEnvelope) {
         ctx.response['skipEnvelopeStatuses'].add(options.statusCode);
       }
-      return next();
+      await this.prepare(ctx);
+      await next();
+      // `ctx.send()` / `response.body` 只负责写入；校验放到回程，此时 body 已就绪
+      await this.validateOutput(ctx);
     });
   }
+
+  /** 子类可在 `next()` 之前改装上下文；默认不处理 */
+  protected prepare(_ctx: WebContext): void | Promise<void> {}
+
+  /** 子类可在 `next()` 之后校验响应；默认不处理 */
+  protected validateOutput(_ctx: WebContext): void | Promise<void> {}
 
   protected applySkipEnvelopeExt(methodItem: OpenAPI.OperationObject): void {
     if (!this.options.skipEnvelope) return;

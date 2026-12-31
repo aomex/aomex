@@ -101,14 +101,17 @@ import { createReadStream } from 'node:fs';
   ctx.send(200, { bar: 'bar' });
   ctx.send(200, {
     foo: 1,
-    // @ts-expect-error 多余字段
+    // @ts-expect-error 对象字面量仍不能写未声明键
     extra: true,
   });
   ctx.send({
     foo: 1,
-    // @ts-expect-error 省略状态码时同样禁多余字段
+    // @ts-expect-error 省略状态码时对象字面量同样不能写未声明键
     extra: true,
   });
+  const wider200 = { foo: 1, extra: true };
+  ctx.send(200, wider200);
+  ctx.send(wider200);
 
   // @ts-expect-error
   ctx.send(200, 'foo');
@@ -134,10 +137,12 @@ import { createReadStream } from 'node:fs';
   ctx.send(200, {
     user: {
       id: 1,
-      // @ts-expect-error 嵌套多余字段
+      // @ts-expect-error 嵌套对象字面量仍不能写未声明键
       x: 1,
     },
   });
+  const widerUser = { user: { id: 1, x: 1 } };
+  ctx.send(200, widerUser);
   // @ts-expect-error 缺 user.id
   ctx.send(200, { user: {} });
 }
@@ -161,17 +166,22 @@ import { createReadStream } from 'node:fs';
     box: null as { v: string } | null,
     extra: 1,
   };
-  // @ts-expect-error 变量带回多余键
   ctx.send(201, wider);
   ctx.send(201, {
     id: 1,
     rows: [
       {
         n: 1,
-        // @ts-expect-error 数组元素多余键
+        // @ts-expect-error 数组元素对象字面量仍不能写未声明键
         x: 1,
       },
     ],
+    box: null,
+  });
+  const widerRow = { n: 1, x: 1 };
+  ctx.send(201, {
+    id: 1,
+    rows: [widerRow],
     box: null,
   });
   ctx.send(201, {
@@ -179,10 +189,12 @@ import { createReadStream } from 'node:fs';
     rows: [],
     box: {
       v: 'a',
-      // @ts-expect-error 可空对象非 null 时禁多余键
+      // @ts-expect-error 可空对象字面量非 null 时仍不能写未声明键
       x: 1,
     },
   });
+  const widerBox = { id: 1, rows: [] as { n: number }[], box: { v: 'a', x: 1 } };
+  ctx.send(201, widerBox);
   // @ts-expect-error 201 不能省略状态码
   ctx.send({ id: 1, rows: [], box: null });
   // @ts-expect-error box 不能 undefined
@@ -552,4 +564,271 @@ import { createReadStream } from 'node:fs';
   errCtx.throw;
   // @ts-expect-error
   errCtx.sse;
+}
+
+// ctx.send：optional / nullable 必须拆开
+{
+  const s200 = response({
+    statusCode: 200,
+    content: {
+      id: rule.number(),
+      nick: rule.string().optional(),
+      remark: rule.string().nullable(),
+      tag: rule.string().optional().nullable(),
+    },
+  });
+  let ctx!: Union2Intersection<Middleware.Infer<typeof s200>>;
+
+  ctx.send(200, { id: 1, remark: null });
+  ctx.send(200, { id: 1, remark: 'x', nick: 'n' });
+  ctx.send(200, { id: 1, remark: null, nick: undefined, tag: null });
+  ctx.send(200, { id: 1, remark: 'x', tag: undefined });
+  ctx.send(200, { id: 1, remark: 'x', tag: 't' });
+  // @ts-expect-error 缺必填 id
+  ctx.send(200, { remark: null });
+  // @ts-expect-error 缺必填 nullable 字段 remark
+  ctx.send(200, { id: 1 });
+  // @ts-expect-error optional 不能是 null
+  ctx.send(200, { id: 1, remark: null, nick: null });
+  // @ts-expect-error nullable 不能是 undefined
+  ctx.send(200, { id: 1, remark: undefined });
+  // @ts-expect-error optional 类型错误
+  ctx.send(200, { id: 1, remark: null, nick: 1 });
+}
+
+// ctx.send：嵌套 optional / nullable 对象与数组
+{
+  const s200 = response({
+    statusCode: 200,
+    content: {
+      profile: rule
+        .object({
+          bio: rule.string().optional(),
+          level: rule.int().nullable(),
+        })
+        .optional(),
+      owner: rule.object({ id: rule.number() }).nullable(),
+      tags: rule.array(rule.string().nullable()),
+      flags: rule.array(rule.boolean().optional()),
+      maybeRows: rule.array({ n: rule.number() }).nullable(),
+      softRows: rule.array({ n: rule.number() }).optional(),
+    },
+  });
+  let ctx!: Union2Intersection<Middleware.Infer<typeof s200>>;
+
+  ctx.send(200, {
+    owner: null,
+    tags: ['a', null],
+    flags: [true, undefined],
+    maybeRows: null,
+  });
+  ctx.send(200, {
+    profile: { level: null },
+    owner: { id: 1 },
+    tags: [],
+    flags: [],
+    maybeRows: [{ n: 1 }],
+    softRows: [{ n: 0 }],
+  });
+  ctx.send(200, {
+    profile: { bio: 'x', level: 1 },
+    owner: null,
+    tags: [null],
+    flags: [false],
+    maybeRows: [],
+    softRows: undefined,
+  });
+  const wider = {
+    owner: null as { id: number } | null,
+    tags: [] as (string | null)[],
+    flags: [] as (boolean | undefined)[],
+    maybeRows: null as { n: number }[] | null,
+    extra: true,
+  };
+  ctx.send(200, wider);
+
+  // @ts-expect-error 缺必填 owner
+  ctx.send(200, { tags: [], flags: [], maybeRows: null });
+  // @ts-expect-error optional 对象不能是 null
+  ctx.send(200, { profile: null, owner: null, tags: [], flags: [], maybeRows: null });
+  // @ts-expect-error nullable 对象不能是 undefined
+  ctx.send(200, { owner: undefined, tags: [], flags: [], maybeRows: null });
+  // @ts-expect-error 内层 nullable 不能省略
+  ctx.send(200, { profile: {}, owner: null, tags: [], flags: [], maybeRows: null });
+  ctx.send(200, {
+    profile: {
+      // @ts-expect-error 内层 optional 不能是 null
+      bio: null,
+      level: 1,
+    },
+    owner: null,
+    tags: [],
+    flags: [],
+    maybeRows: null,
+  });
+  ctx.send(200, {
+    owner: null,
+    tags: [
+      // @ts-expect-error 数组元素 nullable 不能是 undefined
+      undefined,
+    ],
+    flags: [],
+    maybeRows: null,
+  });
+  ctx.send(200, {
+    owner: null,
+    tags: [],
+    flags: [
+      // @ts-expect-error 数组元素 optional 不能是 null
+      null,
+    ],
+    maybeRows: null,
+  });
+  // @ts-expect-error nullable 数组不能是 undefined
+  ctx.send(200, { owner: null, tags: [], flags: [], maybeRows: undefined });
+  ctx.send(200, {
+    owner: null,
+    tags: [],
+    flags: [],
+    maybeRows: null,
+    // @ts-expect-error optional 数组不能是 null
+    softRows: null,
+  });
+  ctx.send(200, {
+    owner: {
+      id: 1,
+      // @ts-expect-error 非 null 时对象字面量仍不能写未声明键
+      extra: true,
+    },
+    tags: [],
+    flags: [],
+    maybeRows: [
+      {
+        n: 1,
+        // @ts-expect-error 数组元素对象字面量仍不能写未声明键
+        x: 1,
+      },
+    ],
+  });
+}
+
+// ctx.send：顶层 nullable / optional，以及 Body 过滤
+{
+  const nullableObj = response({
+    statusCode: 200,
+    content: rule.object({ id: rule.number() }).nullable(),
+  });
+  let ctxNull!: Union2Intersection<Middleware.Infer<typeof nullableObj>>;
+  ctxNull.send(200, null);
+  ctxNull.send(200, { id: 1 });
+  ctxNull.send(null);
+  // @ts-expect-error nullable 不含 undefined
+  ctxNull.send(200, undefined);
+  ctxNull.send(200, {
+    id: 1,
+    // @ts-expect-error 对象字面量仍不能写未声明键
+    extra: true,
+  });
+
+  const optionalObj = response({
+    statusCode: 200,
+    content: rule.object({ id: rule.number() }).optional(),
+  });
+  let ctxOpt!: Union2Intersection<Middleware.Infer<typeof optionalObj>>;
+  ctxOpt.send(200, { id: 1 });
+  // @ts-expect-error optional 不含 null
+  ctxOpt.send(200, null);
+  // undefined 不是 Body，即使 Infer 含 undefined 也不能 send
+  // @ts-expect-error
+  ctxOpt.send(200, undefined);
+
+  const nullableArr = response({
+    statusCode: 200,
+    content: rule.array(rule.string()).nullable(),
+  });
+  let ctxArr!: Union2Intersection<Middleware.Infer<typeof nullableArr>>;
+  ctxArr.send(200, null);
+  ctxArr.send(200, ['a']);
+  // @ts-expect-error
+  ctxArr.send(200, undefined);
+  // @ts-expect-error
+  ctxArr.send(200, [1]);
+
+  const nullableStr = response({
+    statusCode: 200,
+    content: rule.string().nullable(),
+  });
+  let ctxStr!: Union2Intersection<Middleware.Infer<typeof nullableStr>>;
+  ctxStr.send(200, 'ok');
+  ctxStr.send(200, null);
+  // @ts-expect-error
+  ctxStr.send(200, undefined);
+
+  const num = response({ statusCode: 200, content: rule.number() });
+  let ctxNum!: Union2Intersection<Middleware.Infer<typeof num>>;
+  // number 不是 Body，声明了也不能 send
+  // @ts-expect-error
+  ctxNum.send(200, 1);
+}
+
+// ctx.send：anyOf / oneOf / allOf
+{
+  const s200 = response({
+    statusCode: 200,
+    content: {
+      payload: rule.anyOf([rule.string(), rule.object({ id: rule.number() })]),
+      mode: rule.oneOf([
+        rule.object({ kind: rule.literal('a'), n: rule.number() }),
+        rule.object({ kind: rule.literal('b'), s: rule.string() }),
+        rule.literal(null),
+      ]),
+      both: rule.allOf([{ a: rule.number() }, { b: rule.string() }]),
+      either: rule.anyOf([{ a: rule.number() }, { b: rule.string() }]),
+    },
+  });
+  let ctx!: Union2Intersection<Middleware.Infer<typeof s200>>;
+
+  ctx.send(200, {
+    payload: 'x',
+    mode: null,
+    both: { a: 1, b: 'x' },
+    either: { a: 1 },
+  });
+  ctx.send(200, {
+    payload: { id: 1 },
+    mode: { kind: 'a', n: 1 },
+    both: { a: 1, b: 'x' },
+    either: { b: 'y' },
+  });
+  ctx.send(200, {
+    payload: { id: 1 },
+    mode: { kind: 'b', s: 'ok' },
+    both: { a: 1, b: 'x' },
+    either: { a: 1 },
+  });
+  // @ts-expect-error anyOf 两支都不匹配
+  ctx.send(200, { payload: true, mode: null, both: { a: 1, b: 'x' }, either: { a: 1 } });
+  ctx.send(200, {
+    payload: 'x',
+    mode: {
+      kind: 'a',
+      n: 1,
+      // @ts-expect-error oneOf 不能混用两支字段
+      s: 'no',
+    },
+    both: { a: 1, b: 'x' },
+    either: { a: 1 },
+  });
+  // @ts-expect-error allOf 缺 b
+  ctx.send(200, { payload: 'x', mode: null, both: { a: 1 }, either: { a: 1 } });
+  ctx.send(200, {
+    payload: {
+      id: 1,
+      // @ts-expect-error 命中对象支时对象字面量仍不能写未声明键
+      extra: true,
+    },
+    mode: null,
+    both: { a: 1, b: 'x' },
+    either: { a: 1 },
+  });
 }

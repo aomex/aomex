@@ -1018,6 +1018,70 @@ test('SSE：空 content 与省略 content 同等处理（不写 oneOf: []）', (
   });
 });
 
+test('无 content 的 404：已有 ResponseObject 会沿用再覆盖 description', () => {
+  const doc: OpenAPI.Document = {
+    openapi: '',
+    info: { title: '', version: '' },
+    paths: {
+      '/': {
+        get: {
+          responses: {
+            404: {
+              description: '已有',
+              headers: { 'x-a': { schema: { type: 'string' } } },
+            },
+          },
+        },
+      },
+    },
+  };
+
+  const md = response({
+    statusCode: 404,
+    description: '未找到',
+  });
+  md['openapi']().onMethod?.(doc.paths['/']!.get!, {
+    document: doc,
+    pathName: '/',
+    pathItem: doc.paths['/']!,
+    methodName: 'get',
+  });
+  expect(doc.paths['/']!.get!.responses['404']).toEqual({
+    description: '未找到',
+    headers: { 'x-a': { schema: { type: 'string' } } },
+  });
+});
+
+test('无 content 的 404：$ref 槽不沿用', () => {
+  const doc: OpenAPI.Document = {
+    openapi: '',
+    info: { title: '', version: '' },
+    paths: {
+      '/': {
+        get: {
+          responses: {
+            404: { $ref: '#/components/responses/Missing' },
+          },
+        },
+      },
+    },
+  };
+
+  const md = response({
+    statusCode: 404,
+    description: '未找到',
+  });
+  md['openapi']().onMethod?.(doc.paths['/']!.get!, {
+    document: doc,
+    pathName: '/',
+    pathItem: doc.paths['/']!,
+    methodName: 'get',
+  });
+  expect(doc.paths['/']!.get!.responses['404']).toEqual({
+    description: '未找到',
+  });
+});
+
 test('SSE：非 200 即使写 sse 也不走 SSE 中间件', () => {
   const md = response({
     statusCode: 403,

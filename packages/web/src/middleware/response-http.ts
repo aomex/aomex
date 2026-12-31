@@ -1,7 +1,13 @@
-import { Validator, type ValidatorToken, type OpenAPI, toDocument } from '@aomex/common';
-import type { Exact } from '@aomex/internal-tools';
+import {
+  Validator,
+  type ValidatorToken,
+  type OpenAPI,
+  toDocument,
+  toValidator,
+  validate,
+} from '@aomex/common';
 import type { OpenApiInjector } from '../override';
-import type { Body } from '../http';
+import type { Body, WebContext } from '../http';
 import type { HttpErrorProperties } from '../utils';
 import {
   resolveResponseContentType,
@@ -37,16 +43,11 @@ type ResponseSendProps<Code extends HttpStatus, Content> = Code extends 200
       }
     : {
         /**
-         * 来自response中间件定制的send()方法。200状态码可以忽略不写；
-         * body 精确匹配 content 的 Infer（封闭对象禁止多余键）。
+         * 来自response中间件定制的send()方法。200状态码可以忽略不写。
+         * body 须包含 content Infer 的必填字段；允许多余字段，运行时会剥掉未声明键。
          */
-        send<R extends ResponseSendBody<Content>>(
-          statusCode: Code,
-          body: Exact<ResponseSendBody<Content>, R>,
-        ): void;
-        send<R extends ResponseSendBody<Content>>(
-          body: Exact<ResponseSendBody<Content>, R>,
-        ): void;
+        send(statusCode: Code, body: ResponseSendBody<Content>): void;
+        send(body: ResponseSendBody<Content>): void;
       }
   : Code extends OKStatus
     ? unknown extends InferResponseContent<Content>
@@ -58,13 +59,10 @@ type ResponseSendProps<Code extends HttpStatus, Content> = Code extends 200
         }
       : {
           /**
-           * 来自response中间件定制的send()方法；
-           * body 精确匹配 content 的 Infer（封闭对象禁止多余键）。
+           * 来自response中间件定制的send()方法。
+           * body 须包含 content Infer 的必填字段；允许多余字段，运行时会剥掉未声明键。
            */
-          send<R extends ResponseSendBody<Content>>(
-            statusCode: Code,
-            body: Exact<ResponseSendBody<Content>, R>,
-          ): void;
+          send(statusCode: Code, body: ResponseSendBody<Content>): void;
         }
     : Code extends EmptyStatus
       ? {
@@ -119,6 +117,26 @@ export class WebHttpResponseMiddleware<
 
   constructor(options: WebHttpResponseOptions<Code, Content, ContentType>) {
     super(options);
+  }
+
+  /**
+   * `next()` 之后校验：仅当状态码命中且已写入 body。
+   * 失败抛 500，不暴露校验细节。
+   */
+  protected override async validateOutput(ctx: WebContext): Promise<void> {
+    const content = this.options.content;
+    if (!content) return;
+    if (ctx.response.statusCode !== this.options.statusCode) return;
+    if (!ctx.response['_explicitBody']) return;
+
+    let trusted: unknown;
+    try {
+      trusted = await validate(ctx.response.body, toValidator(content).deepStrict());
+    } catch (e) {
+      void ctx.logger.error(e);
+      ctx.throw(500, { cause: e, expose: false });
+    }
+    ctx.response.body = trusted as Body;
   }
 
   protected override openapi(): OpenApiInjector {

@@ -54,7 +54,8 @@ type ResponseInput = {
 /**
  * 响应数据声明。多个状态码时请多次调用函数。
  * - 生成 OpenAPI 文档
- * - 静态类型约束，以保证运行时和文档一致
+ * - 静态类型约束：必填字段不能少，允许多余字段
+ * - HTTP 声明了 `content` 时，在 `next()` 之后按当前 `statusCode` 校验并剥掉未声明键，失败走 500
  * - `skipEnvelope: true` 时仅本 `statusCode` 跳过 `WebApp.envelope`（运行时 + 文档）
  * - `contentType: 'sse' | 'text/event-stream'` 时内部走 SSE 中间件，对外 API 不变；并**自动** `skipEnvelope`（SSE 不可套 JSON 壳）
  *
