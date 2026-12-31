@@ -1,4 +1,5 @@
 import { ServerResponse, type IncomingMessage } from 'node:http';
+import { stringifyJSON } from '@aomex/common';
 import type { WebApp } from './app';
 import assert from 'node:assert';
 import * as statuses from 'statuses';
@@ -134,7 +135,7 @@ export class WebResponse extends ServerResponse {
     this._explicitBody = true;
     this._bodyType = this.getBodyType(val);
     if (this._bodyType === 'json') {
-      this._jsonString = JSON.stringify(val);
+      this._jsonString = stringifyJSON(val);
     }
 
     // 未设置状态码时，需要自动设置（默认状态为404）
@@ -198,43 +199,18 @@ export class WebResponse extends ServerResponse {
 
   declare getHeaders: () => OutgoingHttpHeaders;
 
-  flush(): void {
+  flush(): void | Promise<void> {
     if (!this.writable || this.headersSent) return;
 
     // 成功 / onError 最终都走这里；套壳须在 null→文案 转换之前
     const envelope = this.app['options'].envelope;
-    if (envelope) applyResponseEnvelope(this, envelope);
-
-    // null需要转换成字符串
-    if (this.body === null) {
-      if (this.contentType === 'application/json') {
-        this.body = String(null);
-      } else if (this._explicitBody) {
-        this.body = '';
-      } else {
-        // 如果用户没有设置过status，则设置body的时候会修改为200。默认status == 404
-        this.statusCode = this.statusCode;
-        this.body = String(this.statusMessage || statuses.message[this.statusCode]);
-      }
-    }
-
-    const { _bodyType } = this;
-
-    if (statuses.isEmpty(this.statusCode)) return void this.end();
-    if (this.req.method === 'HEAD') return void this.end();
-    if (_bodyType === 'json') return void this.end(this._jsonString);
-    if (_bodyType === 'string') return void this.end(this.body);
-    if (_bodyType === 'buffer') return void this.end(this.body);
-    if (_bodyType === 'stream') {
-      const output = this.body as stream;
-      if (!output.listenerCount('error')) {
-        output.once('error', this.onError);
-      }
-      stream.finished(this, () => {
-        destroy(output);
+    if (envelope) {
+      return applyResponseEnvelope(this, envelope).then(() => {
+        this.writeFlushedBody();
       });
-      return void output.pipe(this);
     }
+
+    this.writeFlushedBody();
   }
 
   declare hasHeader: (
@@ -258,12 +234,21 @@ export class WebResponse extends ServerResponse {
     const err = HttpError.from(error);
     const ctx = this.ctx as WebContext & WebApp.Props;
 
+    if (this.headersSent) {
+      // SSE 等已 flush 的流无法改写成 JSON 错误；只记日志并结束连接
+      this.app.emit('error', err, ctx);
+      if (this.writable) this.end();
+      return;
+    }
+
     if (this._errorHandled) {
       // 已写 body；外侧中间件仍可能在上行 catch 里改了 err.headers
       err.headers && this.setHeaders(err.headers);
     } else {
       this.removeHeaders(...this.getHeaderNames());
       err.headers && this.setHeaders(err.headers);
+      // 先丢掉已写入的 body，避免 `statusCode` 按旧 JSON 把 Content-Type 设回去
+      this.clearBody();
       this.statusCode = err.statusCode;
       this.ctx.send(
         err.expose ? err.message : (statuses.message[this.statusCode] ?? 'Error'),
@@ -271,7 +256,7 @@ export class WebResponse extends ServerResponse {
     }
 
     this.app.emit('error', err, ctx);
-    this.flush();
+    return this.flush();
   }
 
   redirect(url: string): void;
@@ -366,6 +351,42 @@ export class WebResponse extends ServerResponse {
   ): string {
     setVary(this, field);
     return this.getHeader('Vary')!;
+  }
+
+  /** 套壳完成后写出当前 body（`flush` 的同步收尾） */
+  protected writeFlushedBody(): void {
+    if (!this.writable || this.headersSent) return;
+
+    // null需要转换成字符串
+    if (this.body === null) {
+      if (this.contentType === 'application/json') {
+        this.body = String(null);
+      } else if (this._explicitBody) {
+        this.body = '';
+      } else {
+        // 如果用户没有设置过status，则设置body的时候会修改为200。默认status == 404
+        this.statusCode = this.statusCode;
+        this.body = String(this.statusMessage || statuses.message[this.statusCode]);
+      }
+    }
+
+    const { _bodyType } = this;
+
+    if (statuses.isEmpty(this.statusCode)) return void this.end();
+    if (this.req.method === 'HEAD') return void this.end();
+    if (_bodyType === 'json') return void this.end(this._jsonString);
+    if (_bodyType === 'string') return void this.end(this.body);
+    if (_bodyType === 'buffer') return void this.end(this.body);
+    if (_bodyType === 'stream') {
+      const output = this.body as stream;
+      if (!output.listenerCount('error')) {
+        output.once('error', this.onError);
+      }
+      stream.finished(this, () => {
+        destroy(output);
+      });
+      return void output.pipe(this);
+    }
   }
 
   /** 丢掉已写入内容，不改 `_explicitBody`，避免 `statusCode` 按旧 JSON 重设 Content-Type */

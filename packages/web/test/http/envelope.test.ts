@@ -558,6 +558,111 @@ describe('envelope runtime', () => {
     expect(res.body).not.toEqual(expect.objectContaining({ success: true }));
   });
 
+  test('自定义槽剥掉深度嵌套的多余字段', async () => {
+    const app = new TestWebApp({
+      envelope: {
+        content: {
+          success: envelope.success,
+          data: envelope.payload,
+          detail: envelope.slot(
+            {
+              user: {
+                profile: {
+                  name: rule.string(),
+                  tags: rule.array({ id: rule.int() }),
+                },
+              },
+            },
+            () =>
+              ({
+                extra: true,
+                user: {
+                  leak: 1,
+                  profile: {
+                    name: 'neo',
+                    secret: 'x',
+                    tags: [{ id: 1, extra: true }],
+                  },
+                },
+              }) as any,
+          ),
+        },
+      },
+      mount: [
+        middleware.web((ctx) => {
+          ctx.send({ ok: true });
+        }),
+      ],
+    });
+
+    const res = await get(app);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      success: true,
+      data: { ok: true },
+      detail: { user: { profile: { name: 'neo', tags: [{ id: 1 }] } } },
+    });
+  });
+
+  test('内层 response 已剥掉的多余字段不会再出现在 payload', async () => {
+    const app = new TestWebApp({
+      envelope: baseEnvelope,
+      mount: [
+        response({
+          statusCode: 200,
+          content: {
+            user: {
+              profile: {
+                name: rule.string(),
+                tags: rule.array({ id: rule.int() }),
+              },
+            },
+          },
+        }),
+        middleware.web((ctx) => {
+          ctx.send({
+            extra: true,
+            user: {
+              leak: 1,
+              profile: {
+                name: 'neo',
+                secret: 'x',
+                tags: [{ id: 1, extra: true }],
+              },
+            },
+          } as any);
+        }),
+      ],
+    });
+
+    const res = await get(app);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      success: true,
+      statusCode: 200,
+      data: { user: { profile: { name: 'neo', tags: [{ id: 1 }] } } },
+    });
+  });
+
+  test('自定义槽校验失败返回 500', async () => {
+    const app = new TestWebApp({
+      envelope: {
+        content: {
+          data: envelope.payload,
+          version: envelope.slot(rule.string(), () => 1 as any),
+        },
+      },
+      mount: [
+        middleware.web((ctx) => {
+          ctx.send({ ok: true });
+        }),
+      ],
+    });
+
+    const res = await get(app);
+    expect(res.status).toBe(500);
+  });
+
   test('SSE 不套壳（headersSent）', async () => {
     const app = new TestWebApp({
       envelope: baseEnvelope,

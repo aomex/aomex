@@ -380,6 +380,67 @@ describe('envelope openapi middleware', () => {
     expect(schema.properties!['success']).not.toHaveProperty('enum');
   });
 
+  test('多个错误状态借用同一 formatError 模板时合并为单份 payload', () => {
+    const doc = blankDoc();
+    const env = envelopeOpenApi({
+      content: baseEnvelope.content,
+    });
+    const err = formatError({
+      content: {
+        message: formatError.message,
+      },
+    });
+    const bad = response({ statusCode: 400 });
+    const denied = response({ statusCode: 401 });
+    const methodItem = doc.paths['/']!.get!;
+    const opts = optsFor(doc);
+
+    err['openapi']().onMethod?.(methodItem, opts);
+    bad['openapi']().onMethod?.(methodItem, opts);
+    denied['openapi']().onMethod?.(methodItem, opts);
+    err['openapi']().postMethod?.(methodItem, opts);
+    bad['openapi']().postMethod?.(methodItem, opts);
+    denied['openapi']().postMethod?.(methodItem, opts);
+    env.postMethod?.(methodItem, opts);
+
+    const schema = schema200(methodItem) as OpenAPI.SchemaObject;
+    expect(schema.properties!['success']).toEqual({
+      type: 'boolean',
+      enum: [false],
+    });
+    expect(schema.properties!['data']).toEqual({
+      type: 'object',
+      properties: { message: { type: 'string' } },
+      required: ['message'],
+      additionalProperties: false,
+    });
+    expect(schema.properties!['data']).not.toHaveProperty('oneOf');
+  });
+
+  test('3XX 与精确重定向码原样留下，未识别状态键丢弃', () => {
+    const doc = blankDoc();
+    const env = envelopeOpenApi({
+      content: baseEnvelope.content,
+    });
+    const redirect = response({
+      statusCode: 301,
+      description: '永久跳转',
+    });
+    const methodItem = doc.paths['/']!.get!;
+    const opts = optsFor(doc);
+
+    redirect['openapi']().onMethod?.(methodItem, opts);
+    methodItem.responses['3XX'] = { description: '重定向范围' };
+    methodItem.responses['foo'] = { description: '未识别' };
+    redirect['openapi']().postMethod?.(methodItem, opts);
+    env.postMethod?.(methodItem, opts);
+
+    expect(methodItem.responses['301']).toMatchObject({ description: '永久跳转' });
+    expect(methodItem.responses['3XX']).toEqual({ description: '重定向范围' });
+    expect(methodItem.responses['foo']).toBeUndefined();
+    expect(methodItem.responses['200']).toBeUndefined();
+  });
+
   test('仅有无内容状态码时不虚构 200 套壳', () => {
     const doc = blankDoc();
     const env = envelopeOpenApi({
@@ -424,6 +485,7 @@ describe('envelope openapi middleware', () => {
         'application/json': {
           schema: {
             type: 'object',
+            required: ['success', 'data', 'version'],
             properties: {
               success: { type: 'boolean', enum: [true] },
               data: { type: 'number' },
@@ -433,6 +495,82 @@ describe('envelope openapi middleware', () => {
         },
       },
     });
+  });
+
+  test('可选自定义槽不进 required', () => {
+    const doc = blankDoc();
+    const env = envelopeOpenApi({
+      content: {
+        success: envelope.success,
+        data: envelope.payload,
+        note: envelope.slot(rule.string().optional(), () => undefined),
+        extra: {
+          hint: envelope.slot(rule.string().optional(), () => undefined),
+        },
+      },
+    });
+    const ok = response({
+      statusCode: 200,
+      content: rule.number(),
+    });
+    const methodItem = doc.paths['/']!.get!;
+    const opts = optsFor(doc);
+
+    ok['openapi']().onMethod?.(methodItem, opts);
+    env.postMethod?.(methodItem, opts);
+
+    expect(methodItem.responses['200']).toMatchObject({
+      content: {
+        'application/json': {
+          schema: {
+            type: 'object',
+            required: ['success', 'data', 'extra'],
+            properties: {
+              success: { type: 'boolean', enum: [true] },
+              data: { type: 'number' },
+              note: { type: 'string' },
+              extra: {
+                type: 'object',
+                properties: {
+                  hint: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    const schema = schema200(methodItem);
+    expect((schema as OpenAPI.SchemaObject).properties!['extra']).not.toHaveProperty(
+      'required',
+    );
+  });
+
+  test('全部为可选自定义槽时省略 required', () => {
+    const doc = blankDoc();
+    const env = envelopeOpenApi({
+      content: {
+        note: envelope.slot(rule.string().optional(), () => undefined),
+      },
+    });
+    const ok = response({
+      statusCode: 200,
+      content: rule.number(),
+    });
+    const methodItem = doc.paths['/']!.get!;
+    const opts = optsFor(doc);
+
+    ok['openapi']().onMethod?.(methodItem, opts);
+    env.postMethod?.(methodItem, opts);
+
+    const schema = schema200(methodItem) as OpenAPI.SchemaObject;
+    expect(schema).toMatchObject({
+      type: 'object',
+      properties: {
+        note: { type: 'string' },
+      },
+    });
+    expect(schema).not.toHaveProperty('required');
   });
 
   test('response({ skipEnvelope }) 仅该状态码不套壳，其它状态仍收成 200', () => {
@@ -878,6 +1016,101 @@ describe('envelope openapi middleware', () => {
       },
     });
     expect(methodItem.responses['400']).toBeUndefined();
+  });
+
+  test('skip 200 的 JSON media 无法解析或 schema 为 $ref 时原样保留', () => {
+    const doc = blankDoc();
+    const env = envelopeOpenApi({
+      description: '统一响应体套壳',
+      content: baseEnvelope.content,
+    });
+    const err = formatError({
+      content: { message: formatError.message },
+    });
+    const bad = response({ statusCode: 400 });
+    const methodItem = doc.paths['/']!.get!;
+    const opts = optsFor(doc);
+
+    err['openapi']().onMethod?.(methodItem, opts);
+    bad['openapi']().onMethod?.(methodItem, opts);
+    methodItem.responses['200'] = {
+      description: '',
+      content: {
+        'application/json': { $ref: '#/components/mediaTypes/missing' },
+      },
+    };
+    (methodItem as Record<string, unknown>)[X_SKIP_ENVELOPE] = [200];
+    env.postMethod?.(methodItem, opts);
+
+    const unresolved = methodItem.responses['200'] as OpenAPI.ResponseObject;
+    expect(unresolved.description).toBe('统一响应体套壳');
+    expect(unresolved.content!['application/json']).toEqual({
+      $ref: '#/components/mediaTypes/missing',
+    });
+  });
+
+  test('skip 200 的 JSON schema 为 $ref 时原样保留', () => {
+    const doc = blankDoc();
+    const env = envelopeOpenApi({
+      content: baseEnvelope.content,
+    });
+    const err = formatError({
+      content: { message: formatError.message },
+    });
+    const bad = response({ statusCode: 400 });
+    const methodItem = doc.paths['/']!.get!;
+    const opts = optsFor(doc);
+
+    err['openapi']().onMethod?.(methodItem, opts);
+    bad['openapi']().onMethod?.(methodItem, opts);
+    methodItem.responses['200'] = {
+      description: '裸响应',
+      content: {
+        'application/json': { schema: { $ref: '#/components/schemas/Raw' } },
+      },
+    };
+    (methodItem as Record<string, unknown>)[X_SKIP_ENVELOPE] = [200];
+    env.postMethod?.(methodItem, opts);
+    expect(
+      (methodItem.responses['200'] as OpenAPI.ResponseObject).content![
+        'application/json'
+      ],
+    ).toEqual({ schema: { $ref: '#/components/schemas/Raw' } });
+  });
+
+  test('skip 200 的 JSON media 无 schema 时写入套壳 schema', () => {
+    const doc = blankDoc();
+    const env = envelopeOpenApi({
+      content: baseEnvelope.content,
+    });
+    const err = formatError({
+      content: { message: formatError.message },
+    });
+    const bad = response({ statusCode: 400 });
+    const methodItem = doc.paths['/']!.get!;
+    const opts = optsFor(doc);
+
+    err['openapi']().onMethod?.(methodItem, opts);
+    bad['openapi']().onMethod?.(methodItem, opts);
+    methodItem.responses['200'] = {
+      description: '裸响应',
+      content: {
+        'application/json': { example: { id: 1 } },
+      },
+    };
+    (methodItem as Record<string, unknown>)[X_SKIP_ENVELOPE] = [200];
+    env.postMethod?.(methodItem, opts);
+
+    const res200 = methodItem.responses['200'] as OpenAPI.ResponseObject;
+    expect(res200.content!['application/json']).toMatchObject({
+      example: { id: 1 },
+      schema: {
+        type: 'object',
+        properties: {
+          success: { type: 'boolean', enum: [false] },
+        },
+      },
+    });
   });
 
   test('skip 200 带 headers/example 时合并后仍保留', () => {

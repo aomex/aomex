@@ -61,6 +61,16 @@ describe('flush', () => {
     expect(spy).toHaveBeenCalledWith(JSON.stringify([{ test: 'foo' }, { test1: 'bar' }]));
   });
 
+  test('对象中的 Buffer / bigint 经 replacer 写出', async () => {
+    const { res } = await mockServer((agent) => agent.get('/'));
+    res.body = { bin: Buffer.from('hi'), n: 9n };
+    const spy = vitest.spyOn(res, 'end');
+    res.flush();
+    expect(spy).toHaveBeenCalledWith(
+      JSON.stringify({ bin: Buffer.from('hi').toString('base64'), n: '9' }),
+    );
+  });
+
   test('缓冲区', async () => {
     const { res } = await mockServer((agent) => agent.get('/'));
     const buffer = Buffer.from([1, 2, 3]);
@@ -406,6 +416,20 @@ test('批量设置报头', async () => {
 });
 
 describe('error', () => {
+  test('headers 已发送后不再改写错误响应', async () => {
+    const { res, app } = await mockServer((agent) => agent.get('/'));
+    const spy = vitest.fn();
+    app.addListener('error', spy);
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.flushHeaders();
+    res.write('data: ok\n\n');
+    await res.onError(new Error('after headers'));
+    expect(res.statusCode).toBe(200);
+    expect(res.getHeader('content-type')).toMatch(/event-stream/);
+    expect(spy).toHaveBeenCalledOnce();
+  });
+
   test('未知异常，使用500状态码', async () => {
     const { res, app } = await mockServer((agent) => agent.get('/'));
     const spy = vitest.fn();

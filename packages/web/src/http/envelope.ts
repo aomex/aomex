@@ -1,9 +1,10 @@
-import { Validator, type ValidatorToken } from '@aomex/common';
+import { Validator, toValidator, validate, type ValidatorToken } from '@aomex/common';
 import type { Exact } from '@aomex/internal-tools';
 import * as statuses from 'statuses';
 import type { WebApp } from './app';
 import type { WebContext } from './context';
 import type { Body, BodyType, WebResponse } from './response';
+import { HttpError } from '../utils';
 
 /** 可被响应体套壳包裹的 body 形态（stream / buffer 不包） */
 export type EnvelopeBodyType = Extract<BodyType, 'json' | 'string' | 'null'>;
@@ -71,12 +72,12 @@ const ENVELOPE_HTTP_STATUS = 200;
  */
 export const X_SKIP_ENVELOPE = 'x-skip-envelope';
 
-/** 将声明树转为运行时 body */
-const resolveRuntimeNode = (
+/** 将声明树转为运行时 body；自定义槽按 schema `deepStrict` 校验并剥掉未声明键 */
+const resolveRuntimeNode = async (
   node: EnvelopeContent,
   vars: EnvelopeVars,
   ctx: EnvelopeSlotContext,
-): unknown => {
+): Promise<unknown> => {
   if (node instanceof EnvelopeBuiltinSlot) {
     switch (node.kind) {
       case 'success':
@@ -92,11 +93,12 @@ const resolveRuntimeNode = (
     }
   }
   if (node instanceof EnvelopeCustomSlot) {
-    return node.get(vars, ctx);
+    const value = node.get(vars, ctx);
+    return validate(value, toValidator(node.schema).deepStrict());
   }
   const out: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(node)) {
-    out[key] = resolveRuntimeNode(child, vars, ctx);
+    out[key] = await resolveRuntimeNode(child, vars, ctx);
   }
   return out;
 };
@@ -116,11 +118,12 @@ const canWrapResponse = (res: WebResponse): boolean => {
 /**
  * 运行时套壳：在 `flush` 写出前调用。
  * 固定 HTTP `200`；跳过 `skipEnvelope` / 登记过的状态码、stream、buffer、SSE、3xx、无内容状态码（204/205/304）。
+ * 自定义槽校验失败时抛 500，并跳过后续套壳，避免错误响应再次套壳失败。
  */
-export const applyResponseEnvelope = (
+export const applyResponseEnvelope = async (
   res: WebResponse,
   options: EnvelopeOptions,
-): void => {
+): Promise<void> => {
   if (!canWrapResponse(res)) return;
 
   const statusCode = res.statusCode;
@@ -131,15 +134,24 @@ export const applyResponseEnvelope = (
     statusCode,
   };
 
+  let body: unknown;
+  try {
+    body = await resolveRuntimeNode(
+      options.content,
+      vars,
+      res.ctx as EnvelopeSlotContext,
+    );
+  } catch (e) {
+    void res.ctx.logger.error(e);
+    res.skipEnvelope = true;
+    throw new HttpError(500, undefined, { cause: e, expose: false });
+  }
+
   // 原 string 等可能已带 text/plain；套壳后必须是 JSON
   res.removeHeader('Content-Type');
   // body 已变，原 ETag 不再对应写出内容
   res.removeHeader('ETag');
-  res.body = resolveRuntimeNode(
-    options.content,
-    vars,
-    res.ctx as EnvelopeSlotContext,
-  ) as Body;
+  res.body = body as Body;
   res.statusCode = ENVELOPE_HTTP_STATUS;
 };
 
@@ -179,7 +191,7 @@ const resolveEnvelopePayload = (
  *       path: envelope.slot(rule.string(), (_vars, ctx) => ctx.request.pathname),
  *     },
  *   },
- *   mount: [formatError({ ... })],
+ *   mount: [formatError({ content: { message: formatError.message } })],
  *   // ...
  * });
  * ```
@@ -195,6 +207,7 @@ export const envelope = {
    * 自定义槽位：`schema` 供 OpenAPI；`get(vars, ctx)` 供运行时取值。
    * `vars` 为 `{ success, payload, statusCode }`；`ctx` 为 `WebContext & WebApp.Props`。
    * 返回值类型精确匹配 `Infer<Schema>`（封闭对象禁止多余键，含嵌套）。
+   * 运行时按 schema `deepStrict` 校验，并剥掉未声明键。
    */
   slot: <Schema extends ValidatorToken, R extends Validator.Infer<Schema>>(
     schema: Schema,

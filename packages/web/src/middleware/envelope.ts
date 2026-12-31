@@ -1,4 +1,4 @@
-import { type OpenAPI, toDocument } from '@aomex/common';
+import { type OpenAPI, toDocument, toValidator } from '@aomex/common';
 import * as statuses from 'statuses';
 import { WebMiddleware } from '../override';
 import {
@@ -231,14 +231,22 @@ const resolveOpenApiNode = (
   const required: string[] = [];
   for (const [key, child] of Object.entries(node)) {
     properties[key] = resolveOpenApiNode(child, payloadSchema, successConst);
-    required.push(key);
+    if (!isOptionalEnvelopeNode(child)) required.push(key);
   }
   return {
     type: 'object',
     properties,
-    required,
+    ...(required.length ? { required } : {}),
     additionalProperties: false,
   };
+};
+
+/** 自定义槽 schema 非必填时，运行时可能省略该键 */
+const isOptionalEnvelopeNode = (node: EnvelopeContent): boolean => {
+  if (node instanceof EnvelopeCustomSlot) {
+    return !toValidator(node.schema)['config'].required;
+  }
+  return false;
 };
 
 /**
