@@ -38,7 +38,9 @@ type ExactItems<Item, Actual> = {
  * 将 `Actual` 约束为不得含有 `Expected` 之外的键（递归到嵌套对象与数组元素）。
  *
  * 典型用法：回调返回值须精确匹配 `Validator.Infer<Schema>`（如 `envelope.slot` /
- * `response` / `emit` / `formatError`），新鲜字面量或多余字段的变量都能在类型上报错。
+ * `formatError.slot`），新鲜字面量或多余字段的变量都能在类型上报错。
+ * 出站（`response` / SSE `emit` / websocket `emit` / Kafka `produce`）
+ * 不走 Exact：必填字段不能少，允许多余字段，运行时会剥掉未声明键。
  * 原始类型、函数、索引签名对象不做多余键拦截。
  * 对象联合按每个成员分别匹配（避免 `keyof` 交集为 `never`）。
  * `T | null` / `T | undefined`：`Actual` 为 nullish 时原样保留；为对象时对去掉 nullish 后的 `T` 精确匹配。

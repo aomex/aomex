@@ -482,7 +482,7 @@ import type { Exact, Prettify, Union2Intersection, IsUnion } from '../src';
 }
 
 /**
- * 可靠性：用与 slot / response / emit / formatError 相同的
+ * 可靠性：用与 slot 相同的
  * `<R extends E>(value: Exact<E, R>)` 形态验收。
  * 合法必须通过；多余键 / 错类型必须报错（含变量、嵌套、联合成员、数组元素）。
  */
