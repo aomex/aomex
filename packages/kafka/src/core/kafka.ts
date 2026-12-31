@@ -216,7 +216,8 @@ class KafkaRuntime extends Service {
   }
 
   /**
-   * 生产一条消息。写出前按主题契约 `deepStrict` 校验，并剥掉未声明键。
+   * 生产一条消息。`value` 须包含主题契约的必填字段，允许多余字段；
+   * 写出前按契约 `deepStrict` 校验，并剥掉未声明键。
    * 返回 broker 回执；`acks` 为 `0` 时数组为空。
    */
   public async produce<T>(
@@ -238,7 +239,8 @@ class KafkaRuntime extends Service {
 
   /**
    * 一次生产多条消息，按主题分组提交。空数组直接返回。
-   * 每条先按主题契约 `deepStrict` 校验并剥掉未声明键；任一条失败则整批不发送。
+   * 每条 `value` 须包含主题契约的必填字段，允许多余字段；
+   * 先按契约 `deepStrict` 校验并剥掉未声明键；任一条失败则整批不发送。
    * 回执顺序与 broker 响应一致，不保证与入参下标对齐。
    * 单条形状与 `produce` 相同。
    */

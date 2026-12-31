@@ -88,6 +88,335 @@ await kafka.produce({ topic: pingTopic, value: { note: null, tags: ['a'] } });
 await kafka.produce({ topic: tickTopic, value: { kind: 'b', s: 'x' } });
 await kafka.produce({ topic: emptyTopic, value: {} });
 
+const comboTopic = defineKafkaTopic('payload.combo', {
+  id: rule.number(),
+  nick: rule.string().optional(),
+  remark: rule.string().nullable(),
+  tag: rule.string().optional().nullable(),
+  owner: rule.object({ id: rule.number() }).nullable(),
+  profile: rule
+    .object({
+      bio: rule.string().optional(),
+      level: rule.int().nullable(),
+    })
+    .optional(),
+  tags: rule.array(rule.string().nullable()),
+  flags: rule.array({ ok: rule.boolean().optional() }),
+  maybeRows: rule.array({ n: rule.number() }).nullable(),
+  payload: rule.anyOf([rule.string(), rule.object({ n: rule.number() })]),
+  mode: rule.oneOf([
+    rule.object({ kind: rule.literal('a'), n: rule.number() }),
+    rule.object({ kind: rule.literal('b'), s: rule.string() }),
+    rule.literal(null),
+  ]),
+  both: rule.allOf([{ a: rule.number() }, { b: rule.string() }]),
+  either: rule.anyOf([{ a: rule.number() }, { b: rule.string() }]),
+});
+
+const nullableStrTopic = defineKafkaTopic('payload.nilstr', rule.string().nullable());
+const nullableArrTopic = defineKafkaTopic(
+  'payload.nilarr',
+  rule.array(rule.string()).nullable(),
+);
+
+await kafka.produce({
+  topic: comboTopic,
+  value: {
+    id: 1,
+    remark: null,
+    owner: null,
+    tags: ['a', null],
+    flags: [{ ok: true }, { ok: undefined }, {}],
+    maybeRows: null,
+    payload: 'x',
+    mode: null,
+    both: { a: 1, b: 'x' },
+    either: { a: 1 },
+  },
+});
+await kafka.produce({
+  topic: comboTopic,
+  value: {
+    id: 1,
+    nick: 'n',
+    remark: 'x',
+    tag: null,
+    owner: { id: 2 },
+    profile: { level: null },
+    tags: [],
+    flags: [],
+    maybeRows: [{ n: 1 }],
+    payload: { n: 1 },
+    mode: { kind: 'a', n: 1 },
+    both: { a: 1, b: 'x' },
+    either: { b: 'y' },
+  },
+});
+await kafka.produce({ topic: nullableStrTopic, value: null });
+await kafka.produce({ topic: nullableStrTopic, value: 'ok' });
+await kafka.produce({ topic: nullableArrTopic, value: null });
+await kafka.produce({ topic: nullableArrTopic, value: ['a'] });
+await kafka.produce({ topic: tickTopic, value: { kind: 'a', n: 1 } });
+await kafka.produceMany([
+  {
+    topic: comboTopic,
+    value: {
+      id: 1,
+      remark: null,
+      owner: null,
+      tags: [],
+      flags: [],
+      maybeRows: null,
+      payload: 'x',
+      mode: { kind: 'b', s: 'ok' },
+      both: { a: 1, b: 'x' },
+      either: { a: 1 },
+    },
+  },
+]);
+
+const widerCombo = {
+  id: 1,
+  remark: null as string | null,
+  owner: null as { id: number } | null,
+  tags: [] as (string | null)[],
+  flags: [] as { ok?: boolean }[],
+  maybeRows: null as { n: number }[] | null,
+  payload: 'x' as const,
+  mode: null,
+  both: { a: 1, b: 'x' },
+  either: { a: 1 },
+  extra: true,
+};
+await kafka.produce({ topic: comboTopic, value: widerCombo });
+
+await kafka.produce({
+  topic: comboTopic,
+  // @ts-expect-error 缺必填 nullable 字段 remark
+  value: {
+    id: 1,
+    owner: null,
+    tags: [],
+    flags: [],
+    maybeRows: null,
+    payload: 'x',
+    mode: null,
+    both: { a: 1, b: 'x' },
+    either: { a: 1 },
+  },
+});
+await kafka.produce({
+  topic: comboTopic,
+  value: {
+    id: 1,
+    remark: null,
+    // @ts-expect-error optional 不能是 null
+    nick: null,
+    owner: null,
+    tags: [],
+    flags: [],
+    maybeRows: null,
+    payload: 'x',
+    mode: null,
+    both: { a: 1, b: 'x' },
+    either: { a: 1 },
+  },
+});
+await kafka.produce({
+  topic: comboTopic,
+  value: {
+    id: 1,
+    // @ts-expect-error nullable 不能是 undefined
+    remark: undefined,
+    owner: null,
+    tags: [],
+    flags: [],
+    maybeRows: null,
+    payload: 'x',
+    mode: null,
+    both: { a: 1, b: 'x' },
+    either: { a: 1 },
+  },
+});
+await kafka.produce({
+  topic: comboTopic,
+  value: {
+    id: 1,
+    remark: null,
+    // @ts-expect-error nullable 对象不能是 undefined
+    owner: undefined,
+    tags: [],
+    flags: [],
+    maybeRows: null,
+    payload: 'x',
+    mode: null,
+    both: { a: 1, b: 'x' },
+    either: { a: 1 },
+  },
+});
+await kafka.produce({
+  topic: comboTopic,
+  value: {
+    id: 1,
+    remark: null,
+    owner: null,
+    tags: [],
+    flags: [],
+    maybeRows: null,
+    payload: 'x',
+    mode: null,
+    both: { a: 1, b: 'x' },
+    either: { a: 1 },
+    profile: {
+      // @ts-expect-error 内层 optional 不能是 null
+      bio: null,
+      level: 1,
+    },
+  },
+});
+await kafka.produce({
+  topic: comboTopic,
+  value: {
+    id: 1,
+    remark: null,
+    owner: null,
+    // @ts-expect-error 数组元素 nullable 不能是 undefined
+    tags: [undefined],
+    flags: [],
+    maybeRows: null,
+    payload: 'x',
+    mode: null,
+    both: { a: 1, b: 'x' },
+    either: { a: 1 },
+  },
+});
+await kafka.produce({
+  topic: comboTopic,
+  value: {
+    id: 1,
+    remark: null,
+    owner: null,
+    tags: [],
+    flags: [
+      {
+        // @ts-expect-error 数组元素对象里的 optional 不能是 null
+        ok: null,
+      },
+    ],
+    maybeRows: null,
+    payload: 'x',
+    mode: null,
+    both: { a: 1, b: 'x' },
+    either: { a: 1 },
+  },
+});
+await kafka.produce({
+  topic: comboTopic,
+  value: {
+    id: 1,
+    remark: null,
+    owner: null,
+    tags: [],
+    flags: [],
+    maybeRows: null,
+    // @ts-expect-error anyOf 不匹配
+    payload: true,
+    mode: null,
+    both: { a: 1, b: 'x' },
+    either: { a: 1 },
+  },
+});
+await kafka.produce({
+  topic: comboTopic,
+  value: {
+    id: 1,
+    remark: null,
+    owner: null,
+    tags: [],
+    flags: [],
+    maybeRows: null,
+    payload: 'x',
+    mode: {
+      kind: 'a',
+      n: 1,
+      // @ts-expect-error oneOf 不能混用两支
+      s: 'no',
+    },
+    both: { a: 1, b: 'x' },
+    either: { a: 1 },
+  },
+});
+await kafka.produce({
+  topic: comboTopic,
+  value: {
+    id: 1,
+    remark: null,
+    owner: null,
+    tags: [],
+    flags: [],
+    maybeRows: null,
+    payload: 'x',
+    mode: null,
+    // @ts-expect-error allOf 缺 b
+    both: { a: 1 },
+    either: { a: 1 },
+  },
+});
+await kafka.produce({
+  topic: comboTopic,
+  value: {
+    id: 1,
+    remark: null,
+    owner: {
+      id: 1,
+      // @ts-expect-error 对象字面量仍不能写未声明键
+      extra: true,
+    },
+    tags: [],
+    flags: [],
+    maybeRows: [
+      {
+        n: 1,
+        // @ts-expect-error 数组元素对象字面量仍不能写未声明键
+        x: 1,
+      },
+    ],
+    payload: 'x',
+    mode: null,
+    both: { a: 1, b: 'x' },
+    either: { a: 1 },
+  },
+});
+// @ts-expect-error nullable 字符串不能是 undefined
+await kafka.produce({ topic: nullableStrTopic, value: undefined });
+// @ts-expect-error 顶层 optional 含 undefined，不能作为 JSON 消息体
+defineKafkaTopic('payload.optstr', rule.string().optional());
+await kafka.produce({
+  topic: pingTopic,
+  value: {
+    note: null,
+    tags: ['a'],
+    // @ts-expect-error optional 字段不能是 null
+    id: null,
+  },
+});
+await kafka.produce({
+  topic: pingTopic,
+  // @ts-expect-error 缺必填 nullable 字段 note
+  value: { tags: ['a'] },
+});
+await kafka.produce({
+  topic: tickTopic,
+  value: {
+    kind: 'a',
+    n: 1,
+    // @ts-expect-error tick 的 oneOf 不能混用两支
+    s: 'x',
+  },
+});
+// @ts-expect-error 数组元素 optional 含 undefined，不能作为 JSON 消息体
+defineKafkaTopic('payload.optflag', rule.array(rule.boolean().optional()));
+
 const billing = new KafkaConsumer({ groupId: 'billing' });
 billing.on(orderCreatedTopic, {
   action: (ctx) => {
@@ -244,9 +573,11 @@ await kafka.produce({ topic: orderCreatedTopic, value: { orderId: '1', amount: '
 
 await kafka.produce({
   topic: orderCreatedTopic,
-  // @ts-expect-error 多余字段
+  // @ts-expect-error 对象字面量仍不能写未声明键
   value: { orderId: '1', amount: 1, extra: true },
 });
+const widerOrder = { orderId: '1', amount: 1, extra: true };
+await kafka.produce({ topic: orderCreatedTopic, value: widerOrder });
 
 await kafka.produce({
   topic: orderCreatedTopic,
@@ -275,10 +606,12 @@ await kafka.produceMany([
 await kafka.produceMany([
   {
     topic: userRegisteredTopic,
-    // @ts-expect-error 多余字段
+    // @ts-expect-error 对象字面量仍不能写未声明键
     value: { userId: 'u', extra: true },
   },
 ]);
+const widerUser = { userId: 'u', extra: true };
+await kafka.produceMany([{ topic: userRegisteredTopic, value: widerUser }]);
 
 // @ts-expect-error 登记的必须是主题
 billing.on('order.created', { action: () => {} });

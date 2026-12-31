@@ -626,9 +626,10 @@ test('partitionKey 与 header 计入发送大小', async () => {
 
 test('produce 剥掉未声明键后再编码', async () => {
   const kafka = new ShopKafka();
+  const withBigint = { orderId: '1', amount: 1, n: 9n };
   await kafka.produce({
     topic: orderCreatedTopic,
-    value: { orderId: '1', amount: 1, n: 9n } as never,
+    value: withBigint,
   });
   expect(producer().send).toHaveBeenCalledWith({
     topic: 'order.created',
@@ -643,7 +644,7 @@ test('循环引用若落在未声明键上会被剥掉', async () => {
     amount: 1,
   };
   value.self = value;
-  await kafka.produce({ topic: orderCreatedTopic, value: value as never });
+  await kafka.produce({ topic: orderCreatedTopic, value });
   expect(producer().send).toHaveBeenCalledWith({
     topic: 'order.created',
     messages: [{ value: Buffer.from('{"orderId":"1","amount":1}') }],
@@ -2054,19 +2055,20 @@ const nestedOrder = {
 
 test('produce 剥掉深度嵌套的多余字段', async () => {
   const kafka = new ShopKafka();
+  const nestedLeaky = {
+    extra: true,
+    user: {
+      leak: 1,
+      profile: {
+        name: 'neo',
+        secret: 'x',
+        tags: [{ id: 1, extra: true }],
+      },
+    },
+  };
   await kafka.produce({
     topic: nestedOrderTopic,
-    value: {
-      extra: true,
-      user: {
-        leak: 1,
-        profile: {
-          name: 'neo',
-          secret: 'x',
-          tags: [{ id: 1, extra: true }],
-        },
-      },
-    } as never,
+    value: nestedLeaky,
   });
   expect(producer().send).toHaveBeenCalledWith({
     topic: 'order.nested',
@@ -2087,19 +2089,21 @@ test('produce 校验失败不建连也不发送', async () => {
 
 test('produceMany 剥掉每条消息的多余字段', async () => {
   const kafka = new ShopKafka();
+  const nestedLeaky = {
+    extra: true,
+    user: {
+      profile: { name: 'neo', secret: 'x', tags: [{ id: 1, extra: true }] },
+    },
+  };
+  const orderLeaky = { orderId: '2', amount: 3, extra: true };
   await kafka.produceMany([
     {
       topic: nestedOrderTopic,
-      value: {
-        extra: true,
-        user: {
-          profile: { name: 'neo', secret: 'x', tags: [{ id: 1, extra: true }] },
-        },
-      } as never,
+      value: nestedLeaky,
     },
     {
       topic: orderCreatedTopic,
-      value: { orderId: '2', amount: 3, extra: true } as never,
+      value: orderLeaky,
     },
   ]);
   expect(producer().sendBatch).toHaveBeenCalledWith({
@@ -2141,9 +2145,10 @@ test('自定义 encode 收到的是剥掉多余键后的值', async () => {
       return Buffer.from(JSON.stringify(value));
     },
   }))();
+  const orderLeaky = { ...order, extra: true };
   await kafka.produce({
     topic: orderCreatedTopic,
-    value: { ...order, extra: true } as never,
+    value: orderLeaky,
   });
   expect(seen).toEqual([order]);
 });
