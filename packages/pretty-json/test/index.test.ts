@@ -191,7 +191,7 @@ test('bigint 美化时写成十进制字符串', async () => {
     mount: [
       prettyJson(),
       middleware.web((ctx) => {
-        ctx.send({ n: 9n } as any);
+        ctx.send({ n: 9n });
       }),
     ],
   });

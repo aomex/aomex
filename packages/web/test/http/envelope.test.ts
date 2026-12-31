@@ -628,7 +628,7 @@ describe('envelope runtime', () => {
                 tags: [{ id: 1, extra: true }],
               },
             },
-          } as any);
+          });
         }),
       ],
     });
@@ -647,7 +647,7 @@ describe('envelope runtime', () => {
       envelope: {
         content: {
           data: envelope.payload,
-          version: envelope.slot(rule.string(), () => 1 as any),
+          version: envelope.slot(rule.string(), () => 1 as unknown as string),
         },
       },
       mount: [

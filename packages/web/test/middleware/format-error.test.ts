@@ -1147,7 +1147,7 @@ describe('formatError openapi', () => {
       mount: [
         formatError({
           content: {
-            message: formatError.slot(rule.string(), () => 1 as any),
+            message: formatError.slot(rule.string(), () => 1 as unknown as string),
           },
         }),
         middleware.web((ctx) => {

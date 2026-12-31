@@ -14,7 +14,7 @@ describe('response 运行时校验', () => {
           content: { id: rule.int(), name: rule.string() },
         }),
         middleware.web((ctx) => {
-          ctx.send({ id: 1, name: 'neo', password: 'secret' } as any);
+          ctx.send({ id: 1, name: 'neo', password: 'secret' });
         }),
       ],
     });
@@ -32,7 +32,7 @@ describe('response 运行时校验', () => {
           content: { id: rule.int() },
         }),
         middleware.web((ctx) => {
-          ctx.send({ id: 'bad' } as any);
+          ctx.send({ id: 'bad' });
         }),
       ],
     });
@@ -57,7 +57,7 @@ describe('response 运行时校验', () => {
           },
         }),
         middleware.web((ctx) => {
-          ctx.send({ bin: Buffer.from('hi'), at, n: 9n } as any);
+          ctx.send({ bin: Buffer.from('hi'), at, n: 9n });
         }),
       ],
     });
@@ -116,10 +116,10 @@ describe('response 运行时校验', () => {
         }),
         middleware.web((ctx) => {
           if (ctx.request.query['created']) {
-            ctx.send(201, { ok: true, extra: 1 } as any);
+            ctx.send(201, { ok: true, extra: 1 });
             return;
           }
-          ctx.send({ id: 2, extra: 1 } as any);
+          ctx.send({ id: 2, extra: 1 });
         }),
       ],
     });
@@ -145,7 +145,7 @@ describe('response 运行时校验', () => {
           content: { id: rule.int() },
         }),
         middleware.web((ctx) => {
-          ctx.send({} as any);
+          ctx.send({});
         }),
       ],
     });
@@ -163,7 +163,7 @@ describe('response 运行时校验', () => {
           content: { id: rule.int() },
         }),
         middleware.web((ctx) => {
-          ctx.response.body = { id: 4, extra: true } as any;
+          ctx.response.body = { id: 4, extra: true };
         }),
       ],
     });
@@ -186,7 +186,7 @@ describe('response 运行时校验', () => {
           content: { id: rule.int() },
         }),
         middleware.web((ctx) => {
-          ctx.send({ id: 5, extra: true } as any);
+          ctx.send({ id: 5, extra: true });
         }),
       ],
     });
@@ -223,7 +223,7 @@ describe('response 运行时校验', () => {
           content: { id: rule.int() },
         }),
         middleware.web((ctx) => {
-          ctx.send(200, { id: 3, extra: true } as any);
+          ctx.send(200, { id: 3, extra: true });
         }),
       ],
     });
@@ -259,7 +259,7 @@ describe('response 运行时校验', () => {
           content: { id: rule.int() },
         }),
         middleware.web((ctx) => {
-          ctx.send(201, { id: 1, extra: true } as any);
+          ctx.send(201, { id: 1, extra: true });
         }),
       ],
     });
@@ -289,7 +289,7 @@ describe('response 运行时校验', () => {
             rest: ['a', 3],
             choice: 'x',
             bag: { id: 4, blob: Buffer.from('a'), extra: 'nope' },
-          } as any);
+          });
         }),
       ],
     });
@@ -330,7 +330,7 @@ describe('response 运行时校验', () => {
                 tags: [{ id: 1, extra: true }],
               },
             },
-          } as any);
+          });
         }),
       ],
     });
@@ -350,7 +350,7 @@ describe('response 运行时校验', () => {
           content: { bin: rule.uint8array() },
         }),
         middleware.web((ctx) => {
-          ctx.send({ bin: new Uint8Array([1, 2]) } as any);
+          ctx.send({ bin: new Uint8Array([1, 2]) });
         }),
       ],
     });
