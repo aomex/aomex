@@ -1,4 +1,4 @@
-import { validate, ValidateDeniedError } from '@aomex/common';
+import { Decimal, validate, ValidateDeniedError } from '@aomex/common';
 import mongoose, { mongo } from 'mongoose';
 import { afterEach, describe, expect, test } from 'vitest';
 import {
@@ -538,7 +538,7 @@ describe('mongooseOutput', () => {
       },
     });
     const output = mongooseOutput(model);
-    const id = new mongo.ObjectId().toHexString();
+    const id = new mongo.ObjectId();
     await expect(validate({ id, pair: ['a', 2] }, output)).resolves.toEqual({
       id,
       pair: ['a', 2],
@@ -563,16 +563,21 @@ describe('mongooseOutput', () => {
     const output = mongooseOutput(model);
     const id = new mongo.ObjectId();
     await expect(
-      validate({ id: id.toHexString(), name: 'neo', bio: null, role: 'user' }, output),
+      validate({ id: id, name: 'neo', bio: null, role: 'user' }, output),
     ).resolves.toEqual({
-      id: id.toHexString(),
+      id: id,
       name: 'neo',
       bio: null,
       role: 'user',
     });
     await expect(
       validate({ id, name: 'neo', bio: null, role: 'user', __v: 0 }, output),
-    ).rejects.toThrow();
+    ).resolves.toEqual({
+      id,
+      name: 'neo',
+      bio: null,
+      role: 'user',
+    });
     await expect(
       validate({ name: 'neo', bio: null, role: 'user' }, output),
     ).rejects.toThrow();
@@ -592,12 +597,9 @@ describe('mongooseOutput', () => {
     const createdAt = new Date('2026-01-01T00:00:00.000Z');
     const updatedAt = new Date('2026-01-02T00:00:00.000Z');
     await expect(
-      validate(
-        { id: id.toHexString(), name: 'neo', createdAt, updatedAt },
-        mongooseOutput(model),
-      ),
+      validate({ id: id, name: 'neo', createdAt, updatedAt }, mongooseOutput(model)),
     ).resolves.toMatchObject({
-      id: id.toHexString(),
+      id: id,
       name: 'neo',
       createdAt,
       updatedAt,
@@ -611,7 +613,7 @@ describe('mongooseOutput', () => {
     });
     const id = new mongo.ObjectId();
     await expect(
-      validate({ id: id.toHexString(), name: 'neo' }, mongooseOutput(model)),
+      validate({ id: id, name: 'neo' }, mongooseOutput(model)),
     ).rejects.toThrow();
   });
 
@@ -623,17 +625,14 @@ describe('mongooseOutput', () => {
     const id = new mongo.ObjectId();
     const created = new Date('2026-01-01T00:00:00.000Z');
     await expect(
-      validate(
-        { id: id.toHexString(), name: 'neo', created_at: created },
-        mongooseOutput(model),
-      ),
+      validate({ id: id, name: 'neo', created_at: created }, mongooseOutput(model)),
     ).resolves.toMatchObject({
-      id: id.toHexString(),
+      id: id,
       name: 'neo',
       created_at: created,
     });
     await expect(
-      validate({ id: id.toHexString(), name: 'neo' }, mongooseOutput(model)),
+      validate({ id: id, name: 'neo' }, mongooseOutput(model)),
     ).rejects.toThrow();
   });
 
@@ -643,26 +642,26 @@ describe('mongooseOutput', () => {
     });
     const id = new mongo.ObjectId();
     await expect(
-      validate({ id: id.toHexString(), name: 'neo' }, mongooseOutput(model)),
-    ).resolves.toEqual({ id: id.toHexString(), name: 'neo' });
+      validate({ id: id, name: 'neo' }, mongooseOutput(model)),
+    ).resolves.toEqual({ id: id, name: 'neo' });
     await expect(
       validate({ _id: id, name: 'neo' }, mongooseOutput(model)),
     ).rejects.toThrow();
   });
 
-  test('字段表里已有 id 时主键保留为 _id 字符串', async () => {
+  test('字段表里已有 id 时主键保留为 _id', async () => {
     const model = defineMongooseModel('output_user_id_field', {
       schemas: { id: field.string(), name: field.string() },
     });
     const oid = new mongo.ObjectId();
     await expect(
+      validate({ _id: oid, id: 'custom', name: 'neo' }, mongooseOutput(model)),
+    ).resolves.toEqual({ _id: oid, id: 'custom', name: 'neo' });
+    await expect(
       validate(
         { _id: oid.toHexString(), id: 'custom', name: 'neo' },
-        mongooseOutput(model),
+        mongooseOutput(model).deepStrict(),
       ),
-    ).resolves.toEqual({ _id: oid.toHexString(), id: 'custom', name: 'neo' });
-    await expect(
-      validate({ _id: oid, id: 'custom', name: 'neo' }, mongooseOutput(model)),
     ).rejects.toThrow();
   });
 
@@ -673,10 +672,10 @@ describe('mongooseOutput', () => {
     const oid = new mongo.ObjectId();
     await expect(
       validate(
-        toMongooseOutput({ _id: oid, id: 'custom', name: 'neo' }),
+        toMongooseOutput({ _id: oid, id: 'custom', name: 'neo' }, model),
         mongooseOutput(model),
       ),
-    ).resolves.toEqual({ _id: oid.toHexString(), id: 'custom', name: 'neo' });
+    ).resolves.toEqual({ _id: oid, id: 'custom', name: 'neo' });
   });
 
   test('字段表同时声明 id 与 _id 时两者都保留', async () => {
@@ -685,13 +684,13 @@ describe('mongooseOutput', () => {
     });
     const oid = new mongo.ObjectId();
     await expect(
+      validate({ _id: oid, id: 'custom', name: 'neo' }, mongooseOutput(model)),
+    ).resolves.toEqual({ _id: oid, id: 'custom', name: 'neo' });
+    await expect(
       validate(
         { _id: oid.toHexString(), id: 'custom', name: 'neo' },
-        mongooseOutput(model),
+        mongooseOutput(model).deepStrict(),
       ),
-    ).resolves.toEqual({ _id: oid.toHexString(), id: 'custom', name: 'neo' });
-    await expect(
-      validate({ _id: oid, id: 'custom', name: 'neo' }, mongooseOutput(model)),
     ).rejects.toThrow();
   });
 
@@ -703,7 +702,7 @@ describe('mongooseOutput', () => {
     const id = new mongo.ObjectId();
     const updated_at = new Date('2026-01-02T00:00:00.000Z');
     await expect(
-      validate({ id: id.toHexString(), name: 'neo', updated_at }, mongooseOutput(model)),
+      validate({ id: id, name: 'neo', updated_at }, mongooseOutput(model)),
     ).resolves.toMatchObject({ updated_at });
   });
 
@@ -716,7 +715,7 @@ describe('mongooseOutput', () => {
       schemas: { name: field.string() },
       timestamps: { createdAt: false, updatedAt: true },
     });
-    const id = new mongo.ObjectId().toHexString();
+    const id = new mongo.ObjectId();
     const now = new Date('2026-01-01T00:00:00.000Z');
     await expect(
       validate({ id, name: 'neo', createdAt: now }, mongooseOutput(createdOnly)),
@@ -731,7 +730,7 @@ describe('mongooseOutput', () => {
       schemas: { name: field.string() },
       timestamps: false,
     });
-    const id = new mongo.ObjectId().toHexString();
+    const id = new mongo.ObjectId();
     await expect(validate({ id, name: 'neo' }, mongooseOutput(model))).resolves.toEqual({
       id,
       name: 'neo',
@@ -746,7 +745,7 @@ describe('mongooseOutput', () => {
         count: field.int(),
       },
     });
-    const id = new mongo.ObjectId().toHexString();
+    const id = new mongo.ObjectId();
     await expect(
       validate({ id, role: 'admin', status: 'on', count: 1 }, mongooseOutput(model)),
     ).resolves.toMatchObject({ role: 'admin', status: 'on', count: 1 });
@@ -758,7 +757,7 @@ describe('mongooseOutput', () => {
     ).rejects.toThrow();
   });
 
-  test('decimal / ObjectId 读出收成字符串', async () => {
+  test('decimal 读出转为 Decimal，ObjectId 保持实例', async () => {
     const model = defineMongooseModel('output_decimal', {
       schemas: {
         owner: field.objectId(),
@@ -774,20 +773,39 @@ describe('mongooseOutput', () => {
     });
     const id = new mongo.ObjectId();
     const owner = new mongo.ObjectId();
-    const amount = new mongo.Decimal128('8.5');
-    await expect(
-      validate(
-        {
-          id,
-          owner,
-          amount,
-          empty: null,
-          items: [amount],
-          nested: { owner, amount },
-        },
-        mongooseOutput(model),
-      ),
-    ).rejects.toThrow();
+    const amount = new Decimal('8.5');
+    const parsed = (await validate(
+      {
+        id,
+        owner,
+        amount,
+        empty: null,
+        items: [amount],
+        nested: { owner, amount },
+      },
+      mongooseOutput(model),
+    )) as {
+      amount: Decimal;
+      items: Decimal[];
+      nested: { amount: Decimal };
+    };
+    expect(parsed.amount).toBeInstanceOf(Decimal);
+    expect(parsed.amount.toString()).toBe('8.5');
+    expect(parsed.items[0]!.toString()).toBe('8.5');
+    expect(parsed.nested.amount.toString()).toBe('8.5');
+    const coerced = (await validate(
+      {
+        id,
+        owner,
+        amount: '8.5',
+        empty: null,
+        items: ['8.5'],
+        nested: { owner, amount: '8.5' },
+      },
+      mongooseOutput(model),
+    )) as { amount: Decimal };
+    expect(coerced.amount).toBeInstanceOf(Decimal);
+    expect(coerced.amount.toString()).toBe('8.5');
     await expect(
       validate(
         {
@@ -798,23 +816,26 @@ describe('mongooseOutput', () => {
           items: ['8.5'],
           nested: { owner: owner.toHexString(), amount: '8.5' },
         },
-        mongooseOutput(model),
+        mongooseOutput(model).deepStrict(),
       ),
-    ).resolves.toMatchObject({ amount: '8.5' });
-    await expect(
-      validate(
-        toMongooseOutput({
+    ).rejects.toThrow();
+    const roundtrip = (await validate(
+      toMongooseOutput(
+        {
           _id: id,
           owner,
-          amount,
+          amount: new mongo.Decimal128('8.5'),
           empty: null,
-          items: [amount],
-          nested: { owner, amount },
-          maybe: amount,
-        }),
-        mongooseOutput(model),
+          items: [new mongo.Decimal128('8.5')],
+          nested: { owner, amount: new mongo.Decimal128('8.5') },
+          maybe: new mongo.Decimal128('8.5'),
+        },
+        model,
       ),
-    ).resolves.toMatchObject({ maybe: '8.5' });
+      mongooseOutput(model).deepStrict(),
+    )) as { maybe: Decimal };
+    expect(roundtrip.maybe.toString()).toBe('8.5');
+    expect(roundtrip.maybe.toJSON()).toBe('8.5');
     await expect(
       validate(
         {
@@ -828,9 +849,22 @@ describe('mongooseOutput', () => {
         mongooseOutput(model),
       ),
     ).rejects.toThrow();
+    await expect(
+      validate(
+        {
+          id,
+          owner,
+          amount: new mongo.Decimal128('8.5'),
+          empty: null,
+          items: [new mongo.Decimal128('8.5')],
+          nested: { owner, amount: new mongo.Decimal128('8.5') },
+        },
+        mongooseOutput(model),
+      ),
+    ).rejects.toThrow();
   });
 
-  test('decimal 读出仍检查 Decimal128 原生范围', async () => {
+  test('decimal 读出按 Decimal 校验', async () => {
     const model = defineMongooseModel('output_decimal_range', {
       schemas: {
         amount: field.decimal128(),
@@ -840,37 +874,45 @@ describe('mongooseOutput', () => {
       },
     });
     const output = mongooseOutput(model);
-    const id = new mongo.ObjectId().toHexString();
-    await expect(
-      validate({ id, amount: '8.5', score: '1', empty: null }, output),
-    ).resolves.toMatchObject({ amount: '8.5', score: '1', empty: null });
-    await expect(
-      validate(
-        {
-          id,
-          amount: new mongo.Decimal128('8.5'),
-          score: new mongo.Decimal128('2'),
-          empty: null,
-        },
-        output,
-      ),
-    ).rejects.toThrow();
+    const id = new mongo.ObjectId();
+    const parsed = (await validate(
+      {
+        id,
+        amount: new Decimal('8.5'),
+        score: new Decimal('1'),
+        empty: null,
+      },
+      output,
+    )) as { amount: Decimal; score: Decimal };
+    expect(parsed.amount.toString()).toBe('8.5');
+    expect(parsed.score.toString()).toBe('1');
     await expect(
       validate({ id, amount: '8.5', score: '2', empty: null }, output),
-    ).resolves.toMatchObject({ amount: '8.5', score: '2' });
+    ).resolves.toMatchObject({ empty: null });
     await expect(
       validate({ id, amount: '-1', score: '1', empty: null }, output),
-    ).resolves.toMatchObject({ amount: '-1', score: '1' });
+    ).resolves.toMatchObject({ empty: null });
     await expect(
-      validate({ id, amount: '1e6145', score: '1', empty: null }, output),
+      validate({ id, amount: 'NaN', score: '1', empty: null }, output),
     ).rejects.toThrow();
     await expect(
-      validate({ id, amount: '8.5', score: '1', empty: null, maybe: '-1' }, output),
-    ).resolves.toMatchObject({ maybe: '-1' });
+      validate({ id, amount: '8.5', score: '1', empty: null }, output.deepStrict()),
+    ).rejects.toThrow();
+    const withMaybe = (await validate(
+      {
+        id,
+        amount: new Decimal('8.5'),
+        score: new Decimal('1'),
+        empty: null,
+        maybe: new Decimal('-1'),
+      },
+      output,
+    )) as { maybe: Decimal };
+    expect(withMaybe.maybe.toString()).toBe('-1');
   });
 
-  test('buffer 读出收成 Base64 字符串', async () => {
-    const model = defineMongooseModel('output_buffer_base64', {
+  test('buffer 读出保持 Buffer，空 Buffer 仍是空 Buffer', async () => {
+    const model = defineMongooseModel('output_buffer_native', {
       schemas: {
         payload: field.buffer(),
         maybe: field.buffer().optional(),
@@ -878,30 +920,35 @@ describe('mongooseOutput', () => {
       },
     });
     const output = mongooseOutput(model);
-    const id = new mongo.ObjectId().toHexString();
+    const id = new mongo.ObjectId();
+    const payload = Buffer.from('hi');
+    await expect(validate({ id, payload, empty: null }, output)).resolves.toMatchObject({
+      payload,
+      empty: null,
+    });
     await expect(
-      validate({ id, payload: 'aGk=', empty: null }, output),
-    ).resolves.toMatchObject({ payload: 'aGk=', empty: null });
+      validate({ id, payload: Buffer.alloc(0), empty: null }, output),
+    ).resolves.toMatchObject({ payload: Buffer.alloc(0), empty: null });
     await expect(
-      validate({ id, payload: '', empty: null }, output),
-    ).resolves.toMatchObject({ payload: '' });
-    await expect(
-      validate({ id, payload: Buffer.from('hi'), empty: null }, output),
+      validate({ id, payload: 'aGk=', empty: null }, output.deepStrict()),
     ).rejects.toThrow();
     await expect(validate({ id, payload: 'aGk', empty: null }, output)).rejects.toThrow();
     await expect(
       validate(
-        toMongooseOutput({
-          _id: new mongo.ObjectId(id),
-          payload: Buffer.from('hi'),
-          empty: null,
-        }),
+        toMongooseOutput(
+          {
+            _id: id,
+            payload,
+            empty: null,
+          },
+          model,
+        ),
         output,
       ),
-    ).resolves.toMatchObject({ payload: 'aGk=' });
+    ).resolves.toMatchObject({ payload });
   });
 
-  test('bigint 读出收成字符串并检查 int64 范围', async () => {
+  test('bigint 读出保持 bigint 并检查 int64 范围', async () => {
     const model = defineMongooseModel('output_bigint_range', {
       schemas: {
         big: field.bigint(),
@@ -910,28 +957,33 @@ describe('mongooseOutput', () => {
       },
     });
     const output = mongooseOutput(model);
-    const id = new mongo.ObjectId().toHexString();
-    await expect(validate({ id, big: '9', empty: null }, output)).resolves.toMatchObject({
-      big: '9',
+    const id = new mongo.ObjectId();
+    await expect(validate({ id, big: 9n, empty: null }, output)).resolves.toMatchObject({
+      big: 9n,
       empty: null,
     });
-    await expect(validate({ id, big: 9n, empty: null }, output)).rejects.toThrow();
     await expect(
-      validate({ id, big: '9223372036854775807', empty: null }, output),
-    ).resolves.toMatchObject({ big: '9223372036854775807' });
+      validate({ id, big: '9', empty: null }, output.deepStrict()),
+    ).rejects.toThrow();
     await expect(
-      validate({ id, big: '9223372036854775808', empty: null }, output),
+      validate({ id, big: 9223372036854775807n, empty: null }, output),
+    ).resolves.toMatchObject({ big: 9223372036854775807n });
+    await expect(
+      validate({ id, big: 9223372036854775808n, empty: null }, output),
     ).rejects.toThrow();
     await expect(
       validate(
-        toMongooseOutput({
-          _id: new mongo.ObjectId(id),
-          big: 9n,
-          empty: null,
-        }),
+        toMongooseOutput(
+          {
+            _id: id,
+            big: 9n,
+            empty: null,
+          },
+          model,
+        ),
         output,
       ),
-    ).resolves.toMatchObject({ big: '9' });
+    ).resolves.toMatchObject({ big: 9n });
   });
 
   test('可空 ObjectId / Decimal128 的 null 不会被收成字符串', async () => {
@@ -943,7 +995,7 @@ describe('mongooseOutput', () => {
         maybeAmount: field.decimal128().optional(),
       },
     });
-    const id = new mongo.ObjectId().toHexString();
+    const id = new mongo.ObjectId();
     await expect(
       validate({ id, owner: null, amount: null }, mongooseOutput(model)),
     ).resolves.toEqual({ id, owner: null, amount: null });
@@ -969,14 +1021,14 @@ describe('mongooseOutput', () => {
         pair: field.tuple([field.string()]).rest(field.decimal128()),
       },
     });
-    const id = new mongo.ObjectId().toHexString();
-    await expect(
-      validate({ id, meta: {}, tags: ['a'], pair: ['n', '1'] }, mongooseOutput(model)),
-    ).resolves.toMatchObject({
-      meta: {},
-      tags: ['a'],
-      pair: ['n', '1'],
-    });
+    const id = new mongo.ObjectId();
+    const parsed = (await validate(
+      { id, meta: {}, tags: ['a'], pair: ['n', '1'] },
+      mongooseOutput(model),
+    )) as unknown as { pair: [string, Decimal] };
+    expect(parsed.pair[0]).toBe('n');
+    expect(parsed.pair[1]).toBeInstanceOf(Decimal);
+    expect(parsed.pair[1].toString()).toBe('1');
   });
 
   test('同一模型重复调用返回同一个 schema', () => {
@@ -984,6 +1036,47 @@ describe('mongooseOutput', () => {
       schemas: { name: field.string() },
     });
     expect(mongooseOutput(model)).toBe(mongooseOutput(model));
+  });
+
+  test('UUID 读出按 uuid 字符串校验', async () => {
+    const model = defineMongooseModel('output_uuid', {
+      schemas: {
+        uuid: field.uuid(),
+        maybe: field.uuid().optional(),
+        empty: field.uuid().nullable(),
+      },
+    });
+    const id = new mongo.ObjectId();
+    const uuid = '550e8400-e29b-41d4-a716-446655440000';
+    await expect(
+      validate({ id, uuid, empty: null }, mongooseOutput(model)),
+    ).resolves.toEqual({
+      id,
+      uuid,
+      empty: null,
+    });
+    await expect(
+      validate({ id, uuid: 'not-a-uuid', empty: null }, mongooseOutput(model)),
+    ).rejects.toThrow();
+    await expect(
+      validate({ id, uuid: new mongo.UUID(uuid), empty: null }, mongooseOutput(model)),
+    ).rejects.toThrow();
+    const roundtrip = await validate(
+      toMongooseOutput(
+        {
+          _id: id,
+          uuid: new mongo.UUID(uuid),
+          empty: null,
+        },
+        model,
+      ),
+      mongooseOutput(model).deepStrict(),
+    );
+    expect(roundtrip).toEqual({
+      id,
+      uuid,
+      empty: null,
+    });
   });
 
   test('toMongooseOutput 的结果能通过 mongooseOutput', async () => {
@@ -1003,16 +1096,16 @@ describe('mongooseOutput', () => {
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-02T00:00:00.000Z'),
     };
-    await expect(validate(toMongooseOutput(raw), mongooseOutput(model))).resolves.toEqual(
-      {
-        id: raw._id.toHexString(),
-        name: 'neo',
-        owner: raw.owner.toHexString(),
-        amount: '8.5',
-        createdAt: raw.createdAt,
-        updatedAt: raw.updatedAt,
-      },
-    );
+    await expect(
+      validate(toMongooseOutput(raw, model), mongooseOutput(model)),
+    ).resolves.toEqual({
+      id: raw._id,
+      name: 'neo',
+      owner: raw.owner,
+      amount: new Decimal('8.5'),
+      createdAt: raw.createdAt,
+      updatedAt: raw.updatedAt,
+    });
   });
 
   test('组合器冲突 default 的读出文档可以通过 mongooseOutput', async () => {
@@ -1082,7 +1175,7 @@ describe('mongooseOutput', () => {
         ]),
       },
     });
-    const id = new mongo.ObjectId().toHexString();
+    const id = new mongo.ObjectId();
     await expect(
       validate(
         {
@@ -1141,7 +1234,7 @@ describe('mongooseOutput', () => {
     await expect(validate({ name: 'neo' }, mongooseInput(model))).resolves.toEqual({
       name: 'neo',
     });
-    const id = new mongo.ObjectId().toHexString();
+    const id = new mongo.ObjectId();
     await expect(
       validate({ id, name: 'neo', role: 'user' }, mongooseOutput(model)),
     ).resolves.toEqual({ id, name: 'neo', role: 'user' });
@@ -1157,7 +1250,7 @@ describe('mongooseOutput', () => {
       },
       timestamps: true,
     });
-    const id = new mongo.ObjectId().toHexString();
+    const id = new mongo.ObjectId();
     await expect(
       validate(
         {
@@ -1184,7 +1277,7 @@ describe('mongooseOutput', () => {
         },
       },
     });
-    const id = new mongo.ObjectId().toHexString();
+    const id = new mongo.ObjectId();
     await expect(
       validate({ id, profile: { bio: null, age: 1 } }, mongooseOutput(model)),
     ).resolves.toEqual({ id, profile: { bio: null, age: 1 } });
@@ -1218,7 +1311,7 @@ describe('mongooseOutput', () => {
         heteroPair: field.tuple([nestedValue, field.number()]),
       },
     });
-    const id = new mongo.ObjectId().toHexString();
+    const id = new mongo.ObjectId();
     const output = mongooseOutput(model);
     await expect(
       validate(
@@ -1310,7 +1403,7 @@ describe('mongooseOutput', () => {
   });
 
   test('相同 default 的组合器读出仍要求已填充字段；函数 default 与数组隐式 default 不会被执行', async () => {
-    const id = new mongo.ObjectId().toHexString();
+    const id = new mongo.ObjectId();
     const sameDefault = defineMongooseModel('output_same_default_required', {
       schemas: {
         same: field.anyOf([
@@ -1393,18 +1486,18 @@ describe('mongooseOutput', () => {
       child: { _id: childId, name: 'kid' },
       __v: 'kept',
     };
-    await expect(validate(toMongooseOutput(raw), mongooseOutput(model))).resolves.toEqual(
-      {
-        id: id.toHexString(),
-        child: { id: childId.toHexString(), name: 'kid' },
-        __v: 'kept',
-      },
-    );
+    await expect(
+      validate(toMongooseOutput(raw, model), mongooseOutput(model)),
+    ).resolves.toEqual({
+      id: id,
+      child: { id: childId, name: 'kid' },
+      __v: 'kept',
+    });
     await expect(
       validate(
         {
-          id: id.toHexString(),
-          child: { _id: childId.toHexString(), name: 'kid' },
+          id: id,
+          child: { _id: childId, name: 'kid' },
           __v: 'kept',
         },
         mongooseOutput(model),
@@ -1436,16 +1529,16 @@ describe('mongooseOutput', () => {
       meta: { name: 'm', z: 1 },
       keyed: { name: 'k', x_1: 2 },
     };
-    await expect(validate(toMongooseOutput(raw), mongooseOutput(model))).resolves.toEqual(
-      {
-        id: id.toHexString(),
-        bag: { id: 'custom', _id: bagId.toHexString() },
-        rows: [{ id: rowId.toHexString(), n: 1 }],
-        extra: { item: { id: extraId.toHexString(), label: 'a' } },
-        meta: { name: 'm', z: 1 },
-        keyed: { name: 'k', x_1: 2 },
-      },
-    );
+    await expect(
+      validate(toMongooseOutput(raw, model), mongooseOutput(model)),
+    ).resolves.toEqual({
+      id: id,
+      bag: { id: 'custom', _id: bagId },
+      rows: [{ id: rowId, n: 1 }],
+      extra: { item: { id: extraId, label: 'a' } },
+      meta: { name: 'm', z: 1 },
+      keyed: { name: 'k', x_1: 2 },
+    });
   });
 
   test('Mixed 与未声明 _id 的动态键也把 _id 改成 id', async () => {
@@ -1465,14 +1558,14 @@ describe('mongooseOutput', () => {
       bare: { _id: 'biz-bare', name: 'b' },
       extra: { name: 'e', z: { _id: 'biz-extra', n: 1 } },
     };
-    await expect(validate(toMongooseOutput(raw), mongooseOutput(model))).resolves.toEqual(
-      {
-        id: id.toHexString(),
-        anyVal: { id: 'biz-any', name: 'a' },
-        bare: { id: 'biz-bare', name: 'b' },
-        extra: { name: 'e', z: { id: 'biz-extra', n: 1 } },
-      },
-    );
+    await expect(
+      validate(toMongooseOutput(raw, model), mongooseOutput(model)),
+    ).resolves.toEqual({
+      id: id,
+      anyVal: { id: 'biz-any', name: 'a' },
+      bare: { id: 'biz-bare', name: 'b' },
+      extra: { name: 'e', z: { id: 'biz-extra', n: 1 } },
+    });
   });
 
   test('anyOf 对象读出保留命中分支的字段', async () => {
@@ -1484,7 +1577,7 @@ describe('mongooseOutput', () => {
         ]),
       },
     });
-    const id = new mongo.ObjectId().toHexString();
+    const id = new mongo.ObjectId();
     await expect(
       validate({ id, child: { name: 'kid' } }, mongooseOutput(model)),
     ).resolves.toEqual({ id, child: { name: 'kid' } });
@@ -1529,13 +1622,13 @@ describe('mongooseOutput', () => {
       child: { _id: childId, name: 'kid' },
       exact: { _id: exactId, label: 'neo' },
     };
-    await expect(validate(toMongooseOutput(raw), mongooseOutput(model))).resolves.toEqual(
-      {
-        id: id.toHexString(),
-        child: { id: childId.toHexString(), name: 'kid' },
-        exact: { id: exactId.toHexString(), label: 'neo' },
-      },
-    );
+    await expect(
+      validate(toMongooseOutput(raw, model), mongooseOutput(model)),
+    ).resolves.toEqual({
+      id: id,
+      child: { id: childId, name: 'kid' },
+      exact: { id: exactId, label: 'neo' },
+    });
   });
 });
 

@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} Decimal128-ə itkisiz çevrilə bilməz',
   },
   invalid_model: 'defineMongooseModel ilə yaradılmış model ötürülməlidir',
+  plain_object_requires_model: 'Adi obyekt üçün model ötürülməlidir',
   record_already_exists: 'Qeyd artıq mövcuddur',
   index: {
     help_summary: 'MongoDB indekslərini sinxronlaşdır',

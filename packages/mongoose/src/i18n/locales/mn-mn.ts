@@ -18,6 +18,7 @@ export default I18n.satisfies(zh).define({
       '{{label}}-г алдагдалгүйгээр Decimal128 болгон хөрвүүлэх боломжгүй',
   },
   invalid_model: 'defineMongooseModel-ээр үүсгэсэн моделийг дамжуулах ёстой',
+  plain_object_requires_model: 'Энгийн объектод моделийг дамжуулах ёстой',
   record_already_exists: 'Бичлэг аль хэдийн байна',
   index: {
     help_summary: 'MongoDB индексүүдийг синк хийх',

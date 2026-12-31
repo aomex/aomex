@@ -18,6 +18,7 @@ export default I18n.satisfies(zh).define({
       '{{label}} tidak dapat dikonversi ke Decimal128 tanpa kehilangan presisi',
   },
   invalid_model: 'Harus meneruskan model yang dibuat oleh defineMongooseModel',
+  plain_object_requires_model: 'Objek biasa harus meneruskan model',
   record_already_exists: 'Rekaman sudah ada',
   index: {
     help_summary: 'Sinkronkan indeks MongoDB',

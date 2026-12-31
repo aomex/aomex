@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}}, kayıpsız olarak Decimal128 türüne dönüştürülemez',
   },
   invalid_model: 'defineMongooseModel ile oluşturulmuş bir model iletilmelidir',
+  plain_object_requires_model: 'Düz nesneler için bir model iletilmelidir',
   record_already_exists: 'Kayıt zaten var',
   index: {
     help_summary: 'MongoDB dizinlerini eşitle',

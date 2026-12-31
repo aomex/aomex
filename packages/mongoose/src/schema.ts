@@ -1,7 +1,7 @@
-import { schema, type Validator, type ValidatorSchema } from '@aomex/common';
+import { rule, schema, type Validator, type ValidatorSchema } from '@aomex/common';
 import type { SchemaOptions } from 'mongoose';
 import { i18n } from './i18n';
-import { MongooseField, type AnyField } from './field/field';
+import type { AnyField, MongooseField } from './field/field';
 import { fieldToInputValidator, fieldToOutputValidator } from './libs/field-to-validator';
 import type { MongooseInputSchema, MongooseOutputSchema } from './schema-types';
 import type { mongooseModelBrand, MongooseModelBrand } from './query/model';
@@ -40,7 +40,7 @@ export function mongooseInput<M extends AnyModel>(model: M): MongooseInputSchema
  *
  * 只能传入 `defineMongooseModel` 创建的模型。
  * 形态与 `toMongooseOutput` 一致：`_id` 暴露为 `id`；对象上已有 `id` 时保留 `_id`。
- * `ObjectId` / `Decimal128` / `UUID` / `bigint` 为字符串；`Buffer` 为 Base64 字符串；`Map` 收成普通对象。
+ * `ObjectId` / `Buffer` / `bigint` 保持原生类型；`Decimal128` 转为 `Decimal`；`UUID` 为字符串；`Map` 收成普通对象。
  */
 export function mongooseOutput<M extends AnyModel>(model: M): MongooseOutputSchema<M> {
   return MongooseSchema.output(model);
@@ -131,7 +131,7 @@ export class MongooseSchema {
   protected static remapRouteIdFields(fields: Record<string, Validator>): void {
     if ('id' in fields) {
       if (!('_id' in fields)) {
-        fields['_id'] = ruleString();
+        fields['_id'] = rule.mongoObjectId();
       }
       return;
     }
@@ -140,7 +140,7 @@ export class MongooseSchema {
       delete fields['_id'];
       return;
     }
-    fields['id'] = ruleString();
+    fields['id'] = rule.mongoObjectId();
   }
 
   protected static timestampFields(
@@ -149,38 +149,19 @@ export class MongooseSchema {
     if (timestamps === undefined || timestamps === false) return {};
     if (timestamps === true) {
       return {
-        createdAt: dateValidator(),
-        updatedAt: dateValidator(),
+        createdAt: rule.date(),
+        updatedAt: rule.date(),
       };
     }
     const fields: Record<string, Validator> = {};
     const created = timestamps.createdAt;
     const updated = timestamps.updatedAt;
     if (created !== false) {
-      fields[typeof created === 'string' ? created : 'createdAt'] = dateValidator();
+      fields[typeof created === 'string' ? created : 'createdAt'] = rule.date();
     }
     if (updated !== false) {
-      fields[typeof updated === 'string' ? updated : 'updatedAt'] = dateValidator();
+      fields[typeof updated === 'string' ? updated : 'updatedAt'] = rule.date();
     }
     return fields;
-  }
-}
-
-const ruleString = (): Validator => fieldToOutputValidator(new FieldString());
-const dateValidator = (): Validator => fieldToOutputValidator(new FieldDate());
-
-class FieldString extends MongooseField<string> {
-  declare readonly kind: 'string';
-
-  constructor() {
-    super('string');
-  }
-}
-
-class FieldDate extends MongooseField<Date> {
-  declare readonly kind: 'date';
-
-  constructor() {
-    super('date');
   }
 }

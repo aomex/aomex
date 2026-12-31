@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} ýitgisiz Decimal128 görnüşine öwrülip bilinmez',
   },
   invalid_model: 'defineMongooseModel arkaly döredilen model geçirilmeli',
+  plain_object_requires_model: 'Adaty obýekt üçin model geçirilmeli',
   record_already_exists: 'Ýazgy eýýäm bar',
   index: {
     help_summary: 'MongoDB indekslerini sinhronlamak',

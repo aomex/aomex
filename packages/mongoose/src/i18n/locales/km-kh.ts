@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} មិនអាចបម្លែងទៅ Decimal128 ដោយគ្មានការបាត់បង់បានទេ',
   },
   invalid_model: 'ត្រូវបញ្ជូនម៉ូដែលដែលបង្កើតដោយ defineMongooseModel',
+  plain_object_requires_model: 'វត្ថុធម្មតាត្រូវបញ្ជូនម៉ូដែល',
   record_already_exists: 'កំណត់ត្រាមានរួចហើយ',
   index: {
     help_summary: 'ធ្វើសមកាលកម្មសន្ទស្សន៍ MongoDB',

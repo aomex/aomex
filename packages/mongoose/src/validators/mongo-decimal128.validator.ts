@@ -1,11 +1,4 @@
-import {
-  Decimal,
-  Validator,
-  type TransformedValidator,
-  ValidateResult,
-  OpenAPI,
-  Rule,
-} from '@aomex/common';
+import { Decimal, Validator, ValidateResult, OpenAPI, Rule } from '@aomex/common';
 import { i18n } from '../i18n';
 import { mongo } from 'mongoose';
 
@@ -21,22 +14,17 @@ export declare namespace MongoDecimal128Validator {
 export class MongoDecimal128Validator<T = mongo.Decimal128> extends Validator<T> {
   declare protected config: MongoDecimal128Validator.Options<T>;
 
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
   declare public optional: () => MongoDecimal128Validator<T | Validator.TOptional>;
   declare public required: () => MongoDecimal128Validator<
     Exclude<T, Validator.TOptional>
   >;
   declare public nullable: () => MongoDecimal128Validator<T | null>;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => this;
+
+  /**
+   * 开启严格模式后：
+   * - 只接受 `Decimal128` 实例，不再从字符串还原
+   */
+  declare public strict: (is?: boolean) => this;
 
   override default(
     value: number | string | mongo.Decimal128,
@@ -78,7 +66,7 @@ export class MongoDecimal128Validator<T = mongo.Decimal128> extends Validator<T>
 
     if (value instanceof mongo.Decimal128) {
       decimal = value;
-    } else if (typeof value === 'string') {
+    } else if (!this.config.strict && typeof value === 'string') {
       try {
         decimal = mongo.Decimal128.fromString(value);
       } catch {

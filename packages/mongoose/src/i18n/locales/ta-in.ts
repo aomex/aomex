@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} ஐ இழப்பின்றி Decimal128 ஆக மாற்ற முடியாது',
   },
   invalid_model: 'defineMongooseModel மூலம் உருவாக்கிய மாதிரியை அனுப்ப வேண்டும்',
+  plain_object_requires_model: 'சாதாரண பொருளுக்கு மாதிரியை அனுப்ப வேண்டும்',
   record_already_exists: 'பதிவு ஏற்கனவே உள்ளது',
   index: {
     help_summary: 'MongoDB குறியீடுகளை ஒத்திசைக்கவும்',

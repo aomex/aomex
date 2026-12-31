@@ -18,6 +18,7 @@ export default I18n.satisfies(zh).define({
       'Ní féidir {{label}} a thiontú go Decimal128 gan chaillteanas',
   },
   invalid_model: 'Ní mór samhail a cruthaíodh le defineMongooseModel a chur ar aghaidh',
+  plain_object_requires_model: 'Ní mór samhail a chur ar aghaidh le haghaidh gnáthruda',
   record_already_exists: 'Tá an taifead ann cheana',
   index: {
     help_summary: 'Sioncronaigh innéacsanna MongoDB',

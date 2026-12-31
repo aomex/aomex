@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: 'לא ניתן להמיר את {{label}} ל-Decimal128 ללא אובדן',
   },
   invalid_model: 'יש להעביר מודל שנוצר באמצעות defineMongooseModel',
+  plain_object_requires_model: 'יש להעביר מודל עבור אובייקט רגיל',
   record_already_exists: 'הרשומה כבר קיימת',
   index: {
     help_summary: 'סנכרון אינדקסי MongoDB',

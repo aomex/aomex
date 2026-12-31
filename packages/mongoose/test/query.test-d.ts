@@ -4073,7 +4073,10 @@ const replacement = {
   MixedBareArray.create({
     bareVsAny: ['x'],
   });
-  const numberId = toMongooseOutput({ _id: 7, name: 'neo' });
+  const NumberIdModel = defineMongooseModel('typed_query_number_id_output', {
+    schemas: { _id: field.number(), name: field.string() },
+  });
+  const numberId = toMongooseOutput({ _id: 7, name: 'neo' }, NumberIdModel);
   expectType<number>(numberId.id);
   const stamped = User.applyTimestamps({
     name: 'neo',

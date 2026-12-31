@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}}無法無損轉換為 Decimal128',
   },
   invalid_model: '必須傳入由 defineMongooseModel 建立的模型',
+  plain_object_requires_model: '普通物件必須傳入模型',
   record_already_exists: '記錄已存在',
   index: {
     help_summary: '同步 MongoDB 索引',

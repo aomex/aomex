@@ -16,6 +16,7 @@ export const en = I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} cannot be converted to Decimal128 without loss',
   },
   invalid_model: 'Expected a model created by defineMongooseModel',
+  plain_object_requires_model: 'Plain objects require a model',
   record_already_exists: 'The record already exists',
   index: {
     help_summary: 'Sync MongoDB indexes',

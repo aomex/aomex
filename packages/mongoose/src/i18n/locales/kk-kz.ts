@@ -18,6 +18,7 @@ export default I18n.satisfies(zh).define({
       '{{label}} мәнін жоғалтпай Decimal128 түріне түрлендіру мүмкін емес',
   },
   invalid_model: 'defineMongooseModel арқылы жасалған модельді беру керек',
+  plain_object_requires_model: 'Қарапайым нысан үшін модельді беру керек',
   record_already_exists: 'Жазба бұрыннан бар',
   index: {
     help_summary: 'MongoDB индекстерін синхрондау',

@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} ကို ဆုံးရှုံးမှုမရှိဘဲ Decimal128 သို့ ပြောင်း၍မရပါ။',
   },
   invalid_model: 'defineMongooseModel ဖြင့် ဖန်တီးထားသော မော်ဒယ်ကို ပေးရမည်',
+  plain_object_requires_model: 'ရိုးရိုးအရာဝတ္ထုအတွက် မော်ဒယ် ပေးရမည်',
   record_already_exists: 'မှတ်တမ်း ရှိပြီးသားဖြစ်သည်',
   index: {
     help_summary: 'MongoDB အညွှန်းများကို စင့်ခ်လုပ်ရန်',

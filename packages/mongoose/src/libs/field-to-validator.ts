@@ -1,5 +1,10 @@
-import { Buffer } from 'node:buffer';
-import { rule, type StringValidator, type Validator } from '@aomex/common';
+import {
+  rule,
+  type DateValidator,
+  type IntValidator,
+  type NumberValidator,
+  type Validator,
+} from '@aomex/common';
 import {
   AnyOfField,
   ArrayField,
@@ -9,8 +14,7 @@ import {
   TupleField,
   type FieldConfig,
 } from '../field/field';
-import { mongo } from 'mongoose';
-import { MongoDecimal128Validator, MongoObjectIdValidator } from '../validators';
+import '../validators';
 
 /** MongoDB Int32 可存储范围。 */
 const INT32_MIN = -2147483648;
@@ -70,19 +74,19 @@ const applyOutputFlags = (
 const baseInputValidator = (field: MongooseField): Validator<any> => {
   const config = field.read();
   if (field.kind === 'string') {
-    return stringInputValidator(config);
+    return stringValidator(config);
   }
   if (field.kind === 'number') {
-    return numberInputValidator(rule.number(), config);
+    return numberValidator(rule.number(), config);
   }
   if (field.kind === 'int') {
-    return applyInt32Range(numberInputValidator(rule.int(), config));
+    return applyInt32Range(numberValidator(rule.int(), config));
   }
   if (field.kind === 'boolean') {
     return rule.boolean();
   }
   if (field.kind === 'date') {
-    return dateInputValidator(config);
+    return dateValidator(config);
   }
   if (field.kind === 'buffer') {
     return rule.buffer();
@@ -91,10 +95,10 @@ const baseInputValidator = (field: MongooseField): Validator<any> => {
     return bigintValidator();
   }
   if (field.kind === 'decimal128') {
-    return new MongoDecimal128Validator();
+    return rule.mongoDecimal128();
   }
   if (field.kind === 'objectId') {
-    return new MongoObjectIdValidator();
+    return rule.mongoObjectId();
   }
   if (field.kind === 'uuid') {
     return rule.uuid();
@@ -107,7 +111,7 @@ const baseInputValidator = (field: MongooseField): Validator<any> => {
   }
   if (field instanceof TupleField) {
     const items = (config.items ?? []).map((item) => fieldToInputValidator(item));
-    const tuple = rule.tuple(items as [Validator<any>, ...Validator<any>[]]);
+    const tuple = rule.tuple(items as [Validator, ...Validator[]]);
     return config.rest ? tuple.rest(fieldToInputValidator(config.rest)) : tuple;
   }
   if (field instanceof ObjectField) {
@@ -118,7 +122,7 @@ const baseInputValidator = (field: MongooseField): Validator<any> => {
   }
   if (field instanceof AnyOfField) {
     const members = (config.members ?? []).map((item) => fieldToInputValidator(item));
-    return rule.anyOf(members as [Validator<any>, Validator<any>, ...Validator<any>[]]);
+    return rule.anyOf(members as [Validator, Validator, ...Validator[]]);
   }
   return rule.string();
 };
@@ -126,10 +130,10 @@ const baseInputValidator = (field: MongooseField): Validator<any> => {
 const baseOutputValidator = (field: MongooseField): Validator<any> => {
   const config = field.read();
   if (field.kind === 'string') {
-    return stringInputValidator(config);
+    return stringValidator(config);
   }
   if (field.kind === 'number' || field.kind === 'int') {
-    const numbered = numberInputValidator(
+    const numbered = numberValidator(
       field.kind === 'int' ? rule.int() : rule.number(),
       config,
     );
@@ -139,19 +143,22 @@ const baseOutputValidator = (field: MongooseField): Validator<any> => {
     return rule.boolean();
   }
   if (field.kind === 'date') {
-    return dateInputValidator(config);
+    return dateValidator(config);
   }
   if (field.kind === 'buffer') {
-    return bufferOutputValidator();
+    return rule.buffer();
   }
   if (field.kind === 'bigint') {
-    return bigintOutputValidator();
+    return bigintValidator();
   }
   if (field.kind === 'decimal128') {
-    return decimal128OutputValidator();
+    return rule.decimal();
   }
-  if (field.kind === 'objectId' || field.kind === 'uuid') {
-    return rule.string();
+  if (field.kind === 'objectId') {
+    return rule.mongoObjectId();
+  }
+  if (field.kind === 'uuid') {
+    return rule.uuid();
   }
   if (field.kind === 'literal') {
     return rule.literal(config.literal as never);
@@ -161,7 +168,7 @@ const baseOutputValidator = (field: MongooseField): Validator<any> => {
   }
   if (field instanceof TupleField) {
     const items = (config.items ?? []).map((item) => fieldToOutputValidator(item));
-    const tuple = rule.tuple(items as [Validator<any>, ...Validator<any>[]]);
+    const tuple = rule.tuple(items as [Validator, ...Validator[]]);
     return config.rest ? tuple.rest(fieldToOutputValidator(config.rest)) : tuple;
   }
   if (field instanceof ObjectField) {
@@ -172,108 +179,92 @@ const baseOutputValidator = (field: MongooseField): Validator<any> => {
   }
   if (field instanceof AnyOfField) {
     const members = (config.members ?? []).map((item) => fieldToOutputValidator(item));
-    return rule.anyOf(members as [Validator<any>, Validator<any>, ...Validator<any>[]]);
+    return rule.anyOf(members as [Validator, Validator, ...Validator[]]);
   }
   return rule.string();
 };
 
-type RefinableValidator = Validator & {
-  refine: (check: (value: unknown) => boolean) => Validator<any>;
-  min?: (value: number) => Validator<any>;
-  max?: (value: number) => Validator<any>;
-  length?: (range: { min?: number; max?: number }) => Validator<any>;
-  match?: (pattern: RegExp) => Validator<any>;
-};
-
-const stringInputValidator = (config: FieldConfig): Validator<any> => {
-  let next: Validator;
+const stringValidator = (config: FieldConfig): Validator<any> => {
   if (config.enumValues) {
-    next = rule.enum([...config.enumValues] as [string, ...string[]]);
-  } else if (config.shape === 'email') {
-    next = rule.email();
-  } else if (config.shape === 'url') {
-    next = rule.url();
-  } else if (config.shape === 'ulid') {
-    next = rule.ulid();
-  } else if (config.shape === 'ip') {
-    next = rule.ip(config.ipVersion ?? 'v4');
-  } else if (config.shape === 'hash') {
-    next = rule.hash(config.hashAlgorithm ?? 'sha256');
-  } else {
-    next = rule.string();
-  }
-  const ranged = next as RefinableValidator;
-  if (config.minLength !== undefined || config.maxLength !== undefined) {
-    if (typeof ranged.length === 'function') {
-      next = ranged.length({
-        min: config.minLength,
-        max: config.maxLength,
-      });
-    } else {
+    let next: Validator<any> = rule.enum([...config.enumValues] as [string, ...string[]]);
+    if (config.minLength !== undefined || config.maxLength !== undefined) {
       const min = config.minLength;
       const max = config.maxLength;
-      next = ranged.refine(
+      next = next.refine(
         (value) =>
           typeof value === 'string' &&
           (min === undefined || value.length >= min) &&
           (max === undefined || value.length <= max),
       );
     }
+    if (config.match) {
+      const pattern = config.match;
+      next = next.refine((value) => typeof value === 'string' && pattern.test(value));
+    }
+    return next;
+  }
+  let next =
+    config.shape === 'email'
+      ? rule.email()
+      : config.shape === 'url'
+        ? rule.url()
+        : config.shape === 'ulid'
+          ? rule.ulid()
+          : config.shape === 'ip'
+            ? rule.ip(config.ipVersion ?? 'v4')
+            : config.shape === 'hash'
+              ? rule.hash(config.hashAlgorithm ?? 'sha256')
+              : rule.string();
+  if (config.minLength !== undefined || config.maxLength !== undefined) {
+    next = next.length({
+      min: config.minLength,
+      max: config.maxLength,
+    });
   }
   if (config.match) {
-    const pattern = config.match;
-    const matched = next as RefinableValidator;
-    next =
-      typeof matched.match === 'function'
-        ? matched.match(pattern)
-        : matched.refine((value) => typeof value === 'string' && pattern.test(value));
+    next = next.match(config.match);
   }
   return next;
 };
 
-const numberInputValidator = (
-  validator: Validator<any>,
+const numberValidator = (
+  validator: NumberValidator | IntValidator,
   config: FieldConfig,
 ): Validator<any> => {
-  let next = validator;
   if (config.enumValues) {
-    next = rule.enum([...config.enumValues] as [number, ...number[]]);
+    const ranges = (config.enumValues as readonly number[]).filter(
+      (value) =>
+        (typeof config.min !== 'number' || value >= config.min) &&
+        (typeof config.max !== 'number' || value <= config.max),
+    );
+    return rule.enum([...ranges]);
   }
+  let next: NumberValidator | IntValidator = validator;
   if (typeof config.min === 'number') {
-    const min = config.min;
-    const numbered = next as RefinableValidator;
-    next =
-      typeof numbered.min === 'function'
-        ? numbered.min(min)
-        : numbered.refine((value) => typeof value === 'number' && value >= min);
+    next = next.min(config.min);
   }
   if (typeof config.max === 'number') {
-    const max = config.max;
-    const numbered = next as RefinableValidator;
-    next =
-      typeof numbered.max === 'function'
-        ? numbered.max(max)
-        : numbered.refine((value) => typeof value === 'number' && value <= max);
+    next = next.max(config.max);
   }
   return next;
 };
 
-const dateInputValidator = (config: FieldConfig): Validator<any> => {
-  let next: Validator<any> = rule.date();
+const dateValidator = (config: FieldConfig): Validator<any> => {
+  let next: DateValidator = rule.date();
   if (config.min instanceof Date) {
     const min = config.min;
-    next = (next as Validator & { min: (fresh: () => Date) => Validator }).min(() => min);
+    next = next.min(() => min);
   }
   if (config.max instanceof Date) {
     const max = config.max;
-    next = (next as Validator & { max: (fresh: () => Date) => Validator }).max(() => max);
+    next = next.max(() => max);
   }
   return next;
 };
 
 /** 枚举会换掉底层校验器，Int32 范围放在最后用 refine 保住。 */
 const applyInt32Range = (validator: Validator<any>): Validator<any> =>
-  (validator as RefinableValidator).refine(
+  validator.refine(
     (value) =>
       typeof value === 'number' &&
       Number.isInteger(value) &&
@@ -282,39 +273,6 @@ const applyInt32Range = (validator: Validator<any>): Validator<any> =>
   );
 
 const bigintValidator = (): Validator<any> => rule.bigint().min(INT64_MIN).max(INT64_MAX);
-
-const isInt64String = (value: string): boolean => {
-  if (!/^-?(0|[1-9]\d*)$/.test(value)) return false;
-  const parsed = BigInt(value);
-  return parsed >= INT64_MIN && parsed <= INT64_MAX;
-};
-
-/** 读出侧 bigint 已收成字符串，只接受 `toMongooseOutput` 后的 int64 十进制字符串。 */
-const bigintOutputValidator = (): Validator<any> =>
-  (rule.string() as StringValidator).refine((value) => isInt64String(value));
-
-const isCanonicalBase64 = (value: string): boolean =>
-  Buffer.from(value, 'base64').toString('base64') === value;
-
-/** 读出侧 Buffer 已收成标准 Base64，空 Buffer 对应空字符串。 */
-const bufferOutputValidator = (): Validator<any> =>
-  rule
-    .string()
-    .allowEmptyString()
-    .refine((value) => isCanonicalBase64(value));
-
-const isDecimal128String = (value: string): boolean => {
-  try {
-    mongo.Decimal128.fromString(value);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-/** 读出侧 Decimal128 已收成字符串，只接受 `toMongooseOutput` 后的十进制字符串。 */
-const decimal128OutputValidator = (): Validator<any> =>
-  (rule.string() as StringValidator).refine((value) => isDecimal128String(value));
 
 const objectInputValidator = (field: ObjectField): Validator<any> => {
   const config = field.read();
@@ -332,8 +290,8 @@ const objectInputValidator = (field: ObjectField): Validator<any> => {
 };
 
 const remapRouteIdProperties = (
-  properties: Record<string, Validator<any>>,
-): Record<string, Validator<any>> => {
+  properties: Record<string, Validator>,
+): Record<string, Validator> => {
   if ('id' in properties || !('_id' in properties)) {
     return properties;
   }

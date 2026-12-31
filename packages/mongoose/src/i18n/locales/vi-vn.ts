@@ -18,6 +18,7 @@ export default I18n.satisfies(zh).define({
       '{{label}} không thể chuyển đổi sang Decimal128 mà không bị mất mát',
   },
   invalid_model: 'Phải truyền vào mô hình được tạo bởi defineMongooseModel',
+  plain_object_requires_model: 'Đối tượng thuần phải truyền vào model',
   record_already_exists: 'Bản ghi đã tồn tại',
   index: {
     help_summary: 'Đồng bộ chỉ mục MongoDB',

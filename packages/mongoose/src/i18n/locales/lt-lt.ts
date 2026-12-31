@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} negalima be nuostolių konvertuoti į Decimal128',
   },
   invalid_model: 'Reikia perduoti modelį, sukurtą naudojant defineMongooseModel',
+  plain_object_requires_model: 'Paprastam objektui reikia perduoti modelį',
   record_already_exists: 'Įrašas jau yra',
   index: {
     help_summary: 'Sinchronizuoti MongoDB indeksus',

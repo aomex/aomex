@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} ei saa kadudeta teisendada Decimal128-ks',
   },
   invalid_model: 'Tuleb anda defineMongooseModel abil loodud mudel',
+  plain_object_requires_model: 'Tavalise objekti jaoks tuleb anda mudel',
   record_already_exists: 'Kirje on juba olemas',
   index: {
     help_summary: 'Sünkrooni MongoDB indeksid',

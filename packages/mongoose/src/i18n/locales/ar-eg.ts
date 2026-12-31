@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} لا يمكن تحويله إلى Decimal128 دون فقدان الدقة',
   },
   invalid_model: 'يجب تمرير نموذج تم إنشاؤه بواسطة defineMongooseModel',
+  plain_object_requires_model: 'يجب تمرير نموذج للكائن العادي',
   record_already_exists: 'السجل موجود بالفعل',
   index: {
     help_summary: 'مزامنة فهارس MongoDB',

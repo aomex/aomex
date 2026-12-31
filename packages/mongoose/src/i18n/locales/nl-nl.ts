@@ -19,6 +19,7 @@ export default I18n.satisfies(zh).define({
   },
   invalid_model:
     'Er moet een model worden doorgegeven dat is gemaakt met defineMongooseModel',
+  plain_object_requires_model: 'Voor een gewoon object moet een model worden doorgegeven',
   record_already_exists: 'Het record bestaat al',
   index: {
     help_summary: 'MongoDB-indexen synchroniseren',

@@ -73,6 +73,13 @@ const validator = new TargetValidator();
   expectType<TargetValidator<DefaultType>>(v);
 }
 
+// 严格模式：基类公开，Infer 不变
+{
+  const v = validator.strict();
+  expectType<TargetValidator<DefaultType>>(v);
+  expectType<TypeEqual<DefaultType, Validator.Infer<typeof v>>>(true);
+}
+
 // refine
 {
   const v = validator.refine((value) => value.toString() !== '0');

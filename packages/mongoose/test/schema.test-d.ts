@@ -1,4 +1,4 @@
-import { type Validator } from '@aomex/common';
+import { type Decimal, type DecimalValidator, type Validator } from '@aomex/common';
 import { mongo } from 'mongoose';
 import { expectType, type TypeEqual } from 'ts-expect';
 import {
@@ -20,7 +20,6 @@ import type {
   EnumValidator,
   IntValidator,
   LiteralValidator,
-  StringValidator,
 } from '@aomex/common';
 
 {
@@ -66,14 +65,14 @@ import type {
   expectType<TypeEqual<'__v' extends keyof Input ? true : false, false>>(true);
   expectType<TypeEqual<'_id' extends keyof Input ? true : false, false>>(true);
 
-  expectType<TypeEqual<Output['id'], string>>(true);
+  expectType<TypeEqual<Output['id'], mongo.ObjectId>>(true);
   expectType<TypeEqual<'_id' extends keyof Output ? true : false, false>>(true);
   expectType<TypeEqual<Output['required'], string>>(true);
   expectType<TypeEqual<Output['withDefault'], string>>(true);
   expectType<TypeEqual<Output['nullable'], string | null>>(true);
   expectType<TypeEqual<Output['nullableWithDefault'], string | null>>(true);
-  expectType<TypeEqual<Output['owner'], string>>(true);
-  expectType<TypeEqual<Output['amount'], string | undefined>>(true);
+  expectType<TypeEqual<Output['owner'], mongo.ObjectId>>(true);
+  expectType<TypeEqual<Output['amount'], Decimal | undefined>>(true);
   expectType<TypeEqual<Output['createdAt'], Date>>(true);
   expectType<TypeEqual<Output['updatedAt'], Date>>(true);
   expectType<TypeEqual<'__v' extends keyof Output ? true : false, false>>(true);
@@ -93,7 +92,7 @@ import type {
     timestamps: false,
   });
   type Output = Validator.Infer<ReturnType<typeof mongooseOutput<typeof model>>>;
-  expectType<TypeEqual<Output['id'], string>>(true);
+  expectType<TypeEqual<Output['id'], mongo.ObjectId>>(true);
   expectType<TypeEqual<'_id' extends keyof Output ? true : false, false>>(true);
   expectType<TypeEqual<Output['name'], string>>(true);
   expectType<TypeEqual<'__v' extends keyof Output ? true : false, false>>(true);
@@ -108,7 +107,7 @@ import type {
   });
   const output = mongooseOutput(model);
   type Output = Validator.Infer<typeof output>;
-  expectType<TypeEqual<Output['id'], string>>(true);
+  expectType<TypeEqual<Output['id'], mongo.ObjectId>>(true);
   expectType<TypeEqual<Output['created_at'], Date>>(true);
   expectType<TypeEqual<'__v' extends keyof Output ? true : false, false>>(true);
   expectType<TypeEqual<'updatedAt' extends keyof Output ? true : false, false>>(true);
@@ -416,12 +415,12 @@ mongooseOutput(defineMongooseModel('typed_extra_out', { schemas: {} }), 1);
   expectType<TypeEqual<Output['status'], 'on' | 'off'>>(true);
   expectType<TypeEqual<Output['statusDefault'], 'on' | 'off'>>(true);
   expectType<TypeEqual<Output['count'], number>>(true);
-  expectType<TypeEqual<Output['payload'], string>>(true);
-  expectType<TypeEqual<Output['big'], string>>(true);
-  expectType<TypeEqual<Output['bigOptional'], string | undefined>>(true);
-  expectType<TypeEqual<Output['amount'], string>>(true);
-  expectType<TypeEqual<Output['amountOptional'], string | undefined>>(true);
-  expectType<TypeEqual<Output['id'], string>>(true);
+  expectType<TypeEqual<Output['payload'], Buffer>>(true);
+  expectType<TypeEqual<Output['big'], bigint>>(true);
+  expectType<TypeEqual<Output['bigOptional'], bigint | undefined>>(true);
+  expectType<TypeEqual<Output['amount'], Decimal>>(true);
+  expectType<TypeEqual<Output['amountOptional'], Decimal | undefined>>(true);
+  expectType<TypeEqual<Output['id'], mongo.ObjectId>>(true);
 
   type InputShape = MongooseInputShape<typeof model>;
   expectType<TypeEqual<InputShape['role'], LiteralValidator<'admin'>>>(true);
@@ -451,8 +450,9 @@ mongooseOutput(defineMongooseModel('typed_extra_out', { schemas: {} }), 1);
   expectType<TypeEqual<OutputShape['empty'], LiteralValidator<null>>>(true);
   expectType<TypeEqual<OutputShape['roleDefault'], LiteralValidator<'admin'>>>(true);
   expectType<TypeEqual<OutputShape['status'], EnumValidator<'on' | 'off'>>>(true);
-  expectType<TypeEqual<OutputShape['payload'], StringValidator<string>>>(true);
-  expectType<TypeEqual<OutputShape['big'], StringValidator<string>>>(true);
+  expectType<TypeEqual<OutputShape['payload'], BufferValidator<Buffer>>>(true);
+  expectType<TypeEqual<OutputShape['big'], BigIntValidator<bigint>>>(true);
+  expectType<TypeEqual<OutputShape['amount'], DecimalValidator<Decimal>>>(true);
 
   expectType<Input>(null as unknown as ModelInput<typeof model>);
   expectType<TypeEqual<Output, ModelOutput<typeof model>>>(false);
@@ -485,8 +485,8 @@ mongooseOutput(defineMongooseModel('typed_extra_out', { schemas: {} }), 1);
   });
   type Output = Validator.Infer<ReturnType<typeof mongooseOutput<typeof model>>>;
   expectType<TypeEqual<Output['id'], string>>(true);
-  expectType<TypeEqual<Output['_id'], string>>(true);
-  expectType<TypeEqual<Output['owner'], string>>(true);
+  expectType<TypeEqual<Output['_id'], mongo.ObjectId>>(true);
+  expectType<TypeEqual<Output['owner'], mongo.ObjectId>>(true);
 }
 
 {
@@ -508,8 +508,8 @@ mongooseOutput(defineMongooseModel('typed_extra_out', { schemas: {} }), 1);
     },
   });
   type Output = Validator.Infer<ReturnType<typeof mongooseOutput<typeof model>>>;
-  expectType<TypeEqual<Output['profile']['owner'], string>>(true);
-  expectType<TypeEqual<Output['profile']['amount'], string | undefined>>(true);
+  expectType<TypeEqual<Output['profile']['owner'], mongo.ObjectId>>(true);
+  expectType<TypeEqual<Output['profile']['amount'], Decimal | undefined>>(true);
 }
 
 {
@@ -521,7 +521,7 @@ mongooseOutput(defineMongooseModel('typed_extra_out', { schemas: {} }), 1);
     },
   });
   type Output = Validator.Infer<ReturnType<typeof mongooseOutput<typeof model>>>;
-  expectType<TypeEqual<Output['child']['id'], string>>(true);
+  expectType<TypeEqual<Output['child']['id'], mongo.ObjectId>>(true);
   expectType<TypeEqual<'_id' extends keyof Output['child'] ? true : false, false>>(true);
   expectType<TypeEqual<Output['__v'], string>>(true);
   expectType<TypeEqual<Output['profile']['age'], number>>(true);
@@ -537,8 +537,8 @@ mongooseOutput(defineMongooseModel('typed_extra_out', { schemas: {} }), 1);
   });
   type Output = Validator.Infer<ReturnType<typeof mongooseOutput<typeof model>>>;
   expectType<TypeEqual<Output['bag']['id'], string>>(true);
-  expectType<TypeEqual<Output['bag']['_id'], string>>(true);
-  expectType<TypeEqual<Output['rows'][number]['id'], string>>(true);
+  expectType<TypeEqual<Output['bag']['_id'], mongo.ObjectId>>(true);
+  expectType<TypeEqual<Output['rows'][number]['id'], mongo.ObjectId>>(true);
   expectType<TypeEqual<'_id' extends keyof Output['rows'][number] ? true : false, false>>(
     true,
   );
@@ -554,9 +554,9 @@ mongooseOutput(defineMongooseModel('typed_extra_out', { schemas: {} }), 1);
     },
   });
   type Output = Validator.Infer<ReturnType<typeof mongooseOutput<typeof model>>>;
-  expectType<Output['child']>({ id: '1', name: 'kid' });
+  expectType<Output['child']>({ id: new mongo.ObjectId(), name: 'kid' });
   expectType<Output['child']>({ title: 'neo' });
-  expectType<string | undefined>(
+  expectType<mongo.ObjectId | undefined>(
     null as unknown as Extract<Output['child'], { name?: string }>['id'],
   );
 }

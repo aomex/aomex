@@ -18,6 +18,7 @@ export default I18n.satisfies(zh).define({
       '{{label}} kann nicht verlustfrei in Decimal128 umgewandelt werden',
   },
   invalid_model: 'Es muss ein mit defineMongooseModel erstelltes Modell übergeben werden',
+  plain_object_requires_model: 'Einfache Objekte müssen ein Modell übergeben',
   record_already_exists: 'Der Datensatz ist bereits vorhanden',
   index: {
     help_summary: 'MongoDB-Indizes synchronisieren',

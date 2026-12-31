@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} bê windakirin nayê veguherandin bo Decimal128',
   },
   invalid_model: 'Divê modelek were şandin ku bi defineMongooseModel hatiye çêkirin',
+  plain_object_requires_model: 'Ji bo objeya asayî divê model were şandin',
   record_already_exists: 'Tomar jixwe heye',
   index: {
     help_summary: 'Endeksên MongoDB hevdeng bike',

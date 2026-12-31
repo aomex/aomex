@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} ei voida muuntaa Decimal128-muotoon häviöttä',
   },
   invalid_model: 'On välitettävä defineMongooseModel-funktiolla luotu malli',
+  plain_object_requires_model: 'Tavalliselle oliolle on välitettävä malli',
   record_already_exists: 'Tietue on jo olemassa',
   index: {
     help_summary: 'Synkronoi MongoDB-indeksit',

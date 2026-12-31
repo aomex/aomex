@@ -15,6 +15,7 @@ export const zh = I18n.define({
     decimal_not_decimal128: '{{label}}无法无损转换为 Decimal128',
   },
   invalid_model: '必须传入由 defineMongooseModel 创建的模型',
+  plain_object_requires_model: '普通对象必须传入模型',
   record_already_exists: '记录已存在',
   index: {
     help_summary: '同步 MongoDB 索引',

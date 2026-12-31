@@ -18,6 +18,7 @@ export default I18n.satisfies(zh).define({
       'Το {{label}} δεν μπορεί να μετατραπεί σε Decimal128 χωρίς απώλεια',
   },
   invalid_model: 'Πρέπει να δοθεί μοντέλο που δημιουργήθηκε με το defineMongooseModel',
+  plain_object_requires_model: 'Τα απλά αντικείμενα πρέπει να λάβουν μοντέλο',
   record_already_exists: 'Η εγγραφή υπάρχει ήδη',
   index: {
     help_summary: 'Συγχρονισμός ευρετηρίων MongoDB',

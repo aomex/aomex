@@ -749,15 +749,20 @@ test('扩展校验器可声明并落库', async () => {
   await expect(
     validate(toMongooseOutput(found), mongooseOutput(model)),
   ).resolves.toMatchObject({
-    payload: payload.toString('base64'),
-    big: '9',
+    uuid: '550e8400-e29b-41d4-a716-446655440000',
+    payload,
+    big: 9n,
   });
   const lean = await model.findOne().lean();
   const leanOutput = toMongooseOutput(lean, model);
-  expect((leanOutput as { payload: unknown }).payload).toBe(payload.toString('base64'));
+  expect((leanOutput as { payload: unknown }).payload).toEqual(payload);
+  expect((leanOutput as { uuid: unknown }).uuid).toBe(
+    '550e8400-e29b-41d4-a716-446655440000',
+  );
   await expect(validate(leanOutput, mongooseOutput(model))).resolves.toMatchObject({
-    payload: payload.toString('base64'),
-    big: '9',
+    uuid: '550e8400-e29b-41d4-a716-446655440000',
+    payload,
+    big: 9n,
   });
 });
 
@@ -1487,7 +1492,7 @@ test('组合器冲突 default 的读出文档可以通过 mongooseOutput', async
   expect(created.pair).toEqual([{}, {}]);
   expect(created.items).toMatchObject([{ n: 2 }]);
   await expect(
-    validate(toMongooseOutput(created.toObject()), mongooseOutput(model)),
+    validate(toMongooseOutput(created.toObject(), model), mongooseOutput(model)),
   ).rejects.toThrow();
 });
 
@@ -1518,7 +1523,7 @@ test('record / additional 动态键不补嵌套默认值，声明对象仍会补
   expect(created.toObject()['dict']).toEqual({ a: {} });
   expect(created.toObject()['nested']).toEqual({ n: 2, bio: null });
   await expect(
-    validate(toMongooseOutput(created.toObject()), mongooseOutput(model)),
+    validate(toMongooseOutput(created.toObject(), model), mongooseOutput(model)),
   ).resolves.toMatchObject({
     dict: {},
     mixedObj: {},
@@ -1528,13 +1533,16 @@ test('record / additional 动态键不补嵌套默认值，声明对象仍会补
   });
   await expect(
     validate(
-      toMongooseOutput({
-        ...created.toObject(),
-        dict: { a: { n: 2, bio: null } },
-        mixedObj: { a: { n: 2, bio: null } },
-        bag: { name: 'neo', extra: { n: 2, bio: null } },
-        hetero: { n: 2, bio: null },
-      }),
+      toMongooseOutput(
+        {
+          ...created.toObject(),
+          dict: { a: { n: 2, bio: null } },
+          mixedObj: { a: { n: 2, bio: null } },
+          bag: { name: 'neo', extra: { n: 2, bio: null } },
+          hetero: { n: 2, bio: null },
+        },
+        model,
+      ),
       mongooseOutput(model),
     ),
   ).resolves.toMatchObject({
@@ -1611,7 +1619,7 @@ test('数字主键在路由输出里保持数字', async () => {
     schemas: { _id: field.number(), name: field.string() },
   });
   const created = await model.create({ _id: 7, name: 'neo' });
-  expect(toMongooseOutput(created.toObject())).toEqual({ id: 7, name: 'neo' });
+  expect(toMongooseOutput(created.toObject(), model)).toEqual({ id: 7, name: 'neo' });
 });
 
 test('元素 Infer 不完全一致的组合器数组按 Union 读写', async () => {

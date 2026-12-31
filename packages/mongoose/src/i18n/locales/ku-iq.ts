@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} ناتوانرێت بەبێ لەدەستدان بگۆڕدرێت بۆ Decimal128',
   },
   invalid_model: 'پێویستە مۆدێلێک بنێردرێت کە بە defineMongooseModel دروست کرابێت',
+  plain_object_requires_model: 'پێویستە بۆ ئۆبجێکتی ئاسایی مۆدێل بنێردرێت',
   record_already_exists: 'تۆمار پێشتر هەیە',
   index: {
     help_summary: 'هاوکاتکردنی ئیندێکسەکانی MongoDB',

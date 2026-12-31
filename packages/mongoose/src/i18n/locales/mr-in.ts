@@ -18,6 +18,7 @@ export default I18n.satisfies(zh).define({
       '{{label}} ला नुकसान न होता Decimal128 मध्ये रूपांतरित करता येत नाही',
   },
   invalid_model: 'defineMongooseModel ने तयार केलेले मॉडेल पाठवणे आवश्यक आहे',
+  plain_object_requires_model: 'साध्या ऑब्जेक्टसाठी मॉडेल पाठवणे आवश्यक आहे',
   record_already_exists: 'रेकॉर्ड आधीपासून अस्तित्वात आहे',
   index: {
     help_summary: 'MongoDB निर्देशांक सिंक करा',

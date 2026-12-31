@@ -18,6 +18,7 @@ export default I18n.satisfies(zh).define({
       'A {{label}} nem alakítható át veszteség nélkül Decimal128 típussá',
   },
   invalid_model: 'A defineMongooseModel által létrehozott modellt kell átadni',
+  plain_object_requires_model: 'Az egyszerű objektumhoz át kell adni a modellt',
   record_already_exists: 'A rekord már létezik',
   index: {
     help_summary: 'MongoDB indexek szinkronizálása',

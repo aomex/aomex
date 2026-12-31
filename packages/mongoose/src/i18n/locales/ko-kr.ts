@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}}을(를) 손실 없이 Decimal128로 변환할 수 없습니다',
   },
   invalid_model: 'defineMongooseModel로 만든 모델을 전달해야 합니다',
+  plain_object_requires_model: '일반 객체는 모델을 전달해야 합니다',
   record_already_exists: '레코드가 이미 존재합니다',
   index: {
     help_summary: 'MongoDB 인덱스 동기화',

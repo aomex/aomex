@@ -33,6 +33,17 @@ test('从字符串转换', async () => {
   expect(result).toMatchObject({ data: mongo.Decimal128.fromString('123.45') });
 });
 
+test('严格模式只接受 Decimal128 实例', async () => {
+  const validator = new MongoDecimal128Validator().strict();
+  const value = mongo.Decimal128.fromString('123.45');
+  await expect(validator['validate'](value)).resolves.toStrictEqual(
+    ValidateResult.accept(value),
+  );
+  await expect(validator['validate']('123.45', '', 'LABEL')).resolves.toMatchObject({
+    errors: ['LABEL必须是 Decimal128 类型'],
+  });
+});
+
 test('非decimal类型', async () => {
   const validator = new MongoDecimal128Validator();
   await expect(validator['validate']('abc', '', 'LABEL')).resolves.toMatchInlineSnapshot(`

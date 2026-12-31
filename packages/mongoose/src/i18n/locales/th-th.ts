@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} ไม่สามารถแปลงเป็น Decimal128 โดยไม่สูญเสียความแม่นยำได้',
   },
   invalid_model: 'ต้องส่งโมเดลที่สร้างโดย defineMongooseModel',
+  plain_object_requires_model: 'อ็อบเจ็กต์ทั่วไปต้องส่งโมเดล',
   record_already_exists: 'มีเรคคอร์ดนี้อยู่แล้ว',
   index: {
     help_summary: 'ซิงค์ดัชนี MongoDB',

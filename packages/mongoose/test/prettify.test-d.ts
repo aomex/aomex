@@ -209,12 +209,12 @@ type OutputOf<M extends Parameters<typeof mongooseOutput>[0]> = Validator.Infer<
     TypeEqual<
       RouteOutput,
       {
-        id: string;
+        id: mongo.ObjectId;
         createdAt: Date;
         updatedAt: Date;
         name: string;
         age: number;
-        owner: string;
+        owner: mongo.ObjectId;
         profile: { bio: string | null; city: string };
         rows: { sku: string; qty?: number | undefined }[];
       }
@@ -237,7 +237,7 @@ type OutputOf<M extends Parameters<typeof mongooseOutput>[0]> = Validator.Infer<
     age: NumberValidator<number | Validator.TOptional>;
   };
   type OutShape = {
-    id: StringValidator<string>;
+    id: MongoObjectIdValidator;
     name: StringValidator<string>;
     age: NumberValidator<number>;
     created_at: DateValidator<Date>;
@@ -256,9 +256,9 @@ type OutputOf<M extends Parameters<typeof mongooseOutput>[0]> = Validator.Infer<
   const picked = input.pick('name');
   expectType<TypeEqual<Validator.Infer<typeof picked>, { name: string }>>(true);
   const omitted = output.omit('created_at', 'age');
-  expectType<TypeEqual<Validator.Infer<typeof omitted>, { id: string; name: string }>>(
-    true,
-  );
+  expectType<
+    TypeEqual<Validator.Infer<typeof omitted>, { id: mongo.ObjectId; name: string }>
+  >(true);
   const partial = input.partial();
   expectType<
     TypeEqual<
@@ -299,7 +299,7 @@ type OutputOf<M extends Parameters<typeof mongooseOutput>[0]> = Validator.Infer<
   expectType<
     TypeEqual<
       MongooseOutputShape<typeof withId>,
-      { _id: StringValidator<string>; id: NumberValidator<number> }
+      { _id: MongoObjectIdValidator; id: NumberValidator<number> }
     >
   >(true);
 
@@ -321,7 +321,7 @@ type OutputOf<M extends Parameters<typeof mongooseOutput>[0]> = Validator.Infer<
   expectType<TypeEqual<ModelOutput<typeof empty>, { _id: mongo.ObjectId }>>(true);
   expectType<TypeEqual<MongooseInputShape<typeof empty>, {}>>(true);
   expectType<TypeEqual<InputOf<typeof empty>, {}>>(true);
-  expectType<TypeEqual<OutputOf<typeof empty>, { id: string }>>(true);
+  expectType<TypeEqual<OutputOf<typeof empty>, { id: mongo.ObjectId }>>(true);
 
   const allOptional = defineMongooseModel('pretty_all_optional', {
     schemas: { a: field.string().optional(), b: field.number().nullable() },

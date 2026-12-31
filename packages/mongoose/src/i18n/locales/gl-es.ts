@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} non se pode converter a Decimal128 sen perda',
   },
   invalid_model: 'Hai que pasar un modelo creado con defineMongooseModel',
+  plain_object_requires_model: 'Os obxectos simples deben pasar un modelo',
   record_already_exists: 'O rexistro xa existe',
   index: {
     help_summary: 'Sincronizar os índices de MongoDB',

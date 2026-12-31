@@ -18,6 +18,7 @@ export default I18n.satisfies(zh).define({
       '{{label}} را نمی‌توان بدون از دست رفتن دقت به Decimal128 تبدیل کرد',
   },
   invalid_model: 'باید مدلی ارسال شود که با defineMongooseModel ساخته شده باشد',
+  plain_object_requires_model: 'برای شیء معمولی باید مدل ارسال شود',
   record_already_exists: 'رکورد از قبل وجود دارد',
   index: {
     help_summary: 'همگام‌سازی ایندکس‌های MongoDB',

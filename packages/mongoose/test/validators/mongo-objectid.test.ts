@@ -11,6 +11,28 @@ test('检测objectid类型', async () => {
   );
 });
 
+test('非严格模式从 hex 字符串还原', async () => {
+  const validator = new MongoObjectIdValidator();
+  const hex = '67e4c72dd163c5dbf922b752';
+  const result = await validator['validate'](hex);
+  expect(result).toMatchObject({
+    data: mongo.ObjectId.createFromHexString(hex),
+  });
+});
+
+test('严格模式只接受 ObjectId 实例', async () => {
+  const validator = new MongoObjectIdValidator().strict();
+  const value = mongo.ObjectId.createFromHexString('67e4c72dd163c5dbf922b752');
+  await expect(validator['validate'](value)).resolves.toStrictEqual(
+    ValidateResult.accept(value),
+  );
+  await expect(
+    validator['validate']('67e4c72dd163c5dbf922b752', '', 'LABEL'),
+  ).resolves.toMatchObject({
+    errors: ['LABEL必须是 ObjectId 类型'],
+  });
+});
+
 test('非objectid类型', async () => {
   const validator = new MongoObjectIdValidator();
   await expect(validator['validate']('abc', '', 'LABEL')).resolves.toMatchInlineSnapshot(`

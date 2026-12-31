@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} kan inte konverteras till Decimal128 utan förlust',
   },
   invalid_model: 'Måste skicka en modell som skapats med defineMongooseModel',
+  plain_object_requires_model: 'Vanliga objekt måste skicka med en modell',
   record_already_exists: 'Posten finns redan',
   index: {
     help_summary: 'Synkronisera MongoDB-index',

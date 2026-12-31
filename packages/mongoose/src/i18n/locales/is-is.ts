@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} er ekki hægt að umbreyta í Decimal128 án taps',
   },
   invalid_model: 'Senda þarf líkan sem búið er til með defineMongooseModel',
+  plain_object_requires_model: 'Venjulegir hlutir þurfa að senda líkan',
   record_already_exists: 'Færslan er þegar til',
   index: {
     help_summary: 'Samstilla MongoDB-vísa',

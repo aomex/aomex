@@ -5,6 +5,8 @@ import type {
   BooleanValidator,
   BufferValidator,
   DateValidator,
+  Decimal,
+  DecimalValidator,
   EmailValidator,
   EnumValidator,
   HashValidator,
@@ -223,55 +225,73 @@ type BaseOutputValidator<T> =
           ? BooleanValidator<Extract<ValueOf<T>, boolean>>
           : KindOf<T> extends 'date'
             ? DateValidator<Extract<ValueOf<T>, Date>>
-            : KindOf<T> extends 'buffer' | 'bigint' | 'decimal128' | 'objectId' | 'uuid'
-              ? StringValidator<string>
-              : KindOf<T> extends 'literal'
-                ? LiteralValidator<Extract<ValueOf<T>, LiteralValue>>
-                : KindOf<T> extends 'array'
-                  ? T extends ArrayField<any, infer Item, any>
-                    ? ArrayValidator<InferRouteOutput<Item>[], OutputValidator<Item>>
-                    : Validator<InferRouteOutput<T>>
-                  : KindOf<T> extends 'tuple'
-                    ? T extends TupleField<
-                        any,
-                        infer Prefix,
-                        infer Items,
-                        infer Rest,
-                        any
-                      >
-                      ? TupleValidator<
-                          InferRouteOutput<T>,
-                          Prefix,
-                          OutputValidatorList<Items>,
-                          Rest extends AnyField ? OutputValidator<Rest> : undefined
-                        >
-                      : Validator<InferRouteOutput<T>>
-                    : KindOf<T> extends 'object'
-                      ? T extends ObjectField<any, infer Props, infer Additional, any>
-                        ? ObjectValidator<
-                            InferRouteOutput<T>,
-                            OutputValidatorProps<Props>,
-                            Additional extends AnyField
-                              ? OutputValidator<Additional>
-                              : undefined
-                          >
-                        : Validator<InferRouteOutput<T>>
-                      : KindOf<T> extends 'map'
-                        ? T extends MapField<any, infer Value, any>
-                          ? ObjectValidator<
-                              { [K: string]: InferRouteOutput<Value> },
-                              undefined,
-                              OutputValidator<Value>
-                            >
-                          : Validator<InferRouteOutput<T>>
-                        : KindOf<T> extends 'anyOf'
-                          ? T extends AnyOfField<any, infer Members, any>
-                            ? AnyOfValidator<
-                                InferRouteOutput<T>,
-                                OutputValidatorList<Members>
+            : KindOf<T> extends 'buffer'
+              ? BufferValidator<Extract<ValueOf<T>, Buffer>>
+              : KindOf<T> extends 'bigint'
+                ? BigIntValidator<Extract<ValueOf<T>, bigint>>
+                : KindOf<T> extends 'objectId'
+                  ? MongoObjectIdValidator<Extract<ValueOf<T>, mongo.ObjectId>>
+                  : KindOf<T> extends 'decimal128'
+                    ? DecimalValidator<Decimal>
+                    : KindOf<T> extends 'uuid'
+                      ? StringValidator<string>
+                      : KindOf<T> extends 'literal'
+                        ? LiteralValidator<Extract<ValueOf<T>, LiteralValue>>
+                        : KindOf<T> extends 'array'
+                          ? T extends ArrayField<any, infer Item, any>
+                            ? ArrayValidator<
+                                InferRouteOutput<Item>[],
+                                OutputValidator<Item>
                               >
                             : Validator<InferRouteOutput<T>>
-                          : Validator<InferRouteOutput<T>>;
+                          : KindOf<T> extends 'tuple'
+                            ? T extends TupleField<
+                                any,
+                                infer Prefix,
+                                infer Items,
+                                infer Rest,
+                                any
+                              >
+                              ? TupleValidator<
+                                  InferRouteOutput<T>,
+                                  Prefix,
+                                  OutputValidatorList<Items>,
+                                  Rest extends AnyField
+                                    ? OutputValidator<Rest>
+                                    : undefined
+                                >
+                              : Validator<InferRouteOutput<T>>
+                            : KindOf<T> extends 'object'
+                              ? T extends ObjectField<
+                                  any,
+                                  infer Props,
+                                  infer Additional,
+                                  any
+                                >
+                                ? ObjectValidator<
+                                    InferRouteOutput<T>,
+                                    OutputValidatorProps<Props>,
+                                    Additional extends AnyField
+                                      ? OutputValidator<Additional>
+                                      : undefined
+                                  >
+                                : Validator<InferRouteOutput<T>>
+                              : KindOf<T> extends 'map'
+                                ? T extends MapField<any, infer Value, any>
+                                  ? ObjectValidator<
+                                      { [K: string]: InferRouteOutput<Value> },
+                                      undefined,
+                                      OutputValidator<Value>
+                                    >
+                                  : Validator<InferRouteOutput<T>>
+                                : KindOf<T> extends 'anyOf'
+                                  ? T extends AnyOfField<any, infer Members, any>
+                                    ? AnyOfValidator<
+                                        InferRouteOutput<T>,
+                                        OutputValidatorList<Members>
+                                      >
+                                    : Validator<InferRouteOutput<T>>
+                                  : Validator<InferRouteOutput<T>>;
 
 type OutputValidatorProps<Props> = RemapOutputId<{
   [K in keyof Props]: OutputValidator<Props[K]>;
@@ -287,20 +307,21 @@ type JsonizeRouteObject<T> = RemapOutputId<{
   [K in keyof T]: JsonizeRoute<T[K]>;
 }>;
 
-type JsonizeRoute<T> = T extends
-  mongo.ObjectId | mongo.Decimal128 | mongo.UUID | bigint | Buffer
+type JsonizeRoute<T> = T extends mongo.UUID
   ? string
-  : T extends Map<string, infer V>
-    ? { [K: string]: JsonizeRoute<V> }
-    : T extends readonly [unknown, ...unknown[]]
-      ? { [I in keyof T]: JsonizeRoute<T[I]> }
-      : T extends readonly (infer Item)[]
-        ? JsonizeRoute<Item>[]
-        : T extends Date
-          ? T
-          : T extends object
-            ? JsonizeRouteObject<T>
-            : T;
+  : T extends mongo.Decimal128
+    ? Decimal
+    : T extends mongo.ObjectId | Buffer | bigint | Date
+      ? T
+      : T extends Map<string, infer V>
+        ? { [K: string]: JsonizeRoute<V> }
+        : T extends readonly [unknown, ...unknown[]]
+          ? { [I in keyof T]: JsonizeRoute<T[I]> }
+          : T extends readonly (infer Item)[]
+            ? JsonizeRoute<Item>[]
+            : T extends object
+              ? JsonizeRouteObject<T>
+              : T;
 
 /** 把字段表展开成单个对象，hover 直接显示字段。 */
 type PrettifyShape<T> = {
@@ -319,10 +340,10 @@ type OutputExtras<M extends AnyModel> = {
 type OutputPrimaryKey<M extends AnyModel> = 'id' extends keyof FieldsOf<M>
   ? '_id' extends keyof FieldsOf<M>
     ? unknown
-    : { _id: StringValidator<string> }
+    : { _id: MongoObjectIdValidator }
   : '_id' extends keyof FieldsOf<M>
     ? unknown
-    : { id: StringValidator<string> };
+    : { id: MongoObjectIdValidator };
 
 type RouteOutputFields<M extends AnyModel> = {
   [K in keyof FieldsOf<M>]: OutputValidator<FieldsOf<M>[K]>;

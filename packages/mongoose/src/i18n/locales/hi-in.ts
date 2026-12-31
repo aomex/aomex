@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} को बिना हानि के Decimal128 में नहीं बदला जा सकता',
   },
   invalid_model: 'defineMongooseModel से बनाया गया मॉडल देना आवश्यक है',
+  plain_object_requires_model: 'साधारण ऑब्जेक्ट के लिए मॉडल देना आवश्यक है',
   record_already_exists: 'रिकॉर्ड पहले से मौजूद है',
   index: {
     help_summary: 'MongoDB इंडेक्स सिंक करें',

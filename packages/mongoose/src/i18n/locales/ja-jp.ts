@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} を欠損なく Decimal128 に変換できません',
   },
   invalid_model: 'defineMongooseModel で作成したモデルを渡してください',
+  plain_object_requires_model: 'プレーンオブジェクトにはモデルを渡してください',
   record_already_exists: 'レコードは既に存在します',
   index: {
     help_summary: 'MongoDB インデックスを同期',

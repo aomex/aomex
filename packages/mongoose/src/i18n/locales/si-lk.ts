@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} අලාභයකින් තොරව Decimal128 බවට පරිවර්තනය කළ නොහැක',
   },
   invalid_model: 'defineMongooseModel මගින් සාදන ලද ආකෘතියක් ලබා දිය යුතුය',
+  plain_object_requires_model: 'සාමාන්‍ය වස්තුව සඳහා ආකෘතියක් ලබා දිය යුතුය',
   record_already_exists: 'වාර්තාව දැනටමත් පවතී',
   index: {
     help_summary: 'MongoDB දර්ශක සමමුහුර්ත කරන්න',

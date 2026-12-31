@@ -17,6 +17,7 @@ export default I18n.satisfies(zh).define({
     decimal_not_decimal128: '{{label}} შეუძლებელია უდანაკარგოდ გადაიყვანოს Decimal128-ში',
   },
   invalid_model: 'უნდა გადმოიცეს defineMongooseModel-ით შექმნილი მოდელი',
+  plain_object_requires_model: 'ჩვეულებრივი ობიექტისთვის უნდა გადმოიცეს მოდელი',
   record_already_exists: 'ჩანაწერი უკვე არსებობს',
   index: {
     help_summary: 'MongoDB ინდექსების სინქრონიზაცია',
