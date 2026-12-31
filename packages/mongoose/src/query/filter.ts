@@ -13,6 +13,7 @@ import type { ArrayElement, ArrayPath, DocumentPath, PathValue } from './paths';
  *
  * 官方这样设计是为了让旧驱动继续接受服务器新增算子，以及点路径 / 递归类型推不准时不报假错。
  * 本包不承担那层向前兼容：只接受当前模型路径。
+ * 查询入口的参数类型必须带上 `MongooseFilter`，否则 `CheckFilter` 这种按已写键映射的检查类型无法给 IDE 补全字段名。
  * MongoDB 本身支持的写法要能过：正则等值、数组下标、`$type` 数组、`$not: /re/`、
  * `$text` / `$expr` / `$where` 等。未知字段和未知算子仍报错。
  * 若后续 mongoose 去掉 `Document` 索引签名、并让 `find` 补全字段名，以官方类型为准，再收缩本文件。

@@ -24,6 +24,7 @@ import type {
   CheckCondition,
   CheckElemMatch,
   CheckFilter,
+  MongooseCondition,
   MongooseEquality,
   MongooseInValue,
   CheckExpr,
@@ -1098,7 +1099,13 @@ type SchemasOfHydrated<Hydrated> =
       : Record<string, AnyField>
     : Record<string, AnyField>;
 
-type StrictFilter<Doc, F, Schemas extends Record<string, unknown>> = F &
+/**
+ * 查找条件。
+ * 先交上 `MongooseFilter`，IDE 才能在 `find({ })` 里补全字段和算子；
+ * `CheckFilter` 只负责把未知键、非法值收成 `never`，单独拿它当参数类型时补全是空的。
+ */
+type StrictFilter<Doc, F, Schemas extends Record<string, unknown>> = MongooseFilter<Doc> &
+  F &
   CheckFilter<Doc, F> &
   CheckAdditionalFilter<Schemas, F>;
 
@@ -1180,7 +1187,10 @@ export type MongooseQuery<
   nor<const F extends readonly object[]>(
     filters: F & { [K in keyof F]: StrictFilter<DocOf<Raw>, F[K], Schemas> },
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
-  where<const Path extends DocumentPath<DocOf<Raw>>, const V>(
+  where<
+    const Path extends DocumentPath<DocOf<Raw>>,
+    const V extends MongooseCondition<DocOf<Raw>, Path>,
+  >(
     path: Path,
     value?: V &
       CheckCondition<DocOf<Raw>, Path, V> &
@@ -4526,9 +4536,11 @@ export type MongooseBulkWriteOperation<
   | { deleteOne: { filter: MongooseFilter<Doc> } & BulkWriteDeleteOptions }
   | { deleteMany: { filter: MongooseFilter<Doc> } & BulkWriteDeleteOptions };
 
-type StrictBulkFilter<Doc, Schemas extends Record<string, unknown>, F> = F &
-  CheckFilter<Doc, F> &
-  CheckAdditionalFilter<Schemas, F>;
+type StrictBulkFilter<
+  Doc,
+  Schemas extends Record<string, unknown>,
+  F,
+> = MongooseFilter<Doc> & F & CheckFilter<Doc, F> & CheckAdditionalFilter<Schemas, F>;
 
 type CheckBulkUpdate<Raw, Schemas extends Record<string, unknown>, U> = StrictUpdate<
   Raw,
@@ -4631,7 +4643,7 @@ export type MongooseModel<
     Schemas
   >;
   new <const T extends MongooseCreate<Raw, Schemas>>(
-    doc: StrictWrite<Raw, Schemas, T>,
+    doc: MongooseCreate<Raw, Schemas> & StrictWrite<Raw, Schemas, T>,
   ): MongooseDocument<
     InitDocShape<Raw, MongooseInitResult<DocOf<Raw>, Schemas, T>>,
     Schemas
@@ -4644,6 +4656,9 @@ export type MongooseModel<
   readonly raw: Model<Raw, {}, {}, {}, Hydrated, Fields, Lean>;
 
   create(): Promise<null>;
+  create<const T extends MongooseCreate<Raw, Schemas>>(
+    doc: StrictWrite<Raw, Schemas, T>,
+  ): Promise<Hydrated>;
   create<const T extends readonly MongooseCreate<Raw, Schemas>[]>(
     docs: StrictWrite<Raw, Schemas, T>,
     options: CreateOptions & { aggregateErrors: true },
@@ -4659,9 +4674,6 @@ export type MongooseModel<
     docs: StrictWrite<Raw, Schemas, T>,
     options?: Opts,
   ): Promise<CreateAggregateResult<Opts, Hydrated>>;
-  create<const T extends MongooseCreate<Raw, Schemas>>(
-    doc: StrictWrite<Raw, Schemas, T>,
-  ): Promise<Hydrated>;
   create<const T extends readonly MongooseCreate<Raw, Schemas>[]>(
     ...docs: StrictWrite<Raw, Schemas, T>
   ): Promise<Hydrated[]>;
@@ -6660,7 +6672,10 @@ export type MongooseModel<
     >
   >;
 
-  where<const Path extends DocumentPath<DocOf<Raw>>, const V>(
+  where<
+    const Path extends DocumentPath<DocOf<Raw>>,
+    const V extends MongooseCondition<DocOf<Raw>, Path>,
+  >(
     path: Path,
     value?: V &
       CheckCondition<DocOf<Raw>, Path, V> &

@@ -958,17 +958,36 @@ type ExactStage<
   Stage,
   Schemas extends Record<string, unknown> = Record<string, never>,
 > = Stage extends { $match: infer Match }
-  ? { $match: CheckFilter<Doc, Match> & CheckAdditionalFilter<Schemas, Match> }
+  ? {
+      $match: Match &
+        MongooseFilter<Doc> &
+        CheckFilter<Doc, Match> &
+        CheckAdditionalFilter<Schemas, Match>;
+    }
   : Stage extends { $group: infer Group }
-    ? { $group: CheckGroup<Doc, Group> }
+    ? { $group: Group & MongooseGroup<Doc> & CheckGroup<Doc, Group> }
     : Stage extends { $addFields: infer Fields }
-      ? { $addFields: CheckExprFields<Doc, Fields> }
+      ? {
+          $addFields: Fields & {
+            [P in DocumentPath<Doc>]?: MongooseExpr<Doc> | PathValue<Doc, P>;
+          } & MongooseAddFields<Doc> &
+            CheckExprFields<Doc, Fields>;
+        }
       : Stage extends { $set: infer Fields }
-        ? { $set: CheckExprFields<Doc, Fields> }
+        ? {
+            $set: Fields & {
+              [P in DocumentPath<Doc>]?: MongooseExpr<Doc> | PathValue<Doc, P>;
+            } & MongooseAddFields<Doc> &
+              CheckExprFields<Doc, Fields>;
+          }
         : Stage extends { $project: infer Proj }
-          ? { $project: CheckAggregateProjection<Doc, Proj> }
+          ? {
+              $project: Proj &
+                MongooseAggregateProjection<Doc> &
+                CheckAggregateProjection<Doc, Proj>;
+            }
           : Stage extends { $sort: infer Sort }
-            ? { $sort: CheckSort<Doc, Sort> }
+            ? { $sort: Sort & MongooseSort<Doc> & CheckSort<Doc, Sort> }
             : Stage extends { $fill: infer Spec }
               ? { $fill: CheckFill<Doc, Spec> }
               : Stage extends { $setWindowFields: infer Spec }
