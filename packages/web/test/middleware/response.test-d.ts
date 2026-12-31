@@ -411,8 +411,16 @@ import { createReadStream } from 'node:fs';
   sse.emit({ event: 'ready' });
   // @ts-expect-error ready 缺 ok
   sse.emit({ event: 'ready', data: {} });
-  // @ts-expect-error tick 多余字段
-  sse.emit({ event: 'tick', data: { n: 1, extra: true } });
+  sse.emit({
+    event: 'tick',
+    data: {
+      n: 1,
+      // @ts-expect-error 对象字面量仍不能写未声明键
+      extra: true,
+    },
+  });
+  const widerTick = { event: 'tick' as const, data: { n: 1, extra: true } };
+  sse.emit(widerTick);
   // @ts-expect-error
   sse.emit({});
 
@@ -1029,5 +1037,133 @@ import { createReadStream } from 'node:fs';
     mode: null,
     both: { a: 1, b: 'x' },
     either: { a: 1 },
+  });
+}
+
+// SSE emit：optional / nullable / 嵌套 / 数组 / 联合
+{
+  const sseMdw = response({
+    statusCode: 200,
+    contentType: 'sse',
+    emit: {
+      opt: rule.string().optional(),
+      nil: rule.string().nullable(),
+      mix: rule.string().optional().nullable(),
+      pack: {
+        user: rule.object({ id: rule.number() }).nullable(),
+        rows: rule.array({ n: rule.number() }),
+        tags: rule.array(rule.string().nullable()),
+        profile: rule
+          .object({
+            bio: rule.string().optional(),
+            level: rule.int().nullable(),
+          })
+          .optional(),
+      },
+      choice: rule.anyOf([rule.string(), rule.number()]),
+      pick: rule.oneOf([
+        rule.object({ kind: rule.literal('a'), n: rule.number() }),
+        rule.object({ kind: rule.literal('b'), s: rule.string() }),
+      ]),
+      both: rule.allOf([{ a: rule.number() }, { b: rule.string() }]),
+    },
+  });
+  let ctx!: Union2Intersection<Middleware.Infer<typeof sseMdw>>;
+  const sse = ctx.sse();
+
+  sse.emit({ event: 'opt', data: undefined });
+  sse.emit({ event: 'opt', data: 'x' });
+  sse.emit({ event: 'nil', data: null });
+  sse.emit({ event: 'nil', data: 'x' });
+  sse.emit({ event: 'mix', data: undefined });
+  sse.emit({ event: 'mix', data: null });
+  sse.emit({ event: 'mix', data: 'x' });
+  sse.emit({
+    event: 'pack',
+    data: { user: null, rows: [], tags: ['a', null] },
+  });
+  sse.emit({
+    event: 'pack',
+    data: {
+      user: { id: 1 },
+      rows: [{ n: 1 }],
+      tags: [],
+      profile: { level: null },
+    },
+  });
+  sse.emit({ event: 'choice', data: 'x' });
+  sse.emit({ event: 'choice', data: 1 });
+  sse.emit({ event: 'pick', data: { kind: 'a', n: 1 } });
+  sse.emit({ event: 'pick', data: { kind: 'b', s: 'ok' } });
+  sse.emit({ event: 'both', data: { a: 1, b: 'x' } });
+
+  const widerPack = {
+    event: 'pack' as const,
+    data: {
+      user: null as { id: number } | null,
+      rows: [] as { n: number }[],
+      tags: [] as (string | null)[],
+      extra: true,
+    },
+  };
+  sse.emit(widerPack);
+
+  // @ts-expect-error optional data 不能是 null
+  sse.emit({ event: 'opt', data: null });
+  // @ts-expect-error nullable data 不能是 undefined
+  sse.emit({ event: 'nil', data: undefined });
+  // @ts-expect-error 缺少 data
+  sse.emit({ event: 'opt' });
+  // @ts-expect-error 缺少 data
+  sse.emit({ event: 'nil' });
+  // @ts-expect-error user 不能 undefined
+  sse.emit({ event: 'pack', data: { user: undefined, rows: [], tags: [] } });
+  // @ts-expect-error 缺必填 user
+  sse.emit({ event: 'pack', data: { rows: [], tags: [] } });
+  // @ts-expect-error 数组元素 nullable 不能是 undefined
+  sse.emit({ event: 'pack', data: { user: null, rows: [], tags: [undefined] } });
+  sse.emit({
+    event: 'pack',
+    // @ts-expect-error 内层 nullable 不能省略
+    data: { user: null, rows: [], tags: [], profile: {} },
+  });
+  // @ts-expect-error anyOf 不匹配
+  sse.emit({ event: 'choice', data: true });
+  sse.emit({
+    event: 'pick',
+    data: {
+      kind: 'a',
+      n: 1,
+      // @ts-expect-error oneOf 不能混用两支
+      s: 'no',
+    },
+  });
+  // @ts-expect-error allOf 缺 b
+  sse.emit({ event: 'both', data: { a: 1 } });
+  sse.emit({
+    event: 'pack',
+    data: {
+      user: {
+        id: 1,
+        // @ts-expect-error 嵌套对象字面量仍不能写未声明键
+        extra: true,
+      },
+      rows: [],
+      tags: [],
+    },
+  });
+  sse.emit({
+    event: 'pack',
+    data: {
+      user: null,
+      rows: [
+        {
+          n: 1,
+          // @ts-expect-error 数组元素对象字面量仍不能写未声明键
+          x: 1,
+        },
+      ],
+      tags: [],
+    },
   });
 }

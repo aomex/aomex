@@ -70,7 +70,8 @@ export type WebSseResponseOptions<
  * 内部：SSE 响应声明（由 `response({ contentType: 'sse' | 'text/event-stream' })` 创建）。
  * 仅允许 `statusCode: 200`（EventSource 非 200 会 fail connection）。
  * 固定 `skipEnvelope`：SSE 不可套 JSON 壳，与运行时 `text/event-stream` 跳过对齐，避免 envelope 冲掉 OpenAPI。
- * 声明了 `emit` 时，`sse.emit` 写出前按事件校验并剥掉未声明键；失败关闭该连接（头已发出，不能改写成 500）。
+ * 声明了 `emit` 时，`message` 须符合对应事件的必填字段，允许多余字段；
+ * `sse.emit` 写出前按事件校验并剥掉未声明键；失败关闭该连接（头已发出，不能改写成 500）。
  * `emit: {}` 不能发任何事件。
  */
 export class WebSseResponseMiddleware<

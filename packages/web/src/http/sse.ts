@@ -1,5 +1,4 @@
 import { stringifyJSON } from '@aomex/common';
-import type { Exact } from '@aomex/internal-tools';
 import type { WebContext } from './context';
 
 export namespace ServerSentEvents {
@@ -128,10 +127,10 @@ export class ServerSentEvents<
 
   /**
    * 发出一条 SSE 事件。始终异步写出并返回 Promise，调用方须 `await`。
-   * 整条 `message` 精确匹配泛型 `Msg`（含 `event`↔`data` 对应；封闭对象禁止多余键）。
+   * `message` 须符合泛型 `Msg`（含 `event`↔`data` 对应）；允许多余字段，运行时会剥掉未声明键。
    * 挂了 SSE `response({ emit })` 时会先校验再写出。
    */
-  emit<M extends Msg>(message: Exact<Msg, M>): Promise<void> {
+  emit(message: Msg): Promise<void> {
     const task = this.emitAsync(message);
     this.inflight.add(task);
     void task.finally(() => {
@@ -141,7 +140,7 @@ export class ServerSentEvents<
     return task;
   }
 
-  protected async emitAsync<M extends Msg>(message: Exact<Msg, M>): Promise<void> {
+  protected async emitAsync(message: Msg): Promise<void> {
     if (!this.writable) return;
     await Promise.resolve();
     if (!this.writable) return;

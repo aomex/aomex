@@ -20,7 +20,7 @@ describe('SSE 运行时校验', () => {
           await sse.emit({
             event: 'ready',
             data: { ok: true, extra: 'drop' },
-          } as any);
+          });
           sse.close();
         }),
       ],
@@ -64,7 +64,7 @@ describe('SSE 运行时校验', () => {
                 },
               },
             },
-          } as any);
+          });
           sse.close();
         }),
       ],
@@ -187,7 +187,7 @@ describe('SSE 运行时校验', () => {
           const sse = ctx.sse({ heartbeat: false });
           await sse.emit({ event: 'ready', data: { ok: true } });
           await expect(
-            sse.emit({ event: 'ready', data: { ok: 'bad' } } as any),
+            sse.emit({ event: 'ready', data: { ok: 'bad' } }),
           ).rejects.toMatchObject({ statusCode: 500 });
           await sse.emit({ event: 'ready', data: { ok: true } });
           sse.close();
@@ -214,7 +214,7 @@ describe('SSE 运行时校验', () => {
         middleware.web(async (ctx) => {
           const sse = ctx.sse({ heartbeat: false });
           await expect(
-            sse.emit({ event: 'ping', data: { ok: true } } as any),
+            sse.emit({ event: 'ping', data: { ok: true } }),
           ).rejects.toMatchObject({ statusCode: 500 });
         }),
       ],
@@ -235,7 +235,7 @@ describe('SSE 运行时校验', () => {
         }),
         middleware.web(async (ctx) => {
           const sse = ctx.sse({ heartbeat: false });
-          await expect(sse.emit({ data: { ok: true } } as any)).rejects.toMatchObject({
+          await expect(sse.emit({ data: { ok: true } })).rejects.toMatchObject({
             statusCode: 500,
           });
         }),
@@ -257,7 +257,7 @@ describe('SSE 运行时校验', () => {
         middleware.web(async (ctx) => {
           const sse = ctx.response.sse({ heartbeat: false });
           await expect(
-            sse.emit({ event: 'ready', data: { ok: 1 } } as any),
+            sse.emit({ event: 'ready', data: { ok: 1 } }),
           ).rejects.toMatchObject({ statusCode: 500 });
         }),
       ],
@@ -279,7 +279,7 @@ describe('SSE 运行时校验', () => {
           const pending = sse.emit({
             event: 'anything',
             data: { loose: true },
-          } as any);
+          });
           pending satisfies Promise<void>;
           await expect(pending).rejects.toMatchObject({ statusCode: 500 });
         }),
@@ -301,7 +301,7 @@ describe('SSE 运行时校验', () => {
         }),
         middleware.web(async (ctx) => {
           const sse = ctx.response.sse({ heartbeat: false });
-          await expect(sse.emit({ data: 'plain' } as any)).rejects.toMatchObject({
+          await expect(sse.emit({ data: 'plain' })).rejects.toMatchObject({
             statusCode: 500,
           });
         }),
@@ -324,7 +324,7 @@ describe('SSE 运行时校验', () => {
           const sse = ctx.sse({ heartbeat: false });
           await expect(
             sse.stream(async (push) => {
-              await push({ event: 'tick', data: { n: 1 } } as any);
+              await push({ event: 'tick', data: { n: 1 } });
             }),
           ).rejects.toMatchObject({ statusCode: 500 });
         }),
@@ -391,7 +391,7 @@ describe('SSE 运行时校验', () => {
           await expect(
             sse.stream(async (push) => {
               await push({ event: 'tick', data: { n: 1 } });
-              await push({ event: 'tick', data: { n: 'x' } } as any);
+              await push({ event: 'tick', data: { n: 'x' } });
               await push({ event: 'tick', data: { n: 2 } });
             }),
           ).rejects.toMatchObject({ statusCode: 500 });
@@ -517,7 +517,7 @@ describe('SSE 运行时校验', () => {
         }),
         middleware.web(async (ctx) => {
           const sse = ctx.sse({ heartbeat: false });
-          await sse.emit({ event: 'ready', data: { ok: 'bad' } } as any);
+          await sse.emit({ event: 'ready', data: { ok: 'bad' } });
         }),
       ],
     });
