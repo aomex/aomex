@@ -1,11 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import {
-  ValidateResult,
-  BaseStringValidator,
-  Validator,
-  type TransformedValidator,
-} from '../base';
+import { ValidateResult, BaseStringValidator, Validator } from '../base';
 import { URL } from 'node:url';
 
 export declare namespace UrlValidator {
@@ -22,23 +17,12 @@ export class UrlValidator<T = string> extends BaseStringValidator<T> {
     this.config.allowedScheme = ['http', 'https'];
   }
 
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
   declare public optional: () => UrlValidator<T | Validator.TOptional>;
   declare public required: () => UrlValidator<Exclude<T, Validator.TOptional>>;
   declare public nullable: () => UrlValidator<T | null>;
   declare public default: (
     Url: Validator.ParameterOrFn<T>,
   ) => UrlValidator<T | Validator.TDefault>;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => UrlValidator<T>;
 
   /**
    * 允许使用的协议，不区分大小写。默认配置：`['http', 'https']`

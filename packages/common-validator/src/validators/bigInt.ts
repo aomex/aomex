@@ -1,6 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, Validator, type TransformedValidator } from '../base';
+import { ValidateResult, Validator } from '../base';
 
 export declare namespace BigIntValidator {
   export interface Options<T = false> extends Validator.Options<T> {
@@ -19,21 +19,10 @@ export class BigIntValidator<T = bigint> extends Validator<T> {
    * - string或者number不再转换为大整数
    */
   declare public strict: (is?: boolean) => this;
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
   declare public optional: () => BigIntValidator<T | Validator.TOptional>;
   declare public required: () => BigIntValidator<Exclude<T, Validator.TOptional>>;
   declare public nullable: () => BigIntValidator<T | null>;
   declare public default: (value: bigint) => BigIntValidator<T | Validator.TDefault>;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => BigIntValidator<T>;
 
   public min(min: bigint, inclusive: boolean = true): this {
     const validator = this.copy();
@@ -65,10 +54,8 @@ export class BigIntValidator<T = bigint> extends Validator<T> {
     let num: bigint | undefined;
 
     if (type !== 'bigint') {
-      if (!strict && (type === 'number' || type === 'string')) {
-        try {
-          num = BigInt(value);
-        } catch {}
+      if (!strict) {
+        num = this.parseBigInt(value);
       }
 
       if (num === undefined) {
@@ -90,21 +77,31 @@ export class BigIntValidator<T = bigint> extends Validator<T> {
 
   declare protected copy: () => BigIntValidator<T>;
 
+  /**
+   * 非严格模式下把 `number`、十进制字符串，以及带 `n` 后缀的十进制字符串收成 `bigint`。
+   * 无法转换时返回 `undefined`。
+   */
+  protected parseBigInt(value: unknown): bigint | undefined {
+    if (typeof value === 'number') {
+      try {
+        return BigInt(value);
+      } catch {
+        return undefined;
+      }
+    }
+    if (typeof value !== 'string') return undefined;
+    if (!/^-?(?:0|[1-9]\d*)n?$/.test(value)) return undefined;
+    const raw = value.endsWith('n') ? value.slice(0, -1) : value;
+    return BigInt(raw);
+  }
+
   protected override toDocument(): OpenAPI.SchemaObject {
-    const { min, max, minInclusive, maxInclusive } = this.config;
     const defaultValue = this.getDefaultValue<bigint>(this.config.defaultValue);
     return {
-      type: 'integer',
-      format: 'int64',
+      type: 'string',
+      pattern: '^-?(?:0|[1-9]\\d*)$',
       example: '922337203685475807',
-      // JSON.stringify 无法处理bigint类型
-      default: defaultValue === void 0 ? void 0 : Number(defaultValue),
-      minimum: minInclusive === false ? undefined : min === void 0 ? void 0 : Number(min),
-      maximum: maxInclusive === false ? undefined : max === void 0 ? void 0 : Number(max),
-      exclusiveMinimum:
-        minInclusive === false && min !== undefined ? Number(min) : undefined,
-      exclusiveMaximum:
-        maxInclusive === false && max !== undefined ? Number(max) : undefined,
+      default: defaultValue === void 0 ? void 0 : `${defaultValue}`,
     };
   }
 }

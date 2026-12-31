@@ -5,8 +5,8 @@ import { toDocument, Uint8ArrayValidator, ValidateResult } from '../../../src';
 describe('链式调用返回新的实例', () => {
   const validator = new Uint8ArrayValidator();
 
-  test('parseFrom', () => {
-    const v1 = validator.parseFrom('hex');
+  test('strict', () => {
+    const v1 = validator.strict();
     expect(v1).toBeInstanceOf(Uint8ArrayValidator);
     expect(v1).not.toBe(validator);
   });
@@ -44,7 +44,7 @@ test('非 Uint8Array 类型', async () => {
     new ArrayBuffer(1),
     new Uint8ClampedArray([1]),
     new DataView(new ArrayBuffer(1)),
-    'AAE=',
+    1,
   ]) {
     await expect(validator['validate'](value, '', 'LABEL')).resolves.toMatchObject({
       errors: ['LABEL必须为 Uint8Array'],
@@ -52,8 +52,8 @@ test('非 Uint8Array 类型', async () => {
   }
 });
 
-test('从十六进制恢复', async () => {
-  const validator = new Uint8ArrayValidator().parseFrom('hex');
+test('非严格模式从十六进制恢复', async () => {
+  const validator = new Uint8ArrayValidator();
   for (const data of ['0001', '0x0001', '0X0001']) {
     await expect(validator['validate'](data)).resolves.toStrictEqual(
       ValidateResult.accept(new Uint8Array([0, 1])),
@@ -79,8 +79,8 @@ test('从十六进制恢复', async () => {
   }
 });
 
-test('从base64字符串恢复', async () => {
-  const validator = new Uint8ArrayValidator().parseFrom('base64');
+test('非严格模式从base64字符串恢复', async () => {
+  const validator = new Uint8ArrayValidator();
   await expect(validator['validate']('AAE=')).resolves.toStrictEqual(
     ValidateResult.accept(new Uint8Array([0, 1])),
   );
@@ -93,29 +93,33 @@ test('从base64字符串恢复', async () => {
   `);
 });
 
-test('parseFrom 遇到非字符串时仍拒绝', async () => {
-  const hex = new Uint8ArrayValidator().parseFrom('hex');
-  const base64 = new Uint8ArrayValidator().parseFrom('base64');
-  await expect(hex['validate'](1, '', 'LABEL')).resolves.toMatchObject({
-    errors: ['LABEL必须为 Uint8Array'],
-  });
-  await expect(base64['validate'](1, '', 'LABEL')).resolves.toMatchObject({
-    errors: ['LABEL必须为 Uint8Array'],
-  });
+test('同时像 hex 与 base64 时先按 hex 还原', async () => {
+  const validator = new Uint8ArrayValidator();
+  await expect(validator['validate']('0001')).resolves.toStrictEqual(
+    ValidateResult.accept(new Uint8Array(Buffer.from('0001', 'hex'))),
+  );
 });
 
-test('parseFrom 同时声明 hex 与 base64 时按声明顺序尝试', async () => {
-  const validator = new Uint8ArrayValidator().parseFrom('hex', 'base64', 'hex');
-  await expect(validator['validate']('0001')).resolves.toStrictEqual(
-    ValidateResult.accept(new Uint8Array([0, 1])),
+test('严格模式只接受 Uint8Array', async () => {
+  const validator = new Uint8ArrayValidator().strict();
+  const bytes = new Uint8Array([0, 1]);
+  await expect(validator['validate'](bytes)).resolves.toStrictEqual(
+    ValidateResult.accept(bytes),
   );
-  await expect(validator['validate']('AAE=')).resolves.toStrictEqual(
-    ValidateResult.accept(new Uint8Array([0, 1])),
+  const buffer = Buffer.from([0, 1]);
+  await expect(validator['validate'](buffer)).resolves.toStrictEqual(
+    ValidateResult.accept(buffer),
   );
+  await expect(validator['validate']('0001', '', 'LABEL')).resolves.toMatchObject({
+    errors: ['LABEL必须为 Uint8Array'],
+  });
+  await expect(validator['validate']('AAE=', '', 'LABEL')).resolves.toMatchObject({
+    errors: ['LABEL必须为 Uint8Array'],
+  });
 });
 
 test('已是 Uint8Array 时不再走编码恢复', async () => {
-  const validator = new Uint8ArrayValidator().parseFrom('hex');
+  const validator = new Uint8ArrayValidator();
   const bytes = new Uint8Array([9]);
   await expect(validator['validate'](bytes)).resolves.toStrictEqual(
     ValidateResult.accept(bytes),

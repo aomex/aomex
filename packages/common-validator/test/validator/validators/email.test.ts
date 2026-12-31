@@ -17,6 +17,28 @@ test('一些不合法的邮箱格式', async () => {
   }
 });
 
+test('非严格模式下空字符串是空值', async () => {
+  const validator = new EmailValidator();
+  await expect(validator['validate']('', '', 'LABEL')).resolves.toMatchInlineSnapshot(`
+    {
+      "errors": [
+        "LABEL为必填项",
+      ],
+    }
+  `);
+});
+
+test('strict 下空字符串按邮箱格式拒绝', async () => {
+  const validator = new EmailValidator().strict();
+  await expect(validator['validate']('', '', 'LABEL')).resolves.toMatchInlineSnapshot(`
+    {
+      "errors": [
+        "LABEL必须是电子邮件格式",
+      ],
+    }
+  `);
+});
+
 test('获取文档', () => {
   expect(new EmailValidator()['toDocument']()).toMatchInlineSnapshot(`
     {

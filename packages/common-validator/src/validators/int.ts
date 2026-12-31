@@ -1,11 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import {
-  BaseNumberValidator,
-  Validator,
-  ValidateResult,
-  type TransformedValidator,
-} from '../base';
+import { BaseNumberValidator, Validator, ValidateResult } from '../base';
 
 export class IntValidator<T = number> extends BaseNumberValidator<T> {
   declare protected config: BaseNumberValidator.Options<T>;
@@ -16,13 +11,6 @@ export class IntValidator<T = number> extends BaseNumberValidator<T> {
   declare public default: (
     integer: Validator.ParameterOrFn<T>,
   ) => IntValidator<T | Validator.TDefault>;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => IntValidator<T>;
 
   protected override validateNumber(
     num: number,

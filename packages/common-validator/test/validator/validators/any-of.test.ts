@@ -147,6 +147,16 @@ test('optional / default 接受空值', async () => {
   `);
 });
 
+test('deepStrict 下字符串分支接受空串', async () => {
+  const validator = new AnyOfValidator([
+    new StringValidator(),
+    new LiteralValidator('x'),
+  ]).deepStrict();
+  await expect(validator['validate']('')).resolves.toStrictEqual(
+    ValidateResult.accept(''),
+  );
+});
+
 test('子规则接受的空串和 null 不会被 optional / default 吞掉', async () => {
   const emptyOrUrl = new AnyOfValidator([new LiteralValidator(''), new UrlValidator()]);
   await expect(emptyOrUrl['validate']('')).resolves.toStrictEqual(
@@ -307,16 +317,15 @@ test('获取文档', () => {
         {
           "items": {
             "example": "922337203685475807",
-            "format": "int64",
-            "type": "integer",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": "string",
           },
           "type": "array",
         },
         {
           "example": "922337203685475807",
-          "format": "int64",
-          "minimum": 10,
-          "type": "integer",
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": "string",
         },
       ],
     }

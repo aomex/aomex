@@ -11,6 +11,45 @@ describe('链式调用返回新的实例', () => {
   });
 });
 
+test('strict 不改变普通字符串校验', async () => {
+  const validator = new StringValidator().strict();
+  expect(validator['config'].strict).toBe(true);
+  await expect(validator['validate']('ok')).resolves.toStrictEqual(
+    ValidateResult.accept('ok'),
+  );
+});
+
+test('strict 下空字符串是合法值', async () => {
+  const validator = new StringValidator().strict();
+  await expect(validator['validate']('')).resolves.toStrictEqual(
+    ValidateResult.accept(''),
+  );
+  await expect(validator.optional()['validate']('')).resolves.toStrictEqual(
+    ValidateResult.accept(''),
+  );
+  await expect(validator['default']('x')['validate']('')).resolves.toStrictEqual(
+    ValidateResult.accept(''),
+  );
+  await expect(validator.length({ min: 1 })['validate']('', '', 'LABEL')).resolves
+    .toMatchInlineSnapshot(`
+    {
+      "errors": [
+        "LABEL长度不符合要求",
+      ],
+    }
+  `);
+  await expect(validator.nullable()['validate']('')).resolves.toStrictEqual(
+    ValidateResult.accept(''),
+  );
+  await expect(validator['validate'](1, '', 'LABEL')).resolves.toMatchInlineSnapshot(`
+    {
+      "errors": [
+        "LABEL必须为字符串",
+      ],
+    }
+  `);
+});
+
 test('默认允许空字符串', async () => {
   const validator = new StringValidator();
   await expect(validator['validate']('', '', 'LABEL')).resolves.toMatchInlineSnapshot(`

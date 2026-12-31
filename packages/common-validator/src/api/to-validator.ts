@@ -22,13 +22,14 @@ export type NormalizeFieldTable<T> = {
  * 将单个 ValidatorToken 规范化为 Validator。
  * 已是 Validator 时原样保留，以便带上字段表 / additional 等 token 泛型。
  */
-export type NormalizeValidatorToken<T> = T extends Validator
-  ? T
-  : T extends ValidatorSchema<infer R>
-    ? ObjectValidator<Validator.Infer<T>, R>
-    : T extends object
-      ? ObjectValidator<Validator.Infer<T>, NormalizeFieldTable<T>>
-      : never;
+export type NormalizeValidatorToken<T> =
+  T extends Validator<any>
+    ? T
+    : T extends ValidatorSchema<infer R>
+      ? ObjectValidator<Validator.Infer<T>, R>
+      : T extends object
+        ? ObjectValidator<Validator.Infer<T>, NormalizeFieldTable<T>>
+        : never;
 
 export function toValidator(validator: ValidatorToken): Validator;
 export function toValidator(validator: undefined): undefined;

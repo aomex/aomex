@@ -1,6 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, Validator, type TransformedValidator } from '../base';
+import { ValidateResult, Validator } from '../base';
 
 export declare namespace DateValidator {
   export interface Options<T = Date> extends Validator.Options<T> {
@@ -24,23 +24,18 @@ export class DateValidator<T = Date> extends Validator<T> {
     this.config.formats = formats;
   }
 
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
   declare public optional: () => DateValidator<T | Validator.TOptional>;
   declare public required: () => DateValidator<Exclude<T, Validator.TOptional>>;
   declare public nullable: () => DateValidator<T | null>;
   declare public default: (
     date: Validator.ParameterOrFn<Date>,
   ) => DateValidator<T | Validator.TDefault>;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => DateValidator<T>;
+
+  /**
+   * 开启严格模式后：
+   * - 只接受 `Date` 实例，不再从时间戳或日期字符串解析
+   */
+  declare public strict: (is?: boolean) => this;
 
   public min(freshDate: () => Date, inclusive: boolean = true): DateValidator<T> {
     const validator = this.copy();
@@ -91,6 +86,7 @@ export class DateValidator<T = Date> extends Validator<T> {
     const { parseFromTimestamp = true, formats } = this.config;
 
     if (value instanceof Date) return value;
+    if (this.config.strict) return false;
 
     if (
       parseFromTimestamp &&

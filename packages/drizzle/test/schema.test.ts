@@ -537,7 +537,7 @@ describe('drizzleInput / drizzleOutput', () => {
         },
         input,
       ),
-    ).rejects.toThrow();
+    ).resolves.toMatchObject({ meta: ['plain'] });
     await expect(
       validate(
         {
@@ -615,7 +615,10 @@ describe('drizzleInput / drizzleOutput', () => {
     });
     await expect(validate({ uid: 1, uids: [v4] }, input)).rejects.toThrow();
     await expect(validate({ uid: v4, uids: ['not-uuid'] }, input)).rejects.toThrow();
-    await expect(validate({ uid: v4, uids: v4 }, input)).rejects.toThrow();
+    await expect(validate({ uid: v4, uids: v4 }, input)).resolves.toMatchObject({
+      uid: v4,
+      uids: [v4],
+    });
   });
 
   test('视图只能 output', async () => {
@@ -728,7 +731,7 @@ describe('drizzleInput / drizzleOutput', () => {
         },
         drizzleInput(notes),
       ),
-    ).rejects.toThrow();
+    ).resolves.toMatchObject({ meta: ['plain'] });
     await expect(
       validate(
         {
@@ -871,7 +874,7 @@ describe('drizzleInput / drizzleOutput', () => {
         },
         drizzleOutput(rows),
       ),
-    ).rejects.toThrow();
+    ).resolves.toMatchObject({ meta: ['plain'] });
     await expect(
       validate(
         {
@@ -994,9 +997,15 @@ describe('drizzleInput / drizzleOutput', () => {
     await expect(
       validate({ ...pgTypesRow, dayObj: 'not-a-date' }, input),
     ).rejects.toThrow();
-    await expect(validate({ ...pgTypesRow, meta: 'plain' }, input)).rejects.toThrow();
+    await expect(
+      validate({ ...pgTypesRow, meta: 'plain' }, input),
+    ).resolves.toMatchObject({ meta: ['plain'] });
     await expect(validate({ ...pgTypesRow, metaBin: 1 }, input)).rejects.toThrow();
-    await expect(validate({ ...pgTypesRow, metas: ['a'] }, input)).rejects.toThrow();
+    await expect(validate({ ...pgTypesRow, metas: ['a'] }, input)).resolves.toMatchObject(
+      {
+        metas: [['a']],
+      },
+    );
     await expect(validate({ ...pgTypesRow, mood: 'nope' }, input)).rejects.toThrow();
     await expect(validate({ ...pgTypesRow, moods: ['nope'] }, input)).rejects.toThrow();
     await expect(validate({ ...pgTypesRow, vcEnum: 'z' }, input)).rejects.toThrow();
@@ -1048,7 +1057,9 @@ describe('drizzleInput / drizzleOutput', () => {
     await expect(validate({ ...mysqlTypesRow, dayStr: 123 }, input)).rejects.toThrow();
     await expect(validate({ ...mysqlTypesRow, ch: 'a' }, input)).rejects.toThrow();
     await expect(validate({ ...mysqlTypesRow, bin: 'abc' }, input)).rejects.toThrow();
-    await expect(validate({ ...mysqlTypesRow, meta: 'plain' }, input)).rejects.toThrow();
+    await expect(
+      validate({ ...mysqlTypesRow, meta: 'plain' }, input),
+    ).resolves.toMatchObject({ meta: ['plain'] });
     await expect(validate({ ...mysqlTypesRow, role: 'z' }, input)).rejects.toThrow();
     await expect(validate({ ...mysqlTypesRow, txtEnum: 'z' }, input)).rejects.toThrow();
     await expect(validate({ ...mysqlTypesRow, roleVc: 'z' }, input)).rejects.toThrow();
@@ -1078,7 +1089,7 @@ describe('drizzleInput / drizzleOutput', () => {
     ).rejects.toThrow();
     await expect(
       validate({ ...sqliteTypesRow, blobJson: 'plain' }, input),
-    ).rejects.toThrow();
+    ).resolves.toMatchObject({ blobJson: ['plain'] });
     await expect(
       validate({ ...sqliteTypesRow, blobBig: 'abc' }, input),
     ).rejects.toThrow();
@@ -1088,7 +1099,7 @@ describe('drizzleInput / drizzleOutput', () => {
     await expect(validate({ ...sqliteTypesRow, role: 'z' }, input)).rejects.toThrow();
     await expect(
       validate({ ...sqliteTypesRow, metaText: 'plain' }, input),
-    ).rejects.toThrow();
+    ).resolves.toMatchObject({ metaText: ['plain'] });
     await expect(
       validate(sqliteTypesRow, drizzleOutput(sqliteTypes)),
     ).resolves.toMatchObject({ name: 'n' });
@@ -1119,7 +1130,9 @@ describe('drizzleInput / drizzleOutput', () => {
     await expect(validate({ ...ssTypesRow, role: 'z' }, input)).rejects.toThrow();
     await expect(validate({ ...ssTypesRow, ch: 'a' }, input)).rejects.toThrow();
     await expect(validate({ ...ssTypesRow, vc: 'abcde' }, input)).rejects.toThrow();
-    await expect(validate({ ...ssTypesRow, meta: 'plain' }, input)).rejects.toThrow();
+    await expect(
+      validate({ ...ssTypesRow, meta: 'plain' }, input),
+    ).resolves.toMatchObject({ meta: ['plain'] });
     await expect(validate({ ...ssTypesRow, day: 'not-a-date' }, input)).rejects.toThrow();
     await expect(validate({ ...ssTypesRow, yr: 2020.5 }, input)).rejects.toThrow();
 

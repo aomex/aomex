@@ -38,6 +38,23 @@ const validator = new TargetValidator();
   expectType<TargetValidator<DefaultType>>(v);
 }
 
+// 严格模式：基类公开，Infer 不变
+{
+  const v = validator.strict();
+  expectType<TargetValidator<DefaultType>>(v);
+  expectType<TypeEqual<DefaultType, Validator.Infer<typeof v>>>(true);
+}
+
+// 断言：基类公开，Infer 不变
+{
+  const v = validator.refine((value) => {
+    expectType<TypeEqual<DefaultType, typeof value>>(true);
+    return value.size >= 0;
+  });
+  expectType<TargetValidator<DefaultType>>(v);
+  expectType<TypeEqual<DefaultType, Validator.Infer<typeof v>>>(true);
+}
+
 // 设置types
 {
   validator.mimeTypes('.png');

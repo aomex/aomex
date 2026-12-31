@@ -64,6 +64,26 @@ const validator = new TargetValidator();
   expectType<TargetValidator<DefaultType>>(v);
 }
 
+// 严格模式：只接受数组，Infer 不变
+{
+  const v = validator.strict();
+  expectType<TargetValidator<DefaultType>>(v);
+  expectType<TypeEqual<DefaultType, Validator.Infer<typeof v>>>(true);
+  const deep = validator.deepStrict();
+  expectType<TargetValidator<DefaultType>>(deep);
+  expectType<TypeEqual<DefaultType, Validator.Infer<typeof deep>>>(true);
+}
+
+// 断言：基类公开，元素规则与 Infer 不变
+{
+  const item = rule.string();
+  const list = rule.array(item);
+  const refined = list.refine((value) => value.length > 0);
+  expectType<TypeEqual<string[], Validator.Infer<typeof refined>>>(true);
+  type Item = typeof refined extends TargetValidator<any, infer I> ? I : never;
+  expectType<TypeEqual<Item, typeof item>>(true);
+}
+
 // 强制转换
 {
   validator.forceToArray('separator');

@@ -1,11 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import {
-  ValidateResult,
-  BaseStringValidator,
-  Validator,
-  type TransformedValidator,
-} from '../base';
+import { ValidateResult, BaseStringValidator, Validator } from '../base';
 
 export declare namespace HashValidator {
   export type Algorithm = keyof (typeof HashValidator)['algorithmLength'];
@@ -50,23 +45,12 @@ export class HashValidator<T = string> extends BaseStringValidator<T> {
     this.config.algorithm = algorithm;
   }
 
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
   declare public optional: () => HashValidator<T | Validator.TOptional>;
   declare public required: () => HashValidator<Exclude<T, Validator.TOptional>>;
   declare public nullable: () => HashValidator<T | null>;
   declare public default: (
     algorithm: Validator.ParameterOrFn<T>,
   ) => HashValidator<T | Validator.TDefault>;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => HashValidator<T>;
 
   protected override validateString(
     hash: string,

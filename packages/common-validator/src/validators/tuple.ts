@@ -1,6 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, Validator, type TransformedValidator } from '../base';
+import { ValidateResult, Validator } from '../base';
 import { toDocument } from '../api/to-document';
 import { toValidator, type ValidatorToken } from '../api/to-validator';
 
@@ -23,8 +23,8 @@ export declare namespace TupleValidator {
     : Extract<T, readonly unknown[]>;
 
   export interface Options<T> extends Validator.Options<T> {
-    tupleValidators: Validator[];
-    restValidator?: Validator;
+    tupleValidators: Validator<any>[];
+    restValidator?: Validator<any>;
   }
 }
 
@@ -36,16 +36,12 @@ export class TupleValidator<
 > extends Validator<T> {
   declare protected config: TupleValidator.Options<T>;
 
-  constructor(tupleValidators: Validator[] = [], restValidator?: Validator) {
+  constructor(tupleValidators: Validator<any>[] = [], restValidator?: Validator<any>) {
     super();
     this.config.tupleValidators = tupleValidators;
     this.config.restValidator = restValidator;
   }
 
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
   declare public optional: () => TupleValidator<
     T | Validator.TOptional,
     FixedPrefix,
@@ -62,13 +58,6 @@ export class TupleValidator<
   declare public default: (
     tuple: Validator.ParameterOrFn<T>,
   ) => TupleValidator<T | Validator.TDefault, FixedPrefix, Items, Rest>;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => TupleValidator<T, FixedPrefix, Items, Rest>;
 
   /**
    * 使用指定规则校验固定位置之后的零个或多个元素；再次调用会替换尾项规则。
@@ -92,7 +81,8 @@ export class TupleValidator<
   }
 
   /**
-   * 元组自身仍把 `''` 当成空值，保持表单缺省约定。
+   * 非严格模式下，元组自身仍把 `''` 当成空值，保持表单缺省约定。
+   * 严格模式下 `''` 是已传入的值，会按数组类型校验失败。
    * 组合器询问是否缺省时，`''` 是已传入的值，不能再当成没填。
    */
   protected override isAbsentForCombinator(value: any): boolean {
@@ -151,6 +141,15 @@ export class TupleValidator<
     return this.config.restValidator
       ? [...this.config.tupleValidators, this.config.restValidator]
       : this.config.tupleValidators;
+  }
+
+  protected override propagateStrict(is: boolean): void {
+    this.config.tupleValidators = this.config.tupleValidators.map((child) =>
+      child.deepStrict(is),
+    );
+    if (this.config.restValidator) {
+      this.config.restValidator = this.config.restValidator.deepStrict(is);
+    }
   }
 
   protected override copyConfig<TPrev, TPrevPrefix, TPrevItems, TPrevRest>(

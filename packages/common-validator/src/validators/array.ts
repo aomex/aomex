@@ -1,13 +1,13 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, Validator, type TransformedValidator } from '../base';
+import { ValidateResult, Validator } from '../base';
 import { toDocument } from '../api/to-document';
 
 export declare namespace ArrayValidator {
   export type ItemOf<T> = Validator.ConvertOptional<T> extends (infer U)[] ? U : never;
 
   export interface Options<T> extends Validator.Options<T> {
-    itemValidator?: Validator;
+    itemValidator?: Validator<any>;
     lengthRange: { min?: number; max?: number };
     fromString?: string | RegExp;
     force?: {
@@ -27,42 +27,47 @@ export declare namespace ArrayValidator {
   }
 }
 
+/** 非严格模式与 `forceToArray('separator')` 的默认分隔符 */
+const defaultSeparator = /\s*,\s*/;
+
 export class ArrayValidator<T = unknown[], Item = undefined> extends Validator<T> {
   declare protected config: ArrayValidator.Options<T>;
 
-  constructor(validator?: Validator) {
+  constructor(validator?: Validator<any>) {
     super();
     this.config.itemValidator = validator;
     this.config.lengthRange = {};
   }
 
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
   declare public optional: () => ArrayValidator<T | Validator.TOptional, Item>;
   declare public required: () => ArrayValidator<Exclude<T, Validator.TOptional>, Item>;
   declare public nullable: () => ArrayValidator<T | null, Item>;
   declare public default: (
     array: Validator.ParameterOrFn<T>,
   ) => ArrayValidator<T | Validator.TDefault, Item>;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => ArrayValidator<T, Item>;
 
   /**
-   * 强制将`非数组`的值转换成数组类型。控制台命令行和url查询字符串场景下，如果只传了一个元素，则有可能被识别为非数组，而传递多个元素时又变成了数组结构。
+   * 开启严格模式后：
+   * - 只接受数组，不再把字符串按逗号拆开
+   * 元素规则不受影响；要连同元素规则一起开启，用 `deepStrict()`。
+   */
+  declare public strict: (is?: boolean) => this;
+
+  /**
+   * 当前数组及元素规则开启严格模式。
+   */
+  declare public deepStrict: (is?: boolean) => this;
+
+  /**
+   * 强制将`非数组`的值转换成数组类型。
+   * 非严格模式默认已按逗号拆字符串；这里用于改分隔符，或把输入整段收成单元素。
    *
    * @param mode 转换模式
    *
    * - `separator` 使用分割符号，把字符串拆分成数组
    * - `block` 把输入当成一个整体，作为数组的一个元素
    *
-   * @param separator 分割符号，默认值：`new RegExp('\s*,\s*')`
+   * @param separator 分割符号，默认值：`new RegExp('\\s*,\\s*')`
    */
   forceToArray(mode: 'separator', separator?: string | RegExp): ArrayValidator<T, Item>;
   forceToArray(mode: 'block'): ArrayValidator<T, Item>;
@@ -113,7 +118,8 @@ export class ArrayValidator<T = unknown[], Item = undefined> extends Validator<T
   }
 
   /**
-   * 数组自身仍把 `''` 当成空值，保持表单和查询字符串的缺省约定。
+   * 非严格模式下，数组自身仍把 `''` 当成空值，保持表单和查询字符串的缺省约定。
+   * 严格模式下 `''` 是已传入的值，会按数组类型校验失败。
    * 组合器询问是否缺省时，`''` 是已传入的值，不能再当成没填。
    */
   protected override isAbsentForCombinator(value: any): boolean {
@@ -128,6 +134,7 @@ export class ArrayValidator<T = unknown[], Item = undefined> extends Validator<T
   ): Promise<ValidateResult.Any<any[]>> {
     const {
       force,
+      strict,
       lengthRange: { min = 0, max = Infinity },
       itemValidator,
       uniqueBy,
@@ -136,7 +143,7 @@ export class ArrayValidator<T = unknown[], Item = undefined> extends Validator<T
     if (Array.isArray(value)) {
       items = value.slice();
     } else if (force) {
-      const { mode, separator = /\s*,\s*/ } = force;
+      const { mode, separator = defaultSeparator } = force;
       switch (mode) {
         case 'block':
           items = [value];
@@ -147,6 +154,8 @@ export class ArrayValidator<T = unknown[], Item = undefined> extends Validator<T
           }
           break;
       }
+    } else if (!strict && typeof value === 'string') {
+      items = value.split(defaultSeparator);
     }
 
     if (!Array.isArray(items)) {
@@ -205,6 +214,13 @@ export class ArrayValidator<T = unknown[], Item = undefined> extends Validator<T
   protected override nested(): Validator[] {
     const { itemValidator } = this.config;
     return itemValidator ? [itemValidator] : [];
+  }
+
+  protected override propagateStrict(is: boolean): void {
+    const [itemValidator] = this.nested();
+    if (itemValidator) {
+      this.config.itemValidator = itemValidator.deepStrict(is);
+    }
   }
 
   protected override toDocument(): OpenAPI.SchemaObject {

@@ -48,6 +48,10 @@ test('派生操作不继承 name', () => {
   expect(named.partial('name')['name']).toBeUndefined();
   expect(named.required()['name']).toBeUndefined();
   expect(named.required('age')['name']).toBeUndefined();
+  expect(named.strict()['name']).toBeUndefined();
+  expect(named.strict(false)['name']).toBeUndefined();
+  expect(named.deepStrict()['name']).toBeUndefined();
+  expect(named.deepStrict(false)['name']).toBeUndefined();
 });
 
 test('rule.object(schema) 转为 ObjectValidator 并可校验', async () => {
@@ -426,6 +430,202 @@ test('partial / required：含 transform 的字段也可改缺省', async () => 
     id: undefined,
     name: 2,
   });
+});
+
+test('strict：只改顶层字段，不改动原 schema 与子规则', async () => {
+  const nested = schema({
+    id: rule.int(),
+    profile: { age: rule.int() },
+  });
+  const strictSchema = nested.strict();
+  expect(strictSchema).toBeInstanceOf(ValidatorSchema);
+  expect(strictSchema).not.toBe(nested);
+  expect(nested['rules'].id['config'].strict).toBe(false);
+  expect(strictSchema['rules'].id['config'].strict).toBe(true);
+  expect(strictSchema['rules'].profile['config'].strict).toBe(true);
+  expect(
+    strictSchema['rules'].profile['config'].properties!['age']!['config'].strict,
+  ).toBe(false);
+
+  await expect(
+    validate({ id: 1, profile: { age: '18' } }, strictSchema),
+  ).resolves.toStrictEqual({
+    id: 1,
+    profile: { age: 18 },
+  });
+  await expect(validate({ id: '1', profile: { age: 18 } }, strictSchema)).rejects.toThrow(
+    ValidateDeniedError,
+  );
+});
+
+test('deepStrict：统一打开严格模式，不改动原 schema', async () => {
+  const strictSchema = userSchema.deepStrict();
+  expect(strictSchema).toBeInstanceOf(ValidatorSchema);
+  expect(strictSchema).not.toBe(userSchema);
+  expect(userSchema['rules'].id['config'].strict).toBe(false);
+  expect(strictSchema['rules'].id['config'].strict).toBe(true);
+  expect(strictSchema['rules'].name['config'].strict).toBe(true);
+
+  await expect(
+    validate({ id: 1, name: 'a', email: 'a@b.com' }, strictSchema),
+  ).resolves.toStrictEqual({
+    id: 1,
+    name: 'a',
+    email: 'a@b.com',
+    age: undefined,
+  });
+  await expect(
+    validate({ id: '1', name: 'a', email: 'a@b.com' }, strictSchema),
+  ).rejects.toThrow(ValidateDeniedError);
+  await expect(
+    validate({ id: '1', name: 'a', email: 'a@b.com' }, userSchema),
+  ).resolves.toMatchObject({ id: 1 });
+});
+
+test('strict(false) / deepStrict(false)：字段严格模式关闭', async () => {
+  const loose = schema({ id: rule.int() }).strict().strict(false);
+  expect(loose['rules'].id['config'].strict).toBe(false);
+  await expect(validate({ id: '1' }, loose)).resolves.toStrictEqual({ id: 1 });
+
+  const deepLoose = schema({
+    profile: { age: rule.int() },
+  })
+    .deepStrict()
+    .deepStrict(false);
+  expect(deepLoose['rules'].profile['config'].strict).toBe(false);
+  expect(deepLoose['rules'].profile['config'].properties!['age']!['config'].strict).toBe(
+    false,
+  );
+  await expect(validate({ profile: { age: '18' } }, deepLoose)).resolves.toStrictEqual({
+    profile: { age: 18 },
+  });
+});
+
+test('deepStrict：覆盖字段上已有的严格状态', async () => {
+  const kept = schema({ id: rule.int().strict() }).deepStrict(false);
+  expect(kept['rules'].id['config'].strict).toBe(false);
+  await expect(validate({ id: '1' }, kept)).resolves.toStrictEqual({ id: 1 });
+});
+
+test('deepStrict：嵌套对象、数组、元组、组合器与附加字段一并生效', async () => {
+  const nested = schema({
+    profile: { age: rule.int() },
+    ids: rule.array(rule.int()),
+    pos: rule.tuple([rule.int()]),
+    choice: rule.oneOf([rule.int(), rule.literal('x')]),
+    both: rule.allOf([rule.int(), rule.int().min(0)]),
+    either: rule.anyOf([rule.int(), rule.literal('x')]),
+    rest: rule.tuple([rule.string()]).rest(rule.int()),
+    bag: rule.object({}).additional({ value: rule.int() }),
+  });
+  const strictNested = nested.deepStrict();
+
+  expect(strictNested['rules'].profile['config'].strict).toBe(true);
+  expect(
+    strictNested['rules'].profile['config'].properties!['age']!['config'].strict,
+  ).toBe(true);
+  expect(nested['rules'].profile['config'].properties!['age']!['config'].strict).toBe(
+    false,
+  );
+  expect(strictNested['rules'].ids['config'].itemValidator!['config'].strict).toBe(true);
+  expect(strictNested['rules'].pos['config'].tupleValidators[0]!['config'].strict).toBe(
+    true,
+  );
+  expect(strictNested['rules'].choice['config'].validators[0]!['config'].strict).toBe(
+    true,
+  );
+  expect(strictNested['rules'].both['config'].validators[0]!['config'].strict).toBe(true);
+  expect(strictNested['rules'].either['config'].validators[0]!['config'].strict).toBe(
+    true,
+  );
+  expect(strictNested['rules'].rest['config'].restValidator!['config'].strict).toBe(true);
+  const additional = strictNested['rules'].bag['config'].keepAdditional;
+  expect(typeof additional === 'object' && additional.value!['config'].strict).toBe(true);
+
+  await expect(
+    validate(
+      {
+        profile: { age: 1 },
+        ids: [1],
+        pos: [1],
+        choice: 1,
+        both: 1,
+        either: 1,
+        rest: ['x', 1],
+        bag: { n: 1 },
+      },
+      strictNested,
+    ),
+  ).resolves.toStrictEqual({
+    profile: { age: 1 },
+    ids: [1],
+    pos: [1],
+    choice: 1,
+    both: 1,
+    either: 1,
+    rest: ['x', 1],
+    bag: { n: 1 },
+  });
+
+  const validNested = {
+    profile: { age: 1 },
+    ids: [1],
+    pos: [1],
+    choice: 1,
+    both: 1,
+    either: 1,
+    rest: ['x', 1],
+    bag: { n: 1 },
+  };
+
+  await expect(
+    validate({ ...validNested, profile: { age: '1' } }, strictNested),
+  ).rejects.toThrow(ValidateDeniedError);
+  await expect(validate({ ...validNested, ids: ['1'] }, strictNested)).rejects.toThrow(
+    ValidateDeniedError,
+  );
+  await expect(validate({ ...validNested, pos: ['1'] }, strictNested)).rejects.toThrow(
+    ValidateDeniedError,
+  );
+  await expect(validate({ ...validNested, choice: '1' }, strictNested)).rejects.toThrow(
+    ValidateDeniedError,
+  );
+  await expect(validate({ ...validNested, both: '1' }, strictNested)).rejects.toThrow(
+    ValidateDeniedError,
+  );
+  await expect(validate({ ...validNested, either: '1' }, strictNested)).rejects.toThrow(
+    ValidateDeniedError,
+  );
+  await expect(
+    validate({ ...validNested, rest: ['x', '1'] }, strictNested),
+  ).rejects.toThrow(ValidateDeniedError);
+  await expect(
+    validate({ ...validNested, bag: { n: '1' } }, strictNested),
+  ).resolves.toMatchObject({ bag: {} });
+});
+
+test('deepStrict：嵌套字符串接受空串', async () => {
+  const strictSchema = schema({
+    name: rule.string(),
+    nick: rule.string().optional(),
+  }).deepStrict();
+  await expect(validate({ name: '', nick: '' }, strictSchema)).resolves.toStrictEqual({
+    name: '',
+    nick: '',
+  });
+  await expect(
+    validate({ id: 1, name: '', email: 'a@b.com' }, userSchema),
+  ).rejects.toThrow(ValidateDeniedError);
+});
+
+test('strict / deepStrict：空 schema 仍返回新实例', () => {
+  const empty = schema({});
+  const strictEmpty = empty.strict();
+  const deepEmpty = empty.deepStrict();
+  expect(strictEmpty).toBeInstanceOf(ValidatorSchema);
+  expect(strictEmpty).not.toBe(empty);
+  expect(deepEmpty).toBeInstanceOf(ValidatorSchema);
+  expect(deepEmpty).not.toBe(empty);
 });
 
 test('链式派生后仍可校验', async () => {

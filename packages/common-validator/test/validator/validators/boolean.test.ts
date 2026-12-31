@@ -19,7 +19,7 @@ describe('链式调用返回新的实例', () => {
 
 test('测试真值', async () => {
   const validator = new BooleanValidator();
-  for (const data of BooleanValidator['defaultTruthyValues']) {
+  for (const data of [true, 'true']) {
     await expect(validator['validate'](data)).resolves.toStrictEqual(
       ValidateResult.accept(true),
     );
@@ -28,11 +28,58 @@ test('测试真值', async () => {
 
 test('测试假值', async () => {
   const validator = new BooleanValidator();
-  for (const data of BooleanValidator['defaultFalsyValues']) {
+  for (const data of [false, 'false']) {
     await expect(validator['validate'](data)).resolves.toStrictEqual(
       ValidateResult.accept(false),
     );
   }
+});
+
+test('1 和 0 不作为默认真假值', async () => {
+  const validator = new BooleanValidator();
+  for (const data of [1, 0, '1', '0']) {
+    await expect(validator['validate'](data, '', 'LABEL')).resolves.toMatchObject({
+      errors: ['LABEL必须为布尔值'],
+    });
+  }
+});
+
+test('严格模式默认只接受布尔值本身', async () => {
+  const validator = new BooleanValidator().strict();
+  await expect(validator['validate'](true)).resolves.toStrictEqual(
+    ValidateResult.accept(true),
+  );
+  await expect(validator['validate'](false)).resolves.toStrictEqual(
+    ValidateResult.accept(false),
+  );
+  for (const data of [1, '1', 'true', 0, '0', 'false', '']) {
+    await expect(validator['validate'](data, '', 'LABEL')).resolves.toMatchObject({
+      errors: ['LABEL必须为布尔值'],
+    });
+  }
+});
+
+test('严格模式下自定义真假值仍然生效', async () => {
+  await expect(
+    new BooleanValidator().strict().setTruthyValues(['yes'])['validate']('yes'),
+  ).resolves.toStrictEqual(ValidateResult.accept(true));
+  await expect(
+    new BooleanValidator().setTruthyValues(['yes']).strict()['validate']('yes'),
+  ).resolves.toStrictEqual(ValidateResult.accept(true));
+  await expect(
+    new BooleanValidator().strict().setFalsyValues(['no'])['validate']('no'),
+  ).resolves.toStrictEqual(ValidateResult.accept(false));
+  await expect(
+    new BooleanValidator().setFalsyValues(['no']).strict()['validate']('no'),
+  ).resolves.toStrictEqual(ValidateResult.accept(false));
+  await expect(
+    new BooleanValidator()
+      .strict()
+      .setTruthyValues(['yes'])
+      ['validate']('true', '', 'LABEL'),
+  ).resolves.toMatchObject({
+    errors: ['LABEL必须为布尔值'],
+  });
 });
 
 test('不在范围内则报错', async () => {

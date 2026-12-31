@@ -1,7 +1,7 @@
 import { toArray } from '@aomex/internal-tools';
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, Validator, type TransformedValidator } from '../base';
+import { ValidateResult, Validator } from '../base';
 import { toDocument } from '../api/to-document';
 import {
   toValidator,
@@ -9,13 +9,14 @@ import {
   type ValidatorToken,
 } from '../api/to-validator';
 
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 export declare namespace ObjectValidator {
   export type Property = Record<string, Validator>;
 
   export interface Options<T> extends Validator.Options<T> {
     properties?: Property;
-    stringToObject?: boolean;
-    keepAdditional?: boolean | { key?: RegExp[]; value?: Validator };
+    keepAdditional?: boolean | { key?: RegExp[]; value?: Validator<any> };
   }
 }
 
@@ -33,14 +34,16 @@ export class ObjectValidator<
 
   /**
    * 开启严格模式后：
-   * - 不从字符串解析出对象，除非通过`parseFromString()`手动指定
+   * - 只接受对象，不再从 JSON 字符串解析
+   * 子规则不受影响；要连同子规则一起开启，用 `deepStrict()`。
    */
   declare public strict: (is?: boolean) => this;
 
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
+  /**
+   * 当前对象及全部子规则开启严格模式。
+   */
+  declare public deepStrict: (is?: boolean) => this;
+
   declare public optional: () => ObjectValidator<
     T | Validator.TOptional,
     Props,
@@ -55,22 +58,6 @@ export class ObjectValidator<
   declare public default: (
     object: Validator.ParameterOrFn<T>,
   ) => ObjectValidator<T | Validator.TDefault, Props, Additional>;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => ObjectValidator<T, Props, Additional>;
-
-  /**
-   * 尝试使用`JSON.parse`把字符串转换为对象，在非严格模式下默认开启
-   */
-  public parseFromString(is: boolean = true): ObjectValidator<T, Props, Additional> {
-    const validator = this.copy();
-    validator.config.stringToObject = is;
-    return validator;
-  }
 
   /**
    * 保留未被验证的键值对。对象中包含动态字段时，无法使用具体的结构体描述出对象的组成。
@@ -146,7 +133,8 @@ export class ObjectValidator<
   }
 
   /**
-   * 对象自身仍把 `''` 当成空值，保持表单缺省约定。
+   * 非严格模式下，对象自身仍把 `''` 当成空值，保持表单缺省约定。
+   * 严格模式下 `''` 是已传入的值，会按对象类型校验失败。
    * 组合器询问是否缺省时，`''` 是已传入的值，不能再当成没填。
    */
   protected override isAbsentForCombinator(value: any): boolean {
@@ -159,14 +147,11 @@ export class ObjectValidator<
     key: string,
     label: string,
   ): Promise<ValidateResult.Any<object>> {
-    const { properties, stringToObject, strict, keepAdditional = false } = this.config;
+    const { properties, strict, keepAdditional = false } = this.config;
 
     if (!this.isPlainObject(origin)) {
       let valid = false;
-      if (
-        ((!strict && stringToObject !== false) || (strict && stringToObject)) &&
-        typeof origin === 'string'
-      ) {
+      if (!strict && typeof origin === 'string') {
         try {
           origin = JSON.parse(origin);
           valid = this.isPlainObject(origin);
@@ -206,7 +191,7 @@ export class ObjectValidator<
     if (keepAdditional) {
       const trustedKeys = properties ? Object.keys(properties) : [];
       for (const propKey of Object.keys(origin)) {
-        if (trustedKeys.includes(propKey)) continue;
+        if (trustedKeys.includes(propKey) || FORBIDDEN_KEYS.has(propKey)) continue;
         if (keepAdditional === true) {
           obj[propKey] = origin[propKey];
           continue;
@@ -226,7 +211,10 @@ export class ObjectValidator<
     }
 
     if (!properties && !keepAdditional) {
-      Object.assign(obj, origin);
+      for (const propKey of Object.keys(origin)) {
+        if (FORBIDDEN_KEYS.has(propKey)) continue;
+        obj[propKey] = origin[propKey];
+      }
     }
 
     return ValidateResult.accept(obj);
@@ -241,6 +229,21 @@ export class ObjectValidator<
       nested.push(keepAdditional.value);
     }
     return nested;
+  }
+
+  protected override propagateStrict(is: boolean): void {
+    const { properties, keepAdditional } = this.config;
+    if (properties) {
+      this.config.properties = Object.fromEntries(
+        Object.entries(properties).map(([key, child]) => [key, child.deepStrict(is)]),
+      );
+    }
+    if (keepAdditional && typeof keepAdditional === 'object' && keepAdditional.value) {
+      this.config.keepAdditional = {
+        ...keepAdditional,
+        value: keepAdditional.value.deepStrict(is),
+      };
+    }
   }
 
   protected override copyConfig(prev: ObjectValidator): this {

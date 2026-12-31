@@ -26,7 +26,7 @@ import { toArray } from '@aomex/internal-tools';
  */
 export const options = <
   T extends { [key: string]: P },
-  P extends Validator,
+  P extends Validator<any>,
   Alias extends keyof T,
 >(
   fields: T,
@@ -63,8 +63,7 @@ export const options = <
               break;
             case 'string':
             /**
-             * 命令行无法输入对象
-             * @see ObjectValidator.parseFromString()
+             * 命令行无法输入对象；非严格模式下对象规则会从 JSON 字符串解析
              */
             case 'object':
               dateType = 'string';

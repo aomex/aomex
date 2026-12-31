@@ -260,10 +260,8 @@ exports[`drizzleInput / drizzleOutput 文档快照 > mysql 列类型变体 1`] =
       },
       "big64": {
         "example": "922337203685475807",
-        "format": "int64",
-        "maximum": 9223372036854776000,
-        "minimum": -9223372036854776000,
-        "type": "integer",
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": "string",
       },
       "bin": {
         "maxLength": 2,
@@ -291,10 +289,8 @@ exports[`drizzleInput / drizzleOutput 文档快照 > mysql 列类型变体 1`] =
       },
       "deciBig": {
         "example": "922337203685475807",
-        "format": "int64",
-        "maximum": 9999999999,
-        "minimum": -9999999999,
-        "type": "integer",
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": "string",
       },
       "deciNum": {
         "type": "number",
@@ -446,10 +442,8 @@ exports[`drizzleInput / drizzleOutput 文档快照 > mysql 列类型变体 2`] =
       },
       "big64": {
         "example": "922337203685475807",
-        "format": "int64",
-        "maximum": 9223372036854776000,
-        "minimum": -9223372036854776000,
-        "type": "integer",
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": "string",
       },
       "bin": {
         "maxLength": 2,
@@ -477,10 +471,8 @@ exports[`drizzleInput / drizzleOutput 文档快照 > mysql 列类型变体 2`] =
       },
       "deciBig": {
         "example": "922337203685475807",
-        "format": "int64",
-        "maximum": 9999999999,
-        "minimum": -9999999999,
-        "type": "integer",
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": "string",
       },
       "deciNum": {
         "type": "number",
@@ -635,11 +627,9 @@ exports[`drizzleInput / drizzleOutput 文档快照 > pg 列类型变体 1`] = `
       },
       "bigSerial64": {
         "example": "922337203685475807",
-        "format": "int64",
-        "maximum": 9223372036854776000,
-        "minimum": -9223372036854776000,
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
         "type": [
-          "integer",
+          "string",
           "null",
         ],
       },
@@ -734,8 +724,8 @@ exports[`drizzleInput / drizzleOutput 文档快照 > pg 列类型变体 1`] = `
       },
       "numBig": {
         "example": "922337203685475807",
-        "format": "int64",
-        "type": "integer",
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": "string",
       },
       "qty": {
         "type": "number",
@@ -824,11 +814,9 @@ exports[`drizzleInput / drizzleOutput 文档快照 > pg 列类型变体 2`] = `
       },
       "bigSerial64": {
         "example": "922337203685475807",
-        "format": "int64",
-        "maximum": 9223372036854776000,
-        "minimum": -9223372036854776000,
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
         "type": [
-          "integer",
+          "string",
           "null",
         ],
       },
@@ -923,8 +911,8 @@ exports[`drizzleInput / drizzleOutput 文档快照 > pg 列类型变体 2`] = `
       },
       "numBig": {
         "example": "922337203685475807",
-        "format": "int64",
-        "type": "integer",
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": "string",
       },
       "qty": {
         "type": "number",
@@ -1286,10 +1274,8 @@ exports[`drizzleInput / drizzleOutput 文档快照 > singlestore 列类型变体
       },
       "big64": {
         "example": "922337203685475807",
-        "format": "int64",
-        "maximum": 9223372036854776000,
-        "minimum": -9223372036854776000,
-        "type": "integer",
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": "string",
       },
       "bin": {
         "maxLength": 2,
@@ -1317,10 +1303,8 @@ exports[`drizzleInput / drizzleOutput 文档快照 > singlestore 列类型变体
       },
       "deciBig": {
         "example": "922337203685475807",
-        "format": "int64",
-        "maximum": 9999999999,
-        "minimum": -9999999999,
-        "type": "integer",
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": "string",
       },
       "deciNum": {
         "type": "number",
@@ -1476,10 +1460,8 @@ exports[`drizzleInput / drizzleOutput 文档快照 > singlestore 列类型变体
       },
       "big64": {
         "example": "922337203685475807",
-        "format": "int64",
-        "maximum": 9223372036854776000,
-        "minimum": -9223372036854776000,
-        "type": "integer",
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": "string",
       },
       "bin": {
         "maxLength": 2,
@@ -1507,10 +1489,8 @@ exports[`drizzleInput / drizzleOutput 文档快照 > singlestore 列类型变体
       },
       "deciBig": {
         "example": "922337203685475807",
-        "format": "int64",
-        "maximum": 9999999999,
-        "minimum": -9999999999,
-        "type": "integer",
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": "string",
       },
       "deciNum": {
         "type": "number",
@@ -1662,10 +1642,8 @@ exports[`drizzleInput / drizzleOutput 文档快照 > sqlite 列类型变体 1`] 
       },
       "blobBig": {
         "example": "922337203685475807",
-        "format": "int64",
-        "maximum": 9223372036854776000,
-        "minimum": -9223372036854776000,
-        "type": "integer",
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": "string",
       },
       "blobBuf": {
         "format": "byte",
@@ -1713,8 +1691,8 @@ exports[`drizzleInput / drizzleOutput 文档快照 > sqlite 列类型变体 1`] 
       },
       "numBig": {
         "example": "922337203685475807",
-        "format": "int64",
-        "type": "integer",
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": "string",
       },
       "numNum": {
         "type": "number",
@@ -1772,10 +1750,8 @@ exports[`drizzleInput / drizzleOutput 文档快照 > sqlite 列类型变体 2`] 
       },
       "blobBig": {
         "example": "922337203685475807",
-        "format": "int64",
-        "maximum": 9223372036854776000,
-        "minimum": -9223372036854776000,
-        "type": "integer",
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": "string",
       },
       "blobBuf": {
         "format": "byte",
@@ -1823,8 +1799,8 @@ exports[`drizzleInput / drizzleOutput 文档快照 > sqlite 列类型变体 2`] 
       },
       "numBig": {
         "example": "922337203685475807",
-        "format": "int64",
-        "type": "integer",
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": "string",
       },
       "numNum": {
         "type": "number",
@@ -1891,10 +1867,8 @@ exports[`drizzleInput / drizzleOutput 文档快照 > users 表的 input / output
       },
       "big": {
         "example": "922337203685475807",
-        "format": "int64",
-        "maximum": 9223372036854776000,
-        "minimum": -9223372036854776000,
-        "type": "integer",
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": "string",
       },
       "code": {
         "maxLength": 2,
@@ -2068,10 +2042,8 @@ exports[`drizzleInput / drizzleOutput 文档快照 > users 表的 input / output
       },
       "big": {
         "example": "922337203685475807",
-        "format": "int64",
-        "maximum": 9223372036854776000,
-        "minimum": -9223372036854776000,
-        "type": "integer",
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": "string",
       },
       "code": {
         "maxLength": 2,

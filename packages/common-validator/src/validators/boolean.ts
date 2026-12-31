@@ -1,6 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, Validator, type TransformedValidator } from '../base';
+import { ValidateResult, Validator } from '../base';
 
 export declare namespace BooleanValidator {
   export interface Options<T> extends Validator.Options<T> {
@@ -11,29 +11,22 @@ export declare namespace BooleanValidator {
 
 export class BooleanValidator<T = boolean> extends Validator<T> {
   declare protected config: BooleanValidator.Options<T>;
-  protected static defaultTruthyValues: any[] = [1, '1', true, 'true'];
-  protected static defaultFalsyValues: any[] = [0, '0', false, 'false'];
 
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
+  /**
+   * 开启严格模式后：
+   * - 未自定义真假值时，只接受 `true` / `false`
+   * - 已通过 `setTruthyValues()` / `setFalsyValues()` 指定的表仍然生效
+   */
+  declare public strict: (is?: boolean) => this;
   declare public optional: () => BooleanValidator<T | Validator.TOptional>;
   declare public required: () => BooleanValidator<Exclude<T, Validator.TOptional>>;
   declare public nullable: () => BooleanValidator<T | null>;
   declare public default: (
     boolValue: boolean,
   ) => BooleanValidator<T | Validator.TDefault>;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => BooleanValidator<T>;
 
   /**
-   * 重新设置真值。默认值：`[1, '1', true, 'true']`
+   * 重新设置真值。默认值：`[true, 'true']`；严格模式未自定义时只接受 `true`
    * ```typescript
    * boolean.setTruthyValues([true, 'yes']);
    * boolean.setTruthyValues(['on', 'good']);
@@ -46,7 +39,7 @@ export class BooleanValidator<T = boolean> extends Validator<T> {
   }
 
   /**
-   * 重新设置假值。默认值：`[0, '0', false, 'false']`
+   * 重新设置假值。默认值：`[false, 'false']`；严格模式未自定义时只接受 `false`
    * ```typescript
    * boolean.setFalsyValues([false, 'no']);
    * boolean.setFalsyValues(['off', 'bad']);
@@ -64,15 +57,16 @@ export class BooleanValidator<T = boolean> extends Validator<T> {
     label: string,
   ): ValidateResult.Any<boolean> {
     const {
-      truthyValues: trueValues = BooleanValidator.defaultTruthyValues,
-      falsyValues: falseValues = BooleanValidator.defaultFalsyValues,
+      strict,
+      truthyValues = strict ? [true] : [true, 'true'],
+      falsyValues = strict ? [false] : [false, 'false'],
     } = this.config;
 
-    if (trueValues.includes(value)) {
+    if (truthyValues.includes(value)) {
       return ValidateResult.accept(true);
     }
 
-    if (falseValues.includes(value)) {
+    if (falsyValues.includes(value)) {
       return ValidateResult.accept(false);
     }
 

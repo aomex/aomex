@@ -21,10 +21,6 @@ export abstract class BaseNumberValidator<T = number> extends Validator<T> {
    * - 字符串不再尝试转换为数字
    */
   declare public strict: (is?: boolean) => this;
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
 
   /**
    * 最小范围限制

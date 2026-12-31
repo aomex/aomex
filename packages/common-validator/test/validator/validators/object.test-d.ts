@@ -52,6 +52,9 @@ const validator = new TargetValidator();
   const v = validator.strict();
   expectType<TargetValidator<Validator.TObject>>(v);
   expectType<TypeEqual<DefaultType, Validator.Infer<typeof v>>>(true);
+  const deep = validator.deepStrict();
+  expectType<TargetValidator<Validator.TObject>>(deep);
+  expectType<TypeEqual<DefaultType, Validator.Infer<typeof deep>>>(true);
 }
 
 // 转换函数
@@ -74,12 +77,6 @@ const validator = new TargetValidator();
   expectType<TargetValidator<Validator.TObject>>(v);
 }
 
-// parseFromString
-{
-  const v = validator.parseFromString();
-  expectType<TargetValidator<Validator.TObject>>(v);
-}
-
 // additional
 {
   const v1 = validator.additional();
@@ -97,6 +94,13 @@ const validator = new TargetValidator();
   );
   type Additional = typeof v2 extends TargetValidator<any, any, infer A> ? A : never;
   expectType<TypeEqual<Additional, typeof additionalValue>>(true);
+  const refinedAdditional = v2.refine((value) => Object.keys(value).length > 0);
+  type RefinedAdditional =
+    typeof refinedAdditional extends TargetValidator<any, any, infer A> ? A : never;
+  expectType<TypeEqual<RefinedAdditional, Additional>>(true);
+  expectType<
+    TypeEqual<{ [K: string]: string | number }, Validator.Infer<typeof refinedAdditional>>
+  >(true);
   const flaggedAdditional = v2.optional().nullable();
   type FlaggedAdditional =
     typeof flaggedAdditional extends TargetValidator<any, any, infer A> ? A : never;

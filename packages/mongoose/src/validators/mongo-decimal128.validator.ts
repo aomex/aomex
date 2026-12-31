@@ -36,7 +36,7 @@ export class MongoDecimal128Validator<T = mongo.Decimal128> extends Validator<T>
   declare public refine: (
     check: Validator.RefineCheck<T>,
     message?: Validator.RefineMessage<T>,
-  ) => MongoDecimal128Validator<T>;
+  ) => this;
 
   override default(
     value: number | string | mongo.Decimal128,

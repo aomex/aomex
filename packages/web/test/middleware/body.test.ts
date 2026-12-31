@@ -575,6 +575,17 @@ test('接收裸 number 校验器', async () => {
   res.flush();
 });
 
+test('接收裸 bigint 校验器（线上 "9"）', async () => {
+  const { ctx, res } = await mockServer((agent) =>
+    agent.post('/').type('json').send('"9"'),
+  );
+
+  await compose([body(rule.bigint())])(ctx);
+  // @ts-expect-error
+  expect(ctx['body']).toBe(9n);
+  res.flush();
+});
+
 test('接收裸 boolean 校验器', async () => {
   const { ctx, res } = await mockServer((agent) =>
     agent.post('/').type('json').send('false'),

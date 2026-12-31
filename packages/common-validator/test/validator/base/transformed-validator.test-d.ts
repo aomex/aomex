@@ -16,6 +16,14 @@ const transformed = new StringValidator().transform((value) => value.length);
   const documented = transformed.docs({ title: 'len' });
   expectType<TransformedValidator<number>>(documented);
 
+  const strict = transformed.strict();
+  expectType<TransformedValidator<number>>(strict);
+  expectType<TypeEqual<number, Validator.Infer<typeof strict>>>(true);
+
+  const deep = transformed.deepStrict();
+  expectType<TransformedValidator<number>>(deep);
+  expectType<TypeEqual<number, Validator.Infer<typeof deep>>>(true);
+
   const optional = transformed.optional();
   expectType<TransformedValidator<number | Validator.TOptional>>(optional);
   expectType<TypeEqual<number | undefined, Validator.Infer<typeof optional>>>(true);

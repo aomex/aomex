@@ -1,6 +1,7 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
 import type { ValidatorSchema } from './validator-schema';
+import type { TransformedValidator } from './transformed-validator';
 import { ValidateResult } from './validate-result';
 
 export declare namespace Validator {
@@ -148,11 +149,11 @@ export abstract class Validator<T = unknown> {
    * 判断验证器（含嵌套）中是否包含指定类型
    */
   public static has(
-    source: Validator | Record<string, Validator>,
+    source: Validator<any> | Record<string, Validator<any>>,
     Type: abstract new (...args: any[]) => object,
   ): boolean {
     const roots = source instanceof Validator ? [source] : Object.values(source);
-    const walk = (validator: Validator): boolean => {
+    const walk = (validator: Validator<any>): boolean => {
       if (validator instanceof Type) return true;
       return validator.nested().some(walk);
     };
@@ -160,13 +161,33 @@ export abstract class Validator<T = unknown> {
   }
 
   /**
+   * 开启/关闭当前验证器的严格模式。具体限制由当前规则决定。
+   * 子验证器不受影响；要连同全部子节点一起改，用 `deepStrict()`。
+   * 严格模式下 `''` 算已给出的值，不再当成缺省。
    * @param is 是否开启，默认值：`true`
    */
-  protected strict(is: boolean = true): this {
-    const validator = this.copy();
+  public strict(is: boolean = true): this {
+    const validator = this.copy() as this;
     validator.config.strict = is;
-    return validator as this;
+    return validator;
   }
+
+  /**
+   * 开启/关闭当前验证器及全部子验证器的严格模式。
+   * 严格模式下 `''` 算已给出的值，不再当成缺省。
+   * @param is 是否开启，默认值：`true`
+   */
+  public deepStrict(is: boolean = true): this {
+    const validator = this.strict(is);
+    validator.propagateStrict(is);
+    return validator;
+  }
+
+  /**
+   * 把严格状态传给嵌套规则。
+   * 叶子规则没有子节点，默认不做事；有嵌套规则的验证器自行覆盖并写回。
+   */
+  protected propagateStrict(_is: boolean): void {}
 
   /**
    * 扩展openapi的配置
@@ -174,7 +195,7 @@ export abstract class Validator<T = unknown> {
    * - **merge:** 本次设置通过`Object.assign`的形式合并到原来的扩展配置
    * @param mode 默认值：`merge`
    */
-  protected docs(
+  public docs(
     docs: Validator.PartialOpenAPISchema,
     mode: Validator.DocumentMergeMode = 'merge',
   ): this {
@@ -185,7 +206,46 @@ export abstract class Validator<T = unknown> {
   }
 
   /**
-   * 值如果是 `undefined, null, ''`或者没传入，以上情况会直接转换成`undefined`
+   * 校验通过后改写当前位置的数据，可以把数据转换成任何格式。
+   * 之后仍可继续 `refine()` / `transform()`；连续多次转换按调用顺序执行，后一次看到前一次的结果。
+   * ```typescript
+   * // 最终返回类型：string
+   * rule.string()
+   * // 最终返回类型：Array<string>
+   * rule.string().transform((value) => [value])
+   * ```
+   */
+  public transform<T1>(fn: Validator.TransformFn<T, T1>): TransformedValidator<T1> {
+    const validator = this.copy();
+    validator.appendPost({ kind: 'transform', fn });
+    return validator as TransformedValidator<T1>;
+  }
+
+  /**
+   * 在规则定义完成之后追加自定义断言。不改变缺省 / 可空语义。
+   * 写在 `optional()` / `nullable()` 之后时，对应空值会进入断言；
+   * 写在它们之前时，后加的空值层会截住空值，这次断言看不到。
+   * 组合器子规则接受或转换后的值会进入断言。
+   * `transform()` 之后仍可继续断言，此时看到的是转换后的值。
+   * Infer 保持原类型。
+   * 第二参可以是固定字符串，或在失败当下根据当前值生成文案的函数。
+   */
+  public refine(
+    check: Validator.RefineCheck<T>,
+    message?: Validator.RefineMessage<T>,
+  ): this {
+    const validator = this.copy();
+    validator.appendPost({
+      kind: 'refine',
+      check,
+      message,
+    });
+    return validator as this;
+  }
+
+  /**
+   * 值如果是 `undefined`、`null` 或者没传入，会直接转换成 `undefined`。
+   * 非严格模式下 `''` 也视为缺省；严格模式下 `''` 是已给出的值。
    *
    * 注意：如果执行了`default(...)`，则无需再执行`optional()`
    *
@@ -224,45 +284,8 @@ export abstract class Validator<T = unknown> {
   }
 
   /**
-   * 在规则定义完成之后追加自定义断言。不改变缺省 / 可空语义。
-   * 写在 `optional()` / `nullable()` 之后时，对应空值会进入断言；
-   * 写在它们之前时，后加的空值层会截住空值，这次断言看不到。
-   * 组合器子规则接受或转换后的值会进入断言。
-   * `transform()` 之后仍可继续断言，此时看到的是转换后的值。
-   * Infer 保持原类型。
-   * 第二参可以是固定字符串，或在失败当下根据当前值生成文案的函数。
-   */
-  protected refine(
-    check: (value: any) => boolean | Promise<boolean>,
-    message?: string | ((value: any) => string),
-  ): Validator {
-    const validator = this.copy();
-    validator.appendPost({
-      kind: 'refine',
-      check,
-      message,
-    });
-    return validator;
-  }
-
-  /**
-   * 校验通过后改写当前位置的数据，可以把数据转换成任何格式。
-   * 之后仍可继续 `refine()` / `transform()`；连续多次转换按调用顺序执行，后一次看到前一次的结果。
-   * ```typescript
-   * // 最终返回类型：string
-   * rule.string()
-   * // 最终返回类型：Array<string>
-   * rule.string().transform((value) => [value])
-   * ```
-   */
-  protected transform<T1>(fn: (value: any) => Promise<T1> | T1): Validator {
-    const validator = this.copy();
-    validator.appendPost({ kind: 'transform', fn });
-    return validator;
-  }
-
-  /**
-   * 如果值为空或者没传入，则使用该默认值，而且无需验证
+   * 如果值为空或者没传入，则使用该默认值，而且无需验证。
+   * 非严格模式下 `''` 会触发默认值；严格模式下 `''` 是已给出的值。
    *
    * 注意：如果执行了`default(...)`，则无需再执行`optional()`
    */
@@ -369,9 +392,15 @@ export abstract class Validator<T = unknown> {
     this.config.posts = [...(this.config.posts ?? []), step];
   }
 
+  /**
+   * 缺省：`undefined`、未声明 `nullable()` 的 `null`。
+   * 非严格模式下 `''` 也算缺省，方便表单和 query；严格模式下 `''` 是已给出的值。
+   */
   protected isEmpty(value: any): boolean {
     return (
-      value === undefined || (!this.config.nullable && value === null) || value === ''
+      value === undefined ||
+      (!this.config.nullable && value === null) ||
+      (!this.config.strict && value === '')
     );
   }
 
@@ -407,7 +436,7 @@ export abstract class Validator<T = unknown> {
     return new this.SubClass().copyConfig(this);
   }
 
-  protected copyConfig(prev: Validator): this {
+  protected copyConfig(prev: Validator<any>): this {
     // @ts-expect-error
     this.config = { ...prev.config };
     if (prev.config.posts) {

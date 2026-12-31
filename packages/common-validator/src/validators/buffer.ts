@@ -1,13 +1,9 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, Validator, type TransformedValidator } from '../base';
+import { ValidateResult, Validator } from '../base';
 
 export declare namespace BufferValidator {
-  export interface Options<T = Buffer> extends Validator.Options<T> {
-    fromEncodings?: Encodings[];
-  }
-
-  export type Encodings = 'base64' | 'hex';
+  export interface Options<T = Buffer> extends Validator.Options<T> {}
 }
 
 // 每个字节对应两个十六进制位；奇数长度会被 Buffer.from(..., 'hex') 静默截断
@@ -17,71 +13,44 @@ const base64Reg = /^([a-z0-9+/]{4})*([a-z0-9+/]{3}=|[a-z0-9+/]{2}==)?$/i;
 export class BufferValidator<T = Buffer> extends Validator<T> {
   declare protected config: BufferValidator.Options<T>;
 
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
+  /**
+   * 开启严格模式后：
+   * - 只接受 `Buffer`，不再从 hex / base64 字符串还原
+   */
+  declare public strict: (is?: boolean) => this;
   declare public optional: () => BufferValidator<T | Validator.TOptional>;
   declare public required: () => BufferValidator<Exclude<T, Validator.TOptional>>;
   declare public nullable: () => BufferValidator<T | null>;
   declare public default: (buffer: Buffer) => BufferValidator<T | Validator.TDefault>;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => BufferValidator<T>;
-
-  /**
-   * 尝试从其他类型恢复为buffer类型：
-   *
-   * - `hex` 从十六进制字符串恢复
-   * - `base64` 从base64字符串恢复
-   */
-  parseFrom(...encodings: BufferValidator.Encodings[]): this {
-    const validator = this.copy();
-    validator.config.fromEncodings = [...new Set(encodings)];
-    return validator;
-  }
 
   protected validateValue(
     value: any,
     _key: string,
     label: string,
   ): ValidateResult.Any<Buffer> {
-    const { fromEncodings = [] } = this.config;
-    let buffer: Buffer | undefined;
-
-    if (!Buffer.isBuffer(value)) {
-      loop: for (const encoding of fromEncodings) {
-        switch (encoding) {
-          case 'hex':
-            if (typeof value === 'string' && hexReg.test(value)) {
-              try {
-                buffer = Buffer.from(value.replace(/^0x/i, ''), 'hex');
-                break loop;
-              } catch {}
-            }
-            break;
-          case 'base64':
-            if (typeof value === 'string' && base64Reg.test(value)) {
-              try {
-                buffer = Buffer.from(value, 'base64');
-                break loop;
-              } catch {}
-            }
-        }
-      }
-    } else {
-      buffer = value;
+    if (Buffer.isBuffer(value)) {
+      return ValidateResult.accept(value);
     }
 
-    if (!buffer) {
-      return ValidateResult.deny(i18n.t('validator.buffer.must_be_buffer', { label }));
+    if (!this.config.strict && typeof value === 'string') {
+      const buffer = this.fromEncodedString(value);
+      if (buffer) return ValidateResult.accept(buffer);
     }
 
-    return ValidateResult.accept(buffer);
+    return ValidateResult.deny(i18n.t('validator.buffer.must_be_buffer', { label }));
+  }
+
+  /**
+   * 非严格模式下从字符串还原：先按 hex（可带 `0x`），对不上再按 base64。
+   */
+  protected fromEncodedString(value: string): Buffer | undefined {
+    if (hexReg.test(value)) {
+      return Buffer.from(value.replace(/^0x/i, ''), 'hex');
+    }
+    if (base64Reg.test(value)) {
+      return Buffer.from(value, 'base64');
+    }
+    return undefined;
   }
 
   declare protected copy: () => this;

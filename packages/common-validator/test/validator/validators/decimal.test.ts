@@ -120,6 +120,24 @@ test('严格模式下，禁止从字符串或者数字转换', async () => {
   );
 });
 
+test('min / max 可传入 Decimal 实例', async () => {
+  const validator = new DecimalValidator()
+    .min(new Decimal('10.5'))
+    .max(new Decimal('20.5'));
+  await expect(validator['validate']('10.4', '', 'LABEL')).resolves.toMatchObject({
+    errors: ['LABEL超出允许的数值范围'],
+  });
+  await expect(validator['validate']('10.5')).resolves.toStrictEqual(
+    ValidateResult.accept(new Decimal('10.5')),
+  );
+  await expect(validator['validate']('20.5')).resolves.toStrictEqual(
+    ValidateResult.accept(new Decimal('20.5')),
+  );
+  await expect(validator['validate']('20.6', '', 'LABEL')).resolves.toMatchObject({
+    errors: ['LABEL超出允许的数值范围'],
+  });
+});
+
 test('默认值支持 string / number / Decimal', async () => {
   const fromString = new DecimalValidator().default('1.5');
   expect(fromString['config'].defaultValue).toStrictEqual(new Decimal('1.5'));

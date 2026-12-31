@@ -63,6 +63,13 @@ const validator = new TargetValidator();
   expectType<TargetValidator<any>>(v);
 }
 
+// 严格模式：基类公开，Infer 不变
+{
+  const v = validator.strict();
+  expectType<TargetValidator<DefaultType>>(v);
+  expectType<TypeEqual<DefaultType, Validator.Infer<typeof v>>>(true);
+}
+
 // 设置真值
 {
   const v = validator.setTruthyValues(['1', 'yes']);

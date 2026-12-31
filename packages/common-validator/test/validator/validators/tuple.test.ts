@@ -95,6 +95,34 @@ describe('tuple 校验', () => {
     );
   });
 
+  test('strict 下空字符串按数组类型拒绝', async () => {
+    const validator = rule.tuple([rule.string(), rule.number()]).strict();
+    await expect(validator['validate']('', '', 'LABEL')).resolves.toStrictEqual({
+      errors: ['LABEL必须为数组'],
+    });
+  });
+
+  test('strict 不改元素规则，空串元素仍按缺省处理', async () => {
+    const validator = rule.tuple([rule.string(), rule.int()]).strict();
+    await expect(validator['validate'](['', 1], '', 'LABEL')).resolves.toMatchObject({
+      errors: expect.any(Array),
+    });
+  });
+
+  test('deepStrict 下元素字符串接受空串', async () => {
+    const validator = rule.tuple([rule.string(), rule.int()]).deepStrict();
+    await expect(validator['validate'](['', 1])).resolves.toStrictEqual(
+      ValidateResult.accept(['', 1]),
+    );
+  });
+
+  test('deepStrict 下 rest 字符串接受空串', async () => {
+    const validator = rule.tuple([rule.int()]).rest(rule.string()).deepStrict();
+    await expect(validator['validate']([1, ''])).resolves.toStrictEqual(
+      ValidateResult.accept([1, '']),
+    );
+  });
+
   test('拒绝非数组和长度不匹配的值', async () => {
     const validator = rule.tuple([rule.string(), rule.number()]);
     await expect(validator['validate']('hello', '', 'LABEL')).resolves.toStrictEqual({

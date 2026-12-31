@@ -4,8 +4,8 @@ import { BufferValidator, toDocument, ValidateResult } from '../../../src';
 describe('链式调用返回新的实例', () => {
   const validator = new BufferValidator();
 
-  test('parseFrom', () => {
-    const v1 = validator.parseFrom('hex');
+  test('strict', () => {
+    const v1 = validator.strict();
     expect(v1).toBeInstanceOf(BufferValidator);
     expect(v1).not.toBe(validator);
   });
@@ -30,8 +30,8 @@ test('非缓冲类型', async () => {
   `);
 });
 
-test('从十六进制恢复', async () => {
-  const validator = new BufferValidator().parseFrom('hex');
+test('非严格模式从十六进制恢复', async () => {
+  const validator = new BufferValidator();
   for (const data of ['0001', '0x0001', '0X0001']) {
     await expect(validator['validate'](data)).resolves.toStrictEqual(
       ValidateResult.accept(Buffer.from([0, 1])),
@@ -57,8 +57,8 @@ test('从十六进制恢复', async () => {
   }
 });
 
-test('从base64字符串恢复', async () => {
-  const validator = new BufferValidator().parseFrom('base64');
+test('非严格模式从base64字符串恢复', async () => {
+  const validator = new BufferValidator();
   await expect(validator['validate']('AAE=')).resolves.toStrictEqual(
     ValidateResult.accept(Buffer.from([0, 1])),
   );
@@ -69,6 +69,27 @@ test('从base64字符串恢复', async () => {
       ],
     }
   `);
+});
+
+test('同时像 hex 与 base64 时先按 hex 还原', async () => {
+  const validator = new BufferValidator();
+  await expect(validator['validate']('0001')).resolves.toStrictEqual(
+    ValidateResult.accept(Buffer.from('0001', 'hex')),
+  );
+});
+
+test('严格模式只接受 Buffer', async () => {
+  const validator = new BufferValidator().strict();
+  const buffer = Buffer.from([0, 1]);
+  await expect(validator['validate'](buffer)).resolves.toStrictEqual(
+    ValidateResult.accept(buffer),
+  );
+  await expect(validator['validate']('0001', '', 'LABEL')).resolves.toMatchObject({
+    errors: ['LABEL必须为 Buffer'],
+  });
+  await expect(validator['validate']('AAE=', '', 'LABEL')).resolves.toMatchObject({
+    errors: ['LABEL必须为 Buffer'],
+  });
 });
 
 test('获取文档', () => {

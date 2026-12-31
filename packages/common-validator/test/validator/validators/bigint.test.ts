@@ -81,16 +81,41 @@ test('最大值（不包含自身）', async () => {
 
 test('从字符串或者数字转换', async () => {
   const validator = new BigIntValidator();
-  for (const data of [123, '123']) {
+  for (const data of [123, '123', '-9', '0', '123n', '-9n', '0n']) {
+    const expected =
+      data === '-9' || data === '-9n' ? -9n : data === '0' || data === '0n' ? 0n : 123n;
     await expect(validator['validate'](data, '', 'LABEL')).resolves.toStrictEqual(
-      ValidateResult.accept(123n),
+      ValidateResult.accept(expected),
     );
+  }
+});
+
+test('无法转换成 BigInt 时拒绝', async () => {
+  const validator = new BigIntValidator();
+  for (const data of [
+    'abc',
+    '9.5',
+    '9.5n',
+    'n',
+    '09',
+    '09n',
+    ' 9n',
+    '+9n',
+    true,
+    {},
+    [],
+    1.5,
+    NaN,
+  ]) {
+    await expect(validator['validate'](data, '', 'LABEL')).resolves.toStrictEqual({
+      errors: ['LABEL必须为 BigInt'],
+    });
   }
 });
 
 test('严格模式下，禁止从字符串或者数字转换', async () => {
   const validator = new BigIntValidator().strict();
-  for (const data of [123, '123']) {
+  for (const data of [123, '123', '123n']) {
     await expect(validator['validate'](data, '', 'LABEL')).resolves.toStrictEqual({
       errors: ['LABEL必须为 BigInt'],
     });
@@ -102,34 +127,25 @@ test('获取文档', () => {
     {
       "default": undefined,
       "example": "922337203685475807",
-      "exclusiveMaximum": undefined,
-      "exclusiveMinimum": undefined,
-      "format": "int64",
-      "maximum": undefined,
-      "minimum": undefined,
-      "type": "integer",
+      "pattern": "^-?(?:0|[1-9]\\d*)$",
+      "type": "string",
     }
   `);
 
   expect(new BigIntValidator().min(10n).max(20n, false).default(15n)['toDocument']())
     .toMatchInlineSnapshot(`
       {
-        "default": 15,
+        "default": "15",
         "example": "922337203685475807",
-        "exclusiveMaximum": 20,
-        "exclusiveMinimum": undefined,
-        "format": "int64",
-        "maximum": undefined,
-        "minimum": 10,
-        "type": "integer",
+        "pattern": "^-?(?:0|[1-9]\\d*)$",
+        "type": "string",
       }
     `);
 
   expect(new BigIntValidator().min(10n, false).max(20n)['toDocument']()).toMatchObject({
-    minimum: undefined,
-    exclusiveMinimum: 10,
-    maximum: 20,
-    exclusiveMaximum: undefined,
+    type: 'string',
+    example: '922337203685475807',
+    pattern: '^-?(?:0|[1-9]\\d*)$',
   });
 });
 
@@ -137,9 +153,9 @@ test('nullable 文档快照', () => {
   expect(toDocument(new BigIntValidator().nullable()).schema).toMatchInlineSnapshot(`
     {
       "example": "922337203685475807",
-      "format": "int64",
+      "pattern": "^-?(?:0|[1-9]\\d*)$",
       "type": [
-        "integer",
+        "string",
         "null",
       ],
     }

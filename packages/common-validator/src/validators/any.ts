@@ -1,5 +1,5 @@
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, Validator, type TransformedValidator } from '../base';
+import { ValidateResult, Validator } from '../base';
 
 export declare namespace AnyValidator {
   type Type =
@@ -7,23 +7,12 @@ export declare namespace AnyValidator {
 }
 
 export class AnyValidator<T = AnyValidator.Type> extends Validator<T> {
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
   declare public optional: () => AnyValidator<T | Validator.TOptional>;
   declare public required: () => AnyValidator<Exclude<T, Validator.TOptional>>;
   declare public nullable: () => AnyValidator<T | null>;
   declare public default: (
     anyValue: Validator.ParameterOrFn<T>,
   ) => AnyValidator<T | Validator.TDefault>;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => AnyValidator<T>;
 
   protected validateValue(value: any): ValidateResult.Any<any> {
     return ValidateResult.accept(value);

@@ -16,7 +16,7 @@ import sleep from 'sleep-promise';
 describe('refine()', () => {
   test('链式调用返回新实例', () => {
     const validator = new MockValidator();
-    const refined = validator['refine'](() => true);
+    const refined = validator.refine(() => true);
     expect(refined).toBeInstanceOf(MockValidator);
     expect(refined).not.toBe(validator);
   });
@@ -288,11 +288,11 @@ describe('refine()', () => {
   test('refine / transform 之后再 optional，空值不进入先前的后处理', async () => {
     let refined = false;
     const validator = new MockValidator()
-      ['refine']((value) => {
+      .refine((value) => {
         refined = true;
         return String(value).length > 0;
       })
-      ['transform'](() => 'CHANGED')
+      .transform(() => 'CHANGED')
       ['optional']();
     await expect(validator['validate'](undefined)).resolves.toStrictEqual(
       ValidateResult.accept(undefined),
@@ -688,6 +688,18 @@ describe('refine()', () => {
       ValidateResult.accept(null),
     );
     expect(nullSeen).toEqual([]);
+  });
+
+  test('strict 后 refine 能看到空串', async () => {
+    const seen: unknown[] = [];
+    const validator = new StringValidator().strict().refine((value) => {
+      seen.push(value);
+      return value === '';
+    });
+    await expect(validator['validate']('')).resolves.toStrictEqual(
+      ValidateResult.accept(''),
+    );
+    expect(seen).toEqual(['']);
   });
 
   test('allowEmptyString 后 refine 能看到空串', async () => {

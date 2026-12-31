@@ -57,6 +57,27 @@ describe('链式调用返回新的实例', () => {
   });
 });
 
+test('严格模式只接受 Date 实例', async () => {
+  const validator = new DateValidator().strict();
+  const now = new Date('2020-01-02T03:04:05.000Z');
+  await expect(validator['validate'](now)).resolves.toStrictEqual(
+    ValidateResult.accept(now),
+  );
+  await expect(
+    validator['validate'](now.toISOString(), '', 'LABEL'),
+  ).resolves.toMatchObject({
+    errors: ['LABEL必须为日期'],
+  });
+  await expect(validator['validate'](1711257956199, '', 'LABEL')).resolves.toMatchObject({
+    errors: ['LABEL必须为日期'],
+  });
+  await expect(
+    validator['validate'](new Date('invalid'), '', 'LABEL'),
+  ).resolves.toMatchObject({
+    errors: ['LABEL必须为日期'],
+  });
+});
+
 test('解析普通Date对象', async () => {
   const validator = new DateValidator();
   const now = new Date();

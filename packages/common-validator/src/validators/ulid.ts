@@ -1,11 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import {
-  ValidateResult,
-  BaseStringValidator,
-  Validator,
-  type TransformedValidator,
-} from '../base';
+import { ValidateResult, BaseStringValidator, Validator } from '../base';
 
 // 最大值：'7ZZZZZZZZZZZZZZZZZZZZZZZZZ'
 const pattern = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
@@ -17,23 +12,12 @@ export declare namespace UlidValidator {
 export class UlidValidator<T = string> extends BaseStringValidator<T> {
   declare protected config: UlidValidator.Options<T>;
 
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
   declare public optional: () => UlidValidator<T | Validator.TOptional>;
   declare public required: () => UlidValidator<Exclude<T, Validator.TOptional>>;
   declare public nullable: () => UlidValidator<T | null>;
   declare public default: (
     uuid: Validator.ParameterOrFn<T>,
   ) => UlidValidator<T | Validator.TDefault>;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => UlidValidator<T>;
 
   protected validateString(
     ulid: string,

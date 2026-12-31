@@ -52,6 +52,31 @@ test('数组仍把空字符串当成空值', async () => {
   ).resolves.toStrictEqual(ValidateResult.accept(undefined));
 });
 
+test('strict 下空字符串按数组类型拒绝', async () => {
+  const validator = new ArrayValidator().strict();
+  await expect(validator['validate']('', '', 'LABEL')).resolves.toMatchInlineSnapshot(`
+    {
+      "errors": [
+        "LABEL必须为数组",
+      ],
+    }
+  `);
+});
+
+test('strict 不改元素规则，空串元素仍按缺省处理', async () => {
+  const validator = rule.array(rule.string()).strict();
+  await expect(validator['validate']([''], '', 'LABEL')).resolves.toMatchObject({
+    errors: expect.any(Array),
+  });
+});
+
+test('deepStrict 下元素字符串接受空串', async () => {
+  const validator = rule.array(rule.string()).deepStrict();
+  await expect(validator['validate']([''])).resolves.toStrictEqual(
+    ValidateResult.accept(['']),
+  );
+});
+
 test('未指定元素类型时，允许传入混合数组', async () => {
   const validator = new ArrayValidator();
   const data = [1, 'abc', {}];
@@ -70,11 +95,63 @@ test('指定元素类型', async () => {
     {
       "errors": [
         "0必须为数组",
-        "1必须为数组",
         "2必须为数组",
       ],
     }
   `);
+  await expect(validator['validate'](['abc'])).resolves.toStrictEqual(
+    ValidateResult.accept([['abc']]),
+  );
+});
+
+describe('非严格模式拆字符串', () => {
+  test('按逗号拆开，并去掉分隔符两侧空白', async () => {
+    const validator = rule.array(rule.string());
+    await expect(validator['validate']('a, b,c')).resolves.toStrictEqual(
+      ValidateResult.accept(['a', 'b', 'c']),
+    );
+  });
+
+  test('没有逗号的字符串收成单元素数组', async () => {
+    const validator = rule.array(rule.string());
+    await expect(validator['validate']('a')).resolves.toStrictEqual(
+      ValidateResult.accept(['a']),
+    );
+  });
+
+  test('拆开后再走元素校验', async () => {
+    const validator = rule.array(rule.int());
+    await expect(validator['validate']('1, 2')).resolves.toStrictEqual(
+      ValidateResult.accept([1, 2]),
+    );
+  });
+
+  test('已经是数组时不拆元素里的逗号', async () => {
+    const validator = rule.array(rule.string());
+    await expect(validator['validate'](['a,b'])).resolves.toStrictEqual(
+      ValidateResult.accept(['a,b']),
+    );
+  });
+
+  test('非字符串的非数组仍然拒绝', async () => {
+    const validator = rule.array(rule.string());
+    await expect(validator['validate'](1, '', 'LABEL')).resolves.toMatchObject({
+      errors: ['LABEL必须为数组'],
+    });
+    await expect(validator['validate']({ a: 1 }, '', 'LABEL')).resolves.toMatchObject({
+      errors: ['LABEL必须为数组'],
+    });
+  });
+
+  test('严格模式不拆字符串', async () => {
+    const validator = rule.array(rule.string()).strict();
+    await expect(validator['validate'](['a', 'b'])).resolves.toStrictEqual(
+      ValidateResult.accept(['a', 'b']),
+    );
+    await expect(validator['validate']('a,b', '', 'LABEL')).resolves.toMatchObject({
+      errors: ['LABEL必须为数组'],
+    });
+  });
 });
 
 describe('强制转换', () => {
@@ -98,6 +175,18 @@ describe('强制转换', () => {
       ValidateResult.accept(['a,bcd,c']),
     );
   });
+
+  test('separator 模式遇到非字符串仍拒绝', async () => {
+    const validator = new ArrayValidator().forceToArray('separator');
+    await expect(validator['validate'](1, '', 'LABEL')).resolves.toMatchObject({
+      errors: ['LABEL必须为数组'],
+    });
+  });
+});
+
+test('nested 在未指定元素规则时为空', () => {
+  expect(new ArrayValidator()['nested']()).toEqual([]);
+  expect(rule.array(rule.string())['nested']()).toHaveLength(1);
 });
 
 describe('长度', () => {

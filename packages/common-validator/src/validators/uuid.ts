@@ -1,11 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import {
-  ValidateResult,
-  BaseStringValidator,
-  Validator,
-  type TransformedValidator,
-} from '../base';
+import { ValidateResult, BaseStringValidator, Validator } from '../base';
 
 export declare namespace UuidValidator {
   export type Version = (typeof UuidValidator.versions)[number];
@@ -48,10 +43,6 @@ export class UuidValidator<T = string> extends BaseStringValidator<T> {
     this.config.uuidVersion = [...new Set(versions)];
   }
 
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
   declare public optional: () => UuidValidator<T | Validator.TOptional>;
   declare public required: () => UuidValidator<Exclude<T, Validator.TOptional>>;
   declare public nullable: () => UuidValidator<T | null>;
@@ -59,16 +50,6 @@ export class UuidValidator<T = string> extends BaseStringValidator<T> {
   declare public default: (
     uuid: Validator.ParameterOrFn<T>,
   ) => UuidValidator<T | Validator.TDefault>;
-
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => UuidValidator<T>;
-
-  declare public match: (pattern: RegExp) => this;
 
   protected validateString(
     uuid: string,

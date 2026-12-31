@@ -1,12 +1,12 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, Validator, type TransformedValidator } from '../base';
+import { ValidateResult, Validator } from '../base';
 import { toDocument } from '../api/to-document';
 import { CombinatorValidator } from './combinator';
 
 export declare namespace AnyOfValidator {
   export interface Options<T> extends Validator.Options<T> {
-    validators: Validator[];
+    validators: Validator<any>[];
   }
 }
 
@@ -16,22 +16,11 @@ export class AnyOfValidator<
 > extends CombinatorValidator<T> {
   declare protected config: AnyOfValidator.Options<T>;
 
-  constructor(validators: [Validator, ...Validator[]]) {
+  constructor(validators: [Validator<any>, ...Validator<any>[]]) {
     super();
     this.config.validators = validators;
   }
 
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => AnyOfValidator<T, Members>;
   declare public optional: () => AnyOfValidator<T | Validator.TOptional, Members>;
   declare public required: () => AnyOfValidator<Exclude<T, Validator.TOptional>, Members>;
   declare public nullable: () => AnyOfValidator<T | null, Members>;

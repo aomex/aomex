@@ -63,6 +63,16 @@ const validator = new TargetValidator('md5');
   expectType<TargetValidator<DefaultType>>(v);
 }
 
+// 基类公开的 trim / length / match，Infer 不变
+{
+  const trimmed = validator.trim();
+  expectType<TargetValidator<DefaultType>>(trimmed);
+  const sized = validator.length({ min: 32 });
+  expectType<TargetValidator<DefaultType>>(sized);
+  const matched = validator.match(/^[a-f0-9]+$/);
+  expectType<TargetValidator<DefaultType>>(matched);
+}
+
 // 非法算法由类型拦截
 {
   // @ts-expect-error

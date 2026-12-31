@@ -434,7 +434,7 @@ type PrettifyLeaf =
  */
 export type PrettifyValue<T> = 0 extends 1 & T
   ? T
-  : T extends Validator
+  : T extends Validator<infer _>
     ? T
     : T extends ValidatorSchema<any>
       ? T

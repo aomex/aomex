@@ -64,14 +64,14 @@ type SchemasOf<M extends AnyModel> = M extends {
     : never
   : FieldsOf<M>;
 
-type Optionalize<V extends Validator> = V extends { optional: () => infer R }
-  ? R extends Validator
+type Optionalize<V extends Validator<any>> = V extends { optional: () => infer R }
+  ? R extends Validator<any>
     ? R
     : V
   : V;
 
-type Nullize<V extends Validator> = V extends { nullable: () => infer R }
-  ? R extends Validator
+type Nullize<V extends Validator<any>> = V extends { nullable: () => infer R }
+  ? R extends Validator<any>
     ? R
     : V
   : V;
@@ -80,13 +80,13 @@ type FlagsOf<T> = T extends AnyField ? T['_flags'] : FieldFlags;
 type ValueOf<T> = T extends AnyField ? T['_type'] : never;
 type KindOf<T> = T extends AnyField ? T['kind'] : never;
 
-type ApplyInputFlags<V extends Validator, Flags> = Flags extends { nullable: true }
+type ApplyInputFlags<V extends Validator<any>, Flags> = Flags extends { nullable: true }
   ? Nullize<Optionalize<V>>
   : Flags extends { optional: true } | { hasDefault: true }
     ? Optionalize<V>
     : V;
 
-type ApplyOutputFlags<V extends Validator, Flags> = Flags extends { nullable: true }
+type ApplyOutputFlags<V extends Validator<any>, Flags> = Flags extends { nullable: true }
   ? Flags extends { optional: true }
     ? Flags extends { hasDefault: true }
       ? Nullize<V>

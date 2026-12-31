@@ -48,16 +48,15 @@ test('获取文档', () => {
         {
           "items": {
             "example": "922337203685475807",
-            "format": "int64",
-            "type": "integer",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": "string",
           },
           "type": "array",
         },
         {
           "example": "922337203685475807",
-          "format": "int64",
-          "minimum": 10,
-          "type": "integer",
+          "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": "string",
         },
       ],
     }
@@ -155,6 +154,20 @@ test('可选的对象组合拒绝空串', async () => {
       ],
     }
   `);
+});
+
+test('strict 不改子规则，空串仍按缺省处理', async () => {
+  const validator = new AllOfValidator([new StringValidator()]).strict();
+  await expect(validator['validate']('', '', 'LABEL')).resolves.toMatchObject({
+    errors: expect.any(Array),
+  });
+});
+
+test('deepStrict 下字符串规则接受空串', async () => {
+  const validator = new AllOfValidator([new StringValidator()]).deepStrict();
+  await expect(validator['validate']('')).resolves.toStrictEqual(
+    ValidateResult.accept(''),
+  );
 });
 
 test('子规则接受的空串和 null 不会被 optional / default 吞掉', async () => {

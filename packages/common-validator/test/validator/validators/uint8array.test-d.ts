@@ -69,10 +69,17 @@ const validator = new TargetValidator();
   expectType<TargetValidator<DefaultType>>(v);
 }
 
-// hex转换
+// 严格模式：只接受 Uint8Array，Infer 不变
 {
-  const v = validator.parseFrom('hex');
+  const v = validator.strict();
   expectType<TargetValidator<DefaultType>>(v);
+  expectType<TypeEqual<DefaultType, Validator.Infer<typeof v>>>(true);
+}
+
+// parseFrom 已移除
+{
+  // @ts-expect-error 非严格模式自动从 hex / base64 还原，不再暴露 parseFrom
+  validator.parseFrom('hex');
 }
 
 // 非法默认值

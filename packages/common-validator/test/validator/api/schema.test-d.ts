@@ -365,6 +365,54 @@ const userSchema = schema({
   userSchema.extend('name');
 }
 
+// strict / deepStrict：字段类型与 Infer 不变，可继续派生
+{
+  const shallowUser = userSchema.strict();
+  expectType<
+    TypeEqual<Validator.Infer<typeof shallowUser>, Validator.Infer<typeof userSchema>>
+  >(true);
+  const strictUser = userSchema.deepStrict();
+  expectType<
+    TypeEqual<Validator.Infer<typeof strictUser>, Validator.Infer<typeof userSchema>>
+  >(true);
+  type StrictRules = typeof strictUser extends ValidatorSchema<infer R> ? R : never;
+  type SourceRules = typeof userSchema extends ValidatorSchema<infer R> ? R : never;
+  expectType<TypeEqual<StrictRules, SourceRules>>(true);
+  expectType<TypeEqual<StrictRules['id'], IntValidator>>(true);
+  expectType<TypeEqual<StrictRules['name'], StringValidator>>(true);
+  expectType<TypeEqual<StrictRules['age'], IntValidator<number | Validator.TOptional>>>(
+    true,
+  );
+
+  const loose = userSchema.strict(false);
+  expectType<
+    TypeEqual<Validator.Infer<typeof loose>, Validator.Infer<typeof userSchema>>
+  >(true);
+  const deepLoose = userSchema.deepStrict(false);
+  expectType<
+    TypeEqual<Validator.Infer<typeof deepLoose>, Validator.Infer<typeof userSchema>>
+  >(true);
+  const chained = userSchema.strict().partial('name');
+  expectType<
+    TypeEqual<
+      {
+        id: number;
+        email: string;
+        profile: { bio: string };
+      } & {
+        age?: number | undefined;
+        name?: string | undefined;
+      },
+      Validator.Infer<typeof chained>
+    >
+  >(true);
+
+  // @ts-expect-error strict 只接受 boolean
+  userSchema.strict('yes');
+  // @ts-expect-error deepStrict 只接受 boolean
+  userSchema.deepStrict('yes');
+}
+
 // partial：全部字段
 {
   const patched = userSchema.partial();

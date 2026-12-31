@@ -16,6 +16,36 @@ test('只允许整数', async () => {
   `);
 });
 
+test('非严格模式下空字符串是空值', async () => {
+  const validator = new IntValidator();
+  await expect(validator['validate']('', '', 'LABEL')).resolves.toMatchInlineSnapshot(`
+    {
+      "errors": [
+        "LABEL为必填项",
+      ],
+    }
+  `);
+});
+
+test('strict 下空字符串按类型错误拒绝', async () => {
+  const validator = new IntValidator().strict();
+  await expect(validator['validate']('', '', 'LABEL')).resolves.toMatchInlineSnapshot(`
+    {
+      "errors": [
+        "LABEL必须为数字",
+      ],
+    }
+  `);
+  await expect(validator.optional()['validate']('', '', 'LABEL')).resolves
+    .toMatchInlineSnapshot(`
+    {
+      "errors": [
+        "LABEL必须为数字",
+      ],
+    }
+  `);
+});
+
 test('获取文档', () => {
   expect(new IntValidator()['toDocument']()).toMatchInlineSnapshot(`
     {

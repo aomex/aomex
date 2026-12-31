@@ -1,6 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, Validator, type TransformedValidator } from '../base';
+import { ValidateResult, Validator } from '../base';
 
 /** JSON 可序列化的字面量：`string` / `number` / `boolean` / `null`（不含 `NaN` / `Infinity`） */
 export type LiteralValue = string | number | boolean | null;
@@ -34,28 +34,18 @@ export class LiteralValidator<const T = never> extends Validator<T> {
     }
   }
 
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
   declare public optional: () => LiteralValidator<T | Validator.TOptional>;
   declare public required: () => LiteralValidator<Exclude<T, Validator.TOptional>>;
   declare public nullable: () => LiteralValidator<T | null>;
   declare public default: (
     value: Validator.ParameterOrFn<T>,
   ) => LiteralValidator<T | Validator.TDefault>;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => LiteralValidator<T>;
 
   declare protected copy: () => LiteralValidator<T>;
 
   /**
-   * 字面量为 `''` 时，空字符串是合法取值，不能再被基类当成「空值」吞掉。
+   * 字面量为 `''` 时，空字符串是合法取值。
+   * 非严格模式下基类会把 `''` 当成缺省，这里必须单独放行。
    */
   protected override isEmpty(value: any): boolean {
     if (this.config.value === '' && value === '') return false;

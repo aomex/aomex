@@ -69,6 +69,13 @@ const validator = new TargetValidator();
   expectType<TargetValidator<DefaultType>>(v);
 }
 
+// 严格模式：基类公开，Infer 不变
+{
+  const v = validator.strict();
+  expectType<TargetValidator<DefaultType>>(v);
+  expectType<TypeEqual<DefaultType, Validator.Infer<typeof v>>>(true);
+}
+
 // 长度
 {
   const v1 = validator.length(2);
@@ -77,18 +84,26 @@ const validator = new TargetValidator();
   expectType<TargetValidator<DefaultType>>(v2);
   const v3 = validator.length({ max: 3, min: 2 });
   expectType<TargetValidator<DefaultType>>(v3);
+  // @ts-expect-error length 不接受字符串
+  validator.length('2');
 }
 
 // 修剪空格
 {
   const v1 = validator.trim();
   expectType<TargetValidator<DefaultType>>(v1);
+  const v2 = validator.trim(false);
+  expectType<TargetValidator<DefaultType>>(v2);
+  // @ts-expect-error trim 只接受 boolean
+  validator.trim('yes');
 }
 
 // 匹配正则
 {
   const v1 = validator.match(/x/);
   expectType<TargetValidator<DefaultType>>(v1);
+  // @ts-expect-error match 必须传入正则
+  validator.match('x');
 }
 
 // 允许空字符串

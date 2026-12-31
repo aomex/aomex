@@ -5,12 +5,6 @@ import { describe } from 'node:test';
 describe('链式调用返回新的实例', () => {
   const validator = new ObjectValidator();
 
-  test('parseFromString', () => {
-    const v1 = validator.parseFromString();
-    expect(v1).toBeInstanceOf(ObjectValidator);
-    expect(v1).not.toBe(validator);
-  });
-
   test('additional', () => {
     const v1 = validator.additional();
     expect(v1).toBeInstanceOf(ObjectValidator);
@@ -32,6 +26,40 @@ test('对象仍把空字符串当成空值', async () => {
   );
   await expect(validator['default']({})['validate']('')).resolves.toStrictEqual(
     ValidateResult.accept({}),
+  );
+});
+
+test('strict 下空字符串按对象类型拒绝', async () => {
+  const validator = new ObjectValidator().strict();
+  await expect(validator['validate']('', '', 'LABEL')).resolves.toMatchInlineSnapshot(`
+    {
+      "errors": [
+        "LABEL必须为对象",
+      ],
+    }
+  `);
+});
+
+test('strict 不改子规则，嵌套空串仍按缺省处理', async () => {
+  const validator = new ObjectValidator({ name: rule.string() }).strict();
+  await expect(validator['validate']({ name: '' }, '', 'LABEL')).resolves.toMatchObject({
+    errors: expect.any(Array),
+  });
+});
+
+test('deepStrict 下嵌套字符串接受空串', async () => {
+  const validator = new ObjectValidator({ name: rule.string() }).deepStrict();
+  await expect(validator['validate']({ name: '' })).resolves.toStrictEqual(
+    ValidateResult.accept({ name: '' }),
+  );
+});
+
+test('deepStrict 下 additional 字符串接受空串', async () => {
+  const validator = new ObjectValidator()
+    .additional({ value: rule.string() })
+    .deepStrict();
+  await expect(validator['validate']({ nick: '' })).resolves.toStrictEqual(
+    ValidateResult.accept({ nick: '' }),
   );
 });
 
@@ -99,7 +127,7 @@ describe('解析字符串', () => {
     `);
   });
 
-  test('严格模式，默认不从字符串恢复', async () => {
+  test('严格模式，不从字符串恢复', async () => {
     const validator = new ObjectValidator().strict();
     const data = { key: 'value' };
     const result = await validator['validate'](JSON.stringify(data), '', 'LABEL');
@@ -110,13 +138,6 @@ describe('解析字符串', () => {
         ],
       }
     `);
-  });
-
-  test('严格模式，允许手动指定从字符串恢复', async () => {
-    const validator = new ObjectValidator().strict().parseFromString();
-    const data = { key: 'value' };
-    const result = await validator['validate'](JSON.stringify(data));
-    expect(result).toStrictEqual(ValidateResult.accept(data));
   });
 });
 
@@ -186,6 +207,20 @@ describe('保留属性', () => {
     const result = await validator['validate'](data);
     expect(result).toStrictEqual(ValidateResult.accept({ baz: true }));
   });
+
+  test('开放对象丢掉危险键', async () => {
+    const validator = new ObjectValidator();
+    const data = JSON.parse('{"id":1,"__proto__":{"polluted":true},"constructor":1}');
+    const result = await validator['validate'](data);
+    expect(result).toStrictEqual(ValidateResult.accept({ id: 1 }));
+  });
+
+  test('additional 动态键也丢掉危险键', async () => {
+    const validator = new ObjectValidator({ id: rule.int() }).additional();
+    const data = JSON.parse('{"id":1,"blob":"YQ==","constructor":1,"prototype":2}');
+    const result = await validator['validate'](data);
+    expect(result).toStrictEqual(ValidateResult.accept({ id: 1, blob: 'YQ==' }));
+  });
 });
 
 test('获取文档', () => {
@@ -214,6 +249,28 @@ test('获取文档', () => {
           "type": "object",
         },
         "my_key2": {
+          "additionalProperties": true,
+          "type": "object",
+        },
+      },
+      "required": [
+        "my_key1",
+      ],
+      "type": "object",
+    }
+  `);
+
+  expect(
+    new ObjectValidator({
+      my_key1: new ObjectValidator(),
+    })
+      .additional({ key: /^x/ })
+      ['toDocument'](),
+  ).toMatchInlineSnapshot(`
+    {
+      "additionalProperties": true,
+      "properties": {
+        "my_key1": {
           "additionalProperties": true,
           "type": "object",
         },

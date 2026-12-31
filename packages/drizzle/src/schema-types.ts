@@ -115,20 +115,20 @@ type BaseColumnValidator<TColumn extends Column> =
                     : JsonColumnValidator<TColumn>;
 
 type WithNullable<
-  TValidator extends Validator,
+  TValidator extends Validator<any>,
   TColumn extends Column,
 > = TColumn['_']['notNull'] extends true
   ? TValidator
   : TValidator extends { nullable: () => infer TNext }
-    ? TNext extends Validator
+    ? TNext extends Validator<any>
       ? TNext
       : TValidator
     : TValidator;
 
-type WithOptional<TValidator extends Validator> = TValidator extends {
+type WithOptional<TValidator extends Validator<any>> = TValidator extends {
   optional: () => infer TNext;
 }
-  ? TNext extends Validator
+  ? TNext extends Validator<any>
     ? TNext
     : TValidator
   : TValidator;

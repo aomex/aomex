@@ -25,7 +25,7 @@ import {
  * 组合分支的个数取较大值；`array` 的个数用自身 `length.max`。
  */
 const getFileQuota = (
-  validator: Validator,
+  validator: Validator<any>,
 ): { maxFiles: number; maxSize?: number } | null => {
   if (validator instanceof FileValidator) {
     const maxSize = validator['config'].maxSize;
@@ -143,7 +143,7 @@ const mergeBranchUploadOptions = (
  * 其余有 `nested()` 子节点就展开，包括 `array` / `oneOf` / `anyOf` / `allOf`。
  * `oneOf` / `anyOf` / `array` 个数取较大值，`allOf` 个数相加。
  */
-const getRootUploadOptions = (validator: Validator): EnsureBodyOptions => {
+const getRootUploadOptions = (validator: Validator<any>): EnsureBodyOptions => {
   if (validator instanceof ObjectValidator) {
     return getObjectUploadOptions(validator);
   }

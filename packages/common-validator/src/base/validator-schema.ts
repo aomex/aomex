@@ -10,7 +10,7 @@ type HasPublicRequired = { required: () => any };
 
 type PartialRules<T> = {
   [K in keyof T]: T[K] extends { optional: () => infer R }
-    ? R extends Validator
+    ? R extends Validator<any>
       ? R
       : never
     : never;
@@ -18,7 +18,7 @@ type PartialRules<T> = {
 
 type RequiredRules<T> = {
   [K in keyof T]: T[K] extends { required: () => infer R }
-    ? R extends Validator
+    ? R extends Validator<any>
       ? R
       : never
     : never;
@@ -43,7 +43,7 @@ export class ValidatorSchema<T extends Record<string, Validator<any>>> {
   constructor(
     protected readonly rules: T,
     /**
-     * 可选的 OpenAPI 具名组件名；`pick` / `omit` / `extend` / `partial` / `required` 不会带上该名称
+     * 可选的 OpenAPI 具名组件名；`pick` / `omit` / `extend` / `partial` / `required` / `strict` / `deepStrict` 不会带上该名称
      */
     protected readonly name?: string,
   ) {}
@@ -72,7 +72,7 @@ export class ValidatorSchema<T extends Record<string, Validator<any>>> {
   pick<K extends keyof T>(...keys: K[]): ValidatorSchema<Pick<T, K>>;
   pick<K extends keyof T>(keys: readonly K[]): ValidatorSchema<Pick<T, K>>;
   pick(...keys: string[] | [readonly string[]]): any {
-    const next: Record<string, Validator> = {};
+    const next: Record<string, Validator<any>> = {};
     for (const key of normalizeKeys(keys)) {
       const validator = this.rules[key];
       if (validator) next[key] = validator;
@@ -92,7 +92,7 @@ export class ValidatorSchema<T extends Record<string, Validator<any>>> {
   omit<K extends keyof T>(keys: readonly K[]): ValidatorSchema<Omit<T, K>>;
   omit(...keys: string[] | [readonly string[]]): any {
     const excluded = new Set(normalizeKeys(keys));
-    const next: Record<string, Validator> = {};
+    const next: Record<string, Validator<any>> = {};
     for (const key of Object.keys(this.rules)) {
       if (excluded.has(key)) continue;
       const validator = this.rules[key];
@@ -111,14 +111,14 @@ export class ValidatorSchema<T extends Record<string, Validator<any>>> {
    * userSchema.extend('name', (v) => v.trim());
    * ```
    */
-  extend<K extends keyof T & string, R extends Validator>(
+  extend<K extends keyof T & string, R extends Validator<any>>(
     key: K,
     map: (validator: T[K]) => R,
   ): ValidatorSchema<Omit<T, K> & { [P in K]: R }>;
   extend<U extends { [K in keyof U]: ValidatorToken }>(
     fields: U & object,
   ): ValidatorSchema<Omit<T, keyof U> & NormalizeFieldTable<U>>;
-  extend<U extends { [K in keyof U]: Validator }>(
+  extend<U extends { [K in keyof U]: Validator<any> }>(
     other: ValidatorSchema<U>,
   ): ValidatorSchema<Omit<T, keyof U> & { [K in keyof U]: U[K] }>;
   extend(
@@ -189,15 +189,42 @@ export class ValidatorSchema<T extends Record<string, Validator<any>>> {
   }
 
   /**
+   * 把全部顶层字段设为严格模式。子规则不受影响。
+   * 严格模式下 `''` 算已给出的值。不改变字段类型。默认开启；传入 `false` 关闭。
+   */
+  strict(is: boolean = true): ValidatorSchema<T> {
+    return this.mapStrict(is, false);
+  }
+
+  /**
+   * 把全部字段（含嵌套规则）统一设为严格模式。
+   * 严格模式下 `''` 算已给出的值。不改变字段类型。默认开启；传入 `false` 关闭。
+   */
+  deepStrict(is: boolean = true): ValidatorSchema<T> {
+    return this.mapStrict(is, true);
+  }
+
+  protected mapStrict(is: boolean, deep: boolean): ValidatorSchema<T> {
+    const next: Record<string, Validator<any>> = {};
+    for (const key of Object.keys(this.rules)) {
+      const validator = this.rules[key];
+      if (validator) {
+        next[key] = deep ? validator.deepStrict(is) : validator.strict(is);
+      }
+    }
+    return new ValidatorSchema(next) as ValidatorSchema<T>;
+  }
+
+  /**
    * 无参（rest 长度为 0）表示全部字段。
    * 必须在 normalizeKeys 之前判断：`fn([])` 的 rest 长度是 1，解包后才变成空数组。
    */
   protected mapSelected(
     keys: string[] | [readonly string[]],
-    map: (validator: Validator) => Validator,
+    map: (validator: Validator<any>) => Validator<any>,
   ) {
     const targets = keys.length === 0 ? Object.keys(this.rules) : normalizeKeys(keys);
-    const next: Record<string, Validator> = { ...this.rules };
+    const next: Record<string, Validator<any>> = { ...this.rules };
     for (const key of targets) {
       const validator = this.rules[key];
       if (validator) next[key] = map(validator);

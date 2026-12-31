@@ -36,6 +36,16 @@ test('宽松模式下，字符串允许与数字对比', async () => {
   );
 });
 
+test('宽松模式下，数字字符串不在范围内仍拒绝', async () => {
+  const validator = new EnumValidator([1, 2, 3]);
+  await expect(validator['validate']('4', '', 'LABEL')).resolves.toMatchObject({
+    errors: ['LABEL不在枚举范围'],
+  });
+  await expect(validator['validate']('abc', '', 'LABEL')).resolves.toMatchObject({
+    errors: ['LABEL不在枚举范围'],
+  });
+});
+
 test('严格模式下，字符串不允许与数字对比', async () => {
   const validator = new EnumValidator(['1', 2, 3]).strict();
   await expect(validator['validate']('2', '', 'LABEL')).resolves.toMatchInlineSnapshot(`

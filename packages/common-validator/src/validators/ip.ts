@@ -1,11 +1,6 @@
 import { isIP, isIPv4, isIPv6 } from 'node:net';
 import type { OpenAPI } from '@aomex/internal-tools';
-import {
-  ValidateResult,
-  BaseStringValidator,
-  Validator,
-  type TransformedValidator,
-} from '../base';
+import { ValidateResult, BaseStringValidator, Validator } from '../base';
 import { i18n } from '../i18n';
 
 export declare namespace IpValidator {
@@ -24,25 +19,12 @@ export class IpValidator<T = string> extends BaseStringValidator<T> {
     this.config.ipVersion = [...new Set(version)];
   }
 
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
   declare public optional: () => IpValidator<T | Validator.TOptional>;
   declare public required: () => IpValidator<Exclude<T, Validator.TOptional>>;
   declare public nullable: () => IpValidator<T | null>;
   declare public default: (
     ip: Validator.ParameterOrFn<T>,
   ) => IpValidator<T | Validator.TDefault>;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => IpValidator<T>;
-
-  declare public match: (pattern: RegExp) => this;
 
   protected validateString(
     ip: string,

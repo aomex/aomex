@@ -68,3 +68,12 @@ const validator = new TargetValidator();
   const v1 = validator.match(/x/);
   expectType<TargetValidator<DefaultType>>(v1);
 }
+
+// 基类公开的 trim / length，Infer 不变
+{
+  const trimmed = validator.trim();
+  expectType<TargetValidator<DefaultType>>(trimmed);
+  const sized = validator.length({ min: 3, max: 64 });
+  expectType<TargetValidator<DefaultType>>(sized);
+  expectType<TypeEqual<DefaultType, Validator.Infer<typeof sized>>>(true);
+}

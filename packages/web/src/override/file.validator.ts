@@ -1,13 +1,7 @@
 import { PersistentFile, File as InternalFile } from 'formidable';
 import { fileTypeFromFile } from 'file-type';
 import mimeTypes from 'mime-types';
-import {
-  Validator,
-  type TransformedValidator,
-  ValidateResult,
-  OpenAPI,
-  Rule,
-} from '@aomex/common';
+import { Validator, ValidateResult, OpenAPI, Rule } from '@aomex/common';
 import { bytes } from '@aomex/internal-tools';
 import typeIs from 'type-is';
 import { i18n } from '../i18n';
@@ -38,16 +32,8 @@ export declare namespace FileValidator {
 export class FileValidator<T = FileValidator.FormidableFile> extends Validator<T> {
   declare protected config: FileValidator.Options<T>;
 
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
   declare public optional: () => FileValidator<T | Validator.TOptional>;
   declare public required: () => FileValidator<Exclude<T, Validator.TOptional>>;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-
   /**
    * 允许的最大体积
    *

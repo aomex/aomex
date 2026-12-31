@@ -22,32 +22,38 @@ export abstract class BaseStringValidator<T = string> extends Validator<T> {
   /**
    * 删除两边空格后再进行验证
    */
-  protected trim(is: boolean = true): this {
+  public trim(is: boolean = true): this {
     const validator = this.copy();
     validator.config.trim = is;
     return validator as this;
   }
 
-  protected length(exactLength: number): this;
-  protected length(range: BaseStringValidator.LengthRange): this;
-  protected length(data: number | BaseStringValidator.LengthRange) {
+  public length(exactLength: number): this;
+  public length(range: BaseStringValidator.LengthRange): this;
+  public length(data: number | BaseStringValidator.LengthRange) {
     const validator = this.copy();
     validator.config.lengthRange =
       typeof data === 'number' ? { min: data, max: data } : data;
     return validator;
   }
 
-  protected match(pattern: RegExp): this {
+  public match(pattern: RegExp): this {
     const validator = this.copy();
     validator.config.pattern = pattern;
     return validator as this;
   }
 
   protected override isEmpty(value: any): boolean {
-    if (value !== '' && super.isEmpty(value)) return true;
-    if (typeof value !== 'string') return false;
-    if (value === '' || this.getTrimValue(value) === '') return true;
-    return false;
+    // 非严格模式：`''` 以及 trim 后变空的空白都算缺省。
+    // 严格模式下这些都是已给出的字符串，交给基类判断 `undefined` / `null`。
+    if (
+      !this.config.strict &&
+      typeof value === 'string' &&
+      this.getTrimValue(value) === ''
+    ) {
+      return true;
+    }
+    return super.isEmpty(value);
   }
 
   protected getTrimValue(value: string) {

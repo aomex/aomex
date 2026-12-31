@@ -1,6 +1,6 @@
 import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
-import { ValidateResult, Validator, type TransformedValidator } from '../base';
+import { ValidateResult, Validator } from '../base';
 
 /**
  * TS enum / 枚举风格对象（值仅为 string | number）
@@ -70,23 +70,12 @@ export class EnumValidator<const T = never> extends Validator<T> {
    * - 枚举中包含布尔值时，如果传递的值为字符串类型，则不再转换为布尔值后再对比
    */
   declare public strict: (is?: boolean) => this;
-  declare public docs: (
-    docs: Validator.PartialOpenAPISchema,
-    mode?: Validator.DocumentMergeMode,
-  ) => this;
   declare public optional: () => EnumValidator<T | Validator.TOptional>;
   declare public required: () => EnumValidator<Exclude<T, Validator.TOptional>>;
   declare public nullable: () => EnumValidator<T | null>;
   declare public default: (
     value: Validator.ParameterOrFn<T>,
   ) => EnumValidator<T | Validator.TDefault>;
-  declare public transform: <T1>(
-    fn: Validator.TransformFn<T, T1>,
-  ) => TransformedValidator<T1>;
-  declare public refine: (
-    check: Validator.RefineCheck<T>,
-    message?: Validator.RefineMessage<T>,
-  ) => EnumValidator<T>;
 
   /**
    * 只保留指定枚举值，得到新的枚举验证器（保留 optional / nullable / default）。
