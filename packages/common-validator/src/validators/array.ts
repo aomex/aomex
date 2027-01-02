@@ -30,7 +30,7 @@ export declare namespace ArrayValidator {
 /** 非严格模式与 `forceToArray('separator')` 的默认分隔符 */
 const defaultSeparator = /\s*,\s*/;
 
-export class ArrayValidator<T = unknown[], Item = undefined> extends Validator<T> {
+export class ArrayValidator<T = unknown[]> extends Validator<T> {
   declare protected config: ArrayValidator.Options<T>;
 
   constructor(validator?: Validator<any>) {
@@ -39,12 +39,12 @@ export class ArrayValidator<T = unknown[], Item = undefined> extends Validator<T
     this.config.lengthRange = {};
   }
 
-  declare public optional: () => ArrayValidator<T | Validator.TOptional, Item>;
-  declare public required: () => ArrayValidator<Exclude<T, Validator.TOptional>, Item>;
-  declare public nullable: () => ArrayValidator<T | null, Item>;
+  declare public optional: () => ArrayValidator<T | Validator.TOptional>;
+  declare public required: () => ArrayValidator<Exclude<T, Validator.TOptional>>;
+  declare public nullable: () => ArrayValidator<T | null>;
   declare public default: (
     array: Validator.ParameterOrFn<T>,
-  ) => ArrayValidator<T | Validator.TDefault, Item>;
+  ) => ArrayValidator<T | Validator.TDefault>;
 
   /**
    * 开启严格模式后：
@@ -69,12 +69,12 @@ export class ArrayValidator<T = unknown[], Item = undefined> extends Validator<T
    *
    * @param separator 分割符号，默认值：`new RegExp('\\s*,\\s*')`
    */
-  forceToArray(mode: 'separator', separator?: string | RegExp): ArrayValidator<T, Item>;
-  forceToArray(mode: 'block'): ArrayValidator<T, Item>;
+  forceToArray(mode: 'separator', separator?: string | RegExp): ArrayValidator<T>;
+  forceToArray(mode: 'block'): ArrayValidator<T>;
   forceToArray(
     mode: 'separator' | 'block',
     separator?: string | RegExp,
-  ): ArrayValidator<T, Item> {
+  ): ArrayValidator<T> {
     const validator = this.copy();
     validator.config.force = { mode, separator };
     return validator;
@@ -209,7 +209,7 @@ export class ArrayValidator<T = unknown[], Item = undefined> extends Validator<T
     return ValidateResult.accept(items);
   }
 
-  declare protected copy: () => ArrayValidator<T, Item>;
+  declare protected copy: () => ArrayValidator<T>;
 
   protected override nested(): Validator[] {
     const { itemValidator } = this.config;

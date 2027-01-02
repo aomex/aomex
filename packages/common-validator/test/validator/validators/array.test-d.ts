@@ -80,8 +80,6 @@ const validator = new TargetValidator();
   const list = rule.array(item);
   const refined = list.refine((value) => value.length > 0);
   expectType<TypeEqual<string[], Validator.Infer<typeof refined>>>(true);
-  type Item = typeof refined extends TargetValidator<any, infer I> ? I : never;
-  expectType<TypeEqual<Item, typeof item>>(true);
 }
 
 // 强制转换

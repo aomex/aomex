@@ -10,10 +10,7 @@ export declare namespace AnyOfValidator {
   }
 }
 
-export class AnyOfValidator<
-  T = never,
-  Members = undefined,
-> extends CombinatorValidator<T> {
+export class AnyOfValidator<T = never> extends CombinatorValidator<T> {
   declare protected config: AnyOfValidator.Options<T>;
 
   constructor(validators: [Validator<any>, ...Validator<any>[]]) {
@@ -21,9 +18,9 @@ export class AnyOfValidator<
     this.config.validators = validators;
   }
 
-  declare public optional: () => AnyOfValidator<T | Validator.TOptional, Members>;
-  declare public required: () => AnyOfValidator<Exclude<T, Validator.TOptional>, Members>;
-  declare public nullable: () => AnyOfValidator<T | null, Members>;
+  declare public optional: () => AnyOfValidator<T | Validator.TOptional>;
+  declare public required: () => AnyOfValidator<Exclude<T, Validator.TOptional>>;
+  declare public nullable: () => AnyOfValidator<T | null>;
 
   protected async validateValue(
     value: any,

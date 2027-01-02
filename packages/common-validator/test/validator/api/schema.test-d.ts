@@ -4,7 +4,6 @@ import {
   ValidatorSchema,
   rule,
   ObjectValidator,
-  ArrayValidator,
   Validator,
   IntValidator,
   StringValidator,
@@ -807,9 +806,6 @@ const userSchema = schema({
     >
   >(true);
   expectType<TypeEqual<ObjectValidator, typeof obj>>(false);
-  type Props = typeof obj extends ObjectValidator<any, infer P> ? P : never;
-  expectType<TypeEqual<Props['id'], IntValidator<number>>>(true);
-  expectType<TypeEqual<Props['name'], StringValidator<string>>>(true);
   expectType<TypeEqual<Validator, typeof obj>>(false);
   expectType<TypeEqual<Validator.Infer<typeof obj>, Validator.Infer<typeof userSchema>>>(
     true,
@@ -824,9 +820,6 @@ const userSchema = schema({
 
   const list = rule.array(userSchema.pick('id'));
   expectType<TypeEqual<Validator.Infer<typeof list>, { id: number }[]>>(true);
-  type ListItem = typeof list extends ArrayValidator<any, infer I> ? I : never;
-  type ListProps = ListItem extends ObjectValidator<any, infer P> ? P : never;
-  expectType<TypeEqual<ListProps['id'], IntValidator<number>>>(true);
 }
 
 // 实例类型与空 schema

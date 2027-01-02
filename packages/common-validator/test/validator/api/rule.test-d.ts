@@ -50,14 +50,6 @@ import type Decimal from 'decimal.js';
   expectType<TypeEqual<AllOfValidator<{ foo: string } & { bar: number }>, typeof v1>>(
     true,
   );
-  type Members = typeof v1 extends AllOfValidator<any, infer M> ? M : never;
-  type FooProps = Members[0] extends ObjectValidator<any, infer P> ? P : never;
-  type BarProps = Members[1] extends ObjectValidator<any, infer P> ? P : never;
-  expectType<TypeEqual<FooProps['foo'], StringValidator<string>>>(true);
-  expectType<TypeEqual<BarProps['bar'], NumberValidator<number>>>(true);
-  const flagged = v1.optional().nullable();
-  type FlaggedMembers = typeof flagged extends AllOfValidator<any, infer M> ? M : never;
-  expectType<TypeEqual<FlaggedMembers, Members>>(true);
 
   // 字段 nullable → 交叉结果带 null
   const v2 = rule.allOf([
@@ -166,11 +158,6 @@ import type Decimal from 'decimal.js';
   expectType<TypeEqual<AnyOfValidator<{ foo: string } | { bar: number }>, typeof v1>>(
     true,
   );
-  type Members = typeof v1 extends AnyOfValidator<any, infer M> ? M : never;
-  type FooProps = Members[0] extends ObjectValidator<any, infer P> ? P : never;
-  type BarProps = Members[1] extends ObjectValidator<any, infer P> ? P : never;
-  expectType<TypeEqual<FooProps['foo'], StringValidator<string>>>(true);
-  expectType<TypeEqual<BarProps['bar'], NumberValidator<number>>>(true);
 
   const v2 = rule.anyOf([
     rule.object({ foo: rule.string() }),
@@ -214,17 +201,6 @@ import type Decimal from 'decimal.js';
 
   const nested = rule.array(rule.array(rule.string()));
   expectType<TypeEqual<ArrayValidator<string[][]>, typeof nested>>(true);
-  type NestedItem = typeof nested extends ArrayValidator<any, infer I> ? I : never;
-  type NestedInner = NestedItem extends ArrayValidator<any, infer I> ? I : never;
-  expectType<TypeEqual<NestedInner, StringValidator<string>>>(true);
-
-  const strings = rule.array(rule.string());
-  type StringItem = typeof strings extends ArrayValidator<any, infer I> ? I : never;
-  expectType<TypeEqual<StringItem, StringValidator<string>>>(true);
-  const flaggedStrings = strings.optional().nullable();
-  type FlaggedStringItem =
-    typeof flaggedStrings extends ArrayValidator<any, infer I> ? I : never;
-  expectType<TypeEqual<FlaggedStringItem, StringItem>>(true);
 
   // 元素 optional → 元素类型含 undefined
   const optionalItem = rule.array(rule.string().optional());
@@ -248,12 +224,6 @@ import type Decimal from 'decimal.js';
     expectType<
       TypeEqual<ArrayValidator<{ foo: string; bar: string | undefined }[]>, typeof v>
     >(false);
-    type Item = typeof v extends ArrayValidator<any, infer I> ? I : never;
-    type Props = Item extends ObjectValidator<any, infer P> ? P : never;
-    expectType<TypeEqual<Props['foo'], StringValidator<string>>>(true);
-    expectType<TypeEqual<Props['bar'], StringValidator<string | Validator.TOptional>>>(
-      true,
-    );
     expectType<
       TypeEqual<
         ({ foo: string } & { bar?: string | undefined })[],
@@ -270,12 +240,6 @@ import type Decimal from 'decimal.js';
     });
     const v = rule.array(user);
     const viaObject = rule.array(rule.object(user));
-    type Item = typeof v extends ArrayValidator<any, infer I> ? I : never;
-    type Props = Item extends ObjectValidator<any, infer P> ? P : never;
-    expectType<TypeEqual<Props['id'], IntValidator<number>>>(true);
-    expectType<TypeEqual<Props['name'], StringValidator<string | Validator.TOptional>>>(
-      true,
-    );
     expectType<TypeEqual<Validator.Infer<typeof v>, Validator.Infer<typeof viaObject>>>(
       true,
     );
@@ -537,11 +501,6 @@ import type Decimal from 'decimal.js';
     const v = rule.object({ test: rule.string() });
     expectType<TypeEqual<ObjectValidator<{ test: string }>, typeof v>>(true);
     expectType<TypeEqual<ObjectValidator<{ test?: string }>, typeof v>>(false);
-    type Props = typeof v extends ObjectValidator<any, infer P> ? P : never;
-    expectType<TypeEqual<Props['test'], StringValidator<string>>>(true);
-    const flagged = v.optional().nullable();
-    type FlaggedProps = typeof flagged extends ObjectValidator<any, infer P> ? P : never;
-    expectType<TypeEqual<FlaggedProps, Props>>(true);
   }
   {
     const v = rule.object({ test: rule.string().optional(), test1: rule.number() });
@@ -700,25 +659,8 @@ import type Decimal from 'decimal.js';
   >(true);
   expectType<TypeEqual<ObjectValidator<{ [K: string]: number }>, typeof viaRecord>>(true);
   expectType<TypeEqual<{ [K: string]: number }, Validator.Infer<typeof viaRecord>>>(true);
-  type RecordAdditional =
-    typeof viaRecord extends ObjectValidator<any, any, infer A> ? A : never;
-  type AdditionalValue =
-    typeof viaAdditional extends ObjectValidator<any, any, infer A> ? A : never;
-  expectType<TypeEqual<RecordAdditional, NumberValidator<number>>>(true);
-  expectType<TypeEqual<AdditionalValue, NumberValidator<number>>>(true);
-  const flaggedRecord = viaRecord.optional().nullable();
-  type FlaggedRecordAdditional =
-    typeof flaggedRecord extends ObjectValidator<any, any, infer A> ? A : never;
-  expectType<TypeEqual<FlaggedRecordAdditional, RecordAdditional>>(true);
 
   const nested = rule.record({ id: rule.int(), name: rule.string().optional() });
-  type NestedAdditional =
-    typeof nested extends ObjectValidator<any, any, infer A> ? A : never;
-  type NestedProps = NestedAdditional extends ObjectValidator<any, infer P> ? P : never;
-  expectType<TypeEqual<NestedProps['id'], IntValidator<number>>>(true);
-  expectType<
-    TypeEqual<NestedProps['name'], StringValidator<string | Validator.TOptional>>
-  >(true);
   expectType<
     TypeEqual<
       { [K: string]: { id: number } & { name?: string | undefined } },
@@ -742,9 +684,6 @@ import type Decimal from 'decimal.js';
 {
   const v1 = rule.oneOf([rule.string(), rule.number()]);
   expectType<TypeEqual<OneOfValidator<number | string>, typeof v1>>(true);
-  type Members = typeof v1 extends OneOfValidator<any, infer M> ? M : never;
-  expectType<TypeEqual<Members[0], StringValidator<string>>>(true);
-  expectType<TypeEqual<Members[1], NumberValidator<number>>>(true);
 
   const v2 = rule.oneOf([rule.string(), rule.number().optional()]);
   expectType<TypeEqual<OneOfValidator<number | string | undefined>, typeof v2>>(true);

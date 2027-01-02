@@ -2,7 +2,6 @@ import { type TypeEqual, expectType } from 'ts-expect';
 import {
   rule,
   ObjectValidator as TargetValidator,
-  StringValidator,
   Validator,
   type TransformedValidator,
 } from '../../../src';
@@ -82,29 +81,17 @@ const validator = new TargetValidator();
   const v1 = validator.additional();
   expectType<TypeEqual<TargetValidator<{ [K: string]: unknown }>, typeof v1>>(true);
   expectType<TypeEqual<{ [K: string]: unknown }, Validator.Infer<typeof v1>>>(true);
-  type OpenAdditional = typeof v1 extends TargetValidator<any, any, infer A> ? A : never;
-  expectType<TypeEqual<OpenAdditional, undefined>>(true);
 
-  const additionalValue = rule.anyOf([rule.string(), rule.number()]);
   const v2 = validator.additional({
-    value: additionalValue,
+    value: rule.anyOf([rule.string(), rule.number()]),
   });
   expectType<TypeEqual<{ [K: string]: string | number }, Validator.Infer<typeof v2>>>(
     true,
   );
-  type Additional = typeof v2 extends TargetValidator<any, any, infer A> ? A : never;
-  expectType<TypeEqual<Additional, typeof additionalValue>>(true);
   const refinedAdditional = v2.refine((value) => Object.keys(value).length > 0);
-  type RefinedAdditional =
-    typeof refinedAdditional extends TargetValidator<any, any, infer A> ? A : never;
-  expectType<TypeEqual<RefinedAdditional, Additional>>(true);
   expectType<
     TypeEqual<{ [K: string]: string | number }, Validator.Infer<typeof refinedAdditional>>
   >(true);
-  const flaggedAdditional = v2.optional().nullable();
-  type FlaggedAdditional =
-    typeof flaggedAdditional extends TargetValidator<any, any, infer A> ? A : never;
-  expectType<TypeEqual<FlaggedAdditional, Additional>>(true);
 
   const v3 = validator.additional({
     key: /x/,
@@ -117,20 +104,12 @@ const validator = new TargetValidator();
   const v4 = validator.additional({ key: /x/ });
   expectType<TypeEqual<{ [K: string]: unknown }, Validator.Infer<typeof v4>>>(true);
 
-  const named = new TargetValidator<{ foo: string }, { foo: StringValidator<string> }>({
-    foo: rule.string(),
-  });
-  const arrayValue = rule.array(rule.number());
-  const v5 = named.additional({
-    value: arrayValue,
+  const v5 = new TargetValidator<{ foo: string }>({ foo: rule.string() }).additional({
+    value: rule.array(rule.number()),
   });
   expectType<
     TypeEqual<{ foo: string } & { [K: string]: number[] }, Validator.Infer<typeof v5>>
   >(true);
-  type NamedProps = typeof v5 extends TargetValidator<any, infer P> ? P : never;
-  type NamedAdditional = typeof v5 extends TargetValidator<any, any, infer A> ? A : never;
-  expectType<TypeEqual<NamedProps['foo'], StringValidator<string>>>(true);
-  expectType<TypeEqual<NamedAdditional, typeof arrayValue>>(true);
 
   // additional.value 嵌套裸对象
   {

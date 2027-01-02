@@ -15,20 +15,26 @@ export type ValidatorToken = Validator | ValidatorSchema<any> | ValidatorFieldTa
  * 将字段表中的嵌套裸对象 / schema 规范化为 Validator，供 `schema` 入库使用
  */
 export type NormalizeFieldTable<T> = {
-  [K in keyof T]: NormalizeValidatorToken<T[K]>;
+  [K in keyof T]: T[K] extends Validator<any>
+    ? T[K]
+    : T[K] extends ValidatorSchema<any>
+      ? ObjectValidator<Validator.Infer<T[K]>>
+      : T[K] extends object
+        ? ObjectValidator<Validator.Infer<T[K]>>
+        : never;
 };
 
 /**
  * 将单个 ValidatorToken 规范化为 Validator。
- * 已是 Validator 时原样保留，以便带上字段表 / additional 等 token 泛型。
+ * 已是 Validator 时原样保留。
  */
 export type NormalizeValidatorToken<T> =
   T extends Validator<any>
     ? T
-    : T extends ValidatorSchema<infer R>
-      ? ObjectValidator<Validator.Infer<T>, R>
+    : T extends ValidatorSchema<any>
+      ? ObjectValidator<Validator.Infer<T>>
       : T extends object
-        ? ObjectValidator<Validator.Infer<T>, NormalizeFieldTable<T>>
+        ? ObjectValidator<Validator.Infer<T>>
         : never;
 
 export function toValidator(validator: ValidatorToken): Validator;

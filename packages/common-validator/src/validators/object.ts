@@ -3,11 +3,7 @@ import { i18n } from '../i18n';
 import type { OpenAPI } from '@aomex/internal-tools';
 import { ValidateResult, Validator } from '../base';
 import { toDocument } from '../api/to-document';
-import {
-  toValidator,
-  type NormalizeValidatorToken,
-  type ValidatorToken,
-} from '../api/to-validator';
+import { toValidator, type ValidatorToken } from '../api/to-validator';
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
@@ -20,11 +16,7 @@ export declare namespace ObjectValidator {
   }
 }
 
-export class ObjectValidator<
-  T = Validator.TObject,
-  Props = undefined,
-  Additional = undefined,
-> extends Validator<T> {
+export class ObjectValidator<T = Validator.TObject> extends Validator<T> {
   declare protected config: ObjectValidator.Options<T>;
 
   constructor(properties?: ObjectValidator.Property) {
@@ -44,20 +36,12 @@ export class ObjectValidator<
    */
   declare public deepStrict: (is?: boolean) => this;
 
-  declare public optional: () => ObjectValidator<
-    T | Validator.TOptional,
-    Props,
-    Additional
-  >;
-  declare public required: () => ObjectValidator<
-    Exclude<T, Validator.TOptional>,
-    Props,
-    Additional
-  >;
-  declare public nullable: () => ObjectValidator<T | null, Props, Additional>;
+  declare public optional: () => ObjectValidator<T | Validator.TOptional>;
+  declare public required: () => ObjectValidator<Exclude<T, Validator.TOptional>>;
+  declare public nullable: () => ObjectValidator<T | null>;
   declare public default: (
     object: Validator.ParameterOrFn<T>,
-  ) => ObjectValidator<T | Validator.TDefault, Props, Additional>;
+  ) => ObjectValidator<T | Validator.TDefault>;
 
   /**
    * 保留未被验证的键值对。对象中包含动态字段时，无法使用具体的结构体描述出对象的组成。
@@ -92,34 +76,30 @@ export class ObjectValidator<
       ? { [K: string]: unknown }
       : T extends null
         ? null
-        : T & { [K: string]: unknown },
-    Props
+        : T & { [K: string]: unknown }
   >;
   public additional(opts: {
     key: RegExp | RegExp[];
     value?: undefined;
   }): ObjectValidator<
-    (T extends Validator.TObject ? unknown : T) & { [K: string]: unknown },
-    Props
+    (T extends Validator.TObject ? unknown : T) & { [K: string]: unknown }
   >;
-  public additional<Value extends ValidatorToken>(opts: {
+  public additional<Additional extends ValidatorToken>(opts: {
     key?: RegExp | RegExp[];
-    value: Value;
+    value: Additional;
   }): ObjectValidator<
     T extends Validator.TObject
-      ? { [K: string]: Validator.Infer<Value> }
+      ? { [K: string]: Validator.Infer<Additional> }
       : T extends null
         ? null
-        : T & { [K: string]: Validator.Infer<Value> },
-    Props,
-    NormalizeValidatorToken<Value>
+        : T & { [K: string]: Validator.Infer<Additional> }
   >;
   public additional(
     opts: {
       key?: RegExp | RegExp[];
       value?: ValidatorToken;
     } = {},
-  ): ObjectValidator<any, Props, any> {
+  ): ObjectValidator<any> {
     const validator = this.copy();
     const keys = opts.key ? toArray(opts.key) : [];
     const key = keys.length ? keys : undefined;
@@ -220,7 +200,7 @@ export class ObjectValidator<
     return ValidateResult.accept(obj);
   }
 
-  declare protected copy: () => ObjectValidator<T, Props, Additional>;
+  declare protected copy: () => ObjectValidator<T>;
 
   protected override nested(): Validator[] {
     const { properties, keepAdditional } = this.config;

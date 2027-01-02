@@ -78,11 +78,7 @@ export declare const prismaInput: {
       | unknown[]
       | {
           [K: string]: unknown;
-        },
-      [
-        ObjectValidator<Validator.TObject, undefined, undefined>,
-        ArrayValidator<unknown[], undefined>,
-      ]
+        }
     >;
     /**
      * Prisma类型：`Json`
@@ -94,11 +90,7 @@ export declare const prismaInput: {
       | Validator.TOptional
       | {
           [K: string]: unknown;
-        },
-      [
-        ObjectValidator<Validator.TObject, undefined, undefined>,
-        ArrayValidator<unknown[], undefined>,
-      ]
+        }
     >;
     /**
      * Prisma类型：`Json`
@@ -110,11 +102,7 @@ export declare const prismaInput: {
       | Validator.TOptional
       | {
           [K: string]: unknown;
-        },
-      [
-        ObjectValidator<Validator.TObject, undefined, undefined>,
-        ArrayValidator<unknown[], undefined>,
-      ]
+        }
     >;
     /**
      * Prisma类型：`Decimal`
@@ -456,11 +444,7 @@ export declare const prismaOutput: {
       | unknown[]
       | {
           [K: string]: unknown;
-        },
-      [
-        ObjectValidator<Validator.TObject, undefined, undefined>,
-        ArrayValidator<unknown[], undefined>,
-      ]
+        }
     >;
     /**
      * Prisma类型：`Json`
@@ -471,11 +455,7 @@ export declare const prismaOutput: {
       | unknown[]
       | {
           [K: string]: unknown;
-        },
-      [
-        ObjectValidator<Validator.TObject, undefined, undefined>,
-        ArrayValidator<unknown[], undefined>,
-      ]
+        }
     >;
     /**
      * Prisma类型：`Json`
@@ -486,11 +466,7 @@ export declare const prismaOutput: {
       | unknown[]
       | {
           [K: string]: unknown;
-        },
-      [
-        ObjectValidator<Validator.TObject, undefined, undefined>,
-        ArrayValidator<unknown[], undefined>,
-      ]
+        }
     >;
     /**
      * Prisma类型：`Decimal`
@@ -761,7 +737,6 @@ export declare const prismaOutput: {
 };
 import type {
   AnyOfValidator,
-  ArrayValidator,
   BigIntValidator,
   BooleanValidator,
   BufferValidator,
@@ -771,7 +746,6 @@ import type {
   EnumValidator,
   IntValidator,
   NumberValidator,
-  ObjectValidator,
   StringValidator,
   UuidValidator,
   Validator,

@@ -28,12 +28,7 @@ export declare namespace TupleValidator {
   }
 }
 
-export class TupleValidator<
-  T = unknown[],
-  FixedPrefix = undefined,
-  Items = undefined,
-  Rest = undefined,
-> extends Validator<T> {
+export class TupleValidator<T = unknown[], FixedPrefix = undefined> extends Validator<T> {
   declare protected config: TupleValidator.Options<T>;
 
   constructor(tupleValidators: Validator<any>[] = [], restValidator?: Validator<any>) {
@@ -42,22 +37,15 @@ export class TupleValidator<
     this.config.restValidator = restValidator;
   }
 
-  declare public optional: () => TupleValidator<
-    T | Validator.TOptional,
-    FixedPrefix,
-    Items,
-    Rest
-  >;
+  declare public optional: () => TupleValidator<T | Validator.TOptional, FixedPrefix>;
   declare public required: () => TupleValidator<
     Exclude<T, Validator.TOptional>,
-    FixedPrefix,
-    Items,
-    Rest
+    FixedPrefix
   >;
-  declare public nullable: () => TupleValidator<T | null, FixedPrefix, Items, Rest>;
+  declare public nullable: () => TupleValidator<T | null, FixedPrefix>;
   declare public default: (
     tuple: Validator.ParameterOrFn<T>,
-  ) => TupleValidator<T | Validator.TDefault, FixedPrefix, Items, Rest>;
+  ) => TupleValidator<T | Validator.TDefault, FixedPrefix>;
 
   /**
    * 使用指定规则校验固定位置之后的零个或多个元素；再次调用会替换尾项规则。
@@ -66,15 +54,11 @@ export class TupleValidator<
     validator: R,
   ): TupleValidator<
     TupleValidator.ReplaceRest<T, FixedPrefix, Validator.Infer<R>>,
-    TupleValidator.FixedPrefix<T, FixedPrefix>,
-    Items,
-    R
+    TupleValidator.FixedPrefix<T, FixedPrefix>
   > {
     const tuple = this.copy() as TupleValidator<
       TupleValidator.ReplaceRest<T, FixedPrefix, Validator.Infer<R>>,
-      TupleValidator.FixedPrefix<T, FixedPrefix>,
-      Items,
-      R
+      TupleValidator.FixedPrefix<T, FixedPrefix>
     >;
     tuple.config.restValidator = toValidator(validator);
     return tuple;
@@ -135,7 +119,7 @@ export class TupleValidator<
     return errors.length ? { errors } : ValidateResult.accept(output);
   }
 
-  declare protected copy: () => TupleValidator<T, FixedPrefix, Items, Rest>;
+  declare protected copy: () => TupleValidator<T, FixedPrefix>;
 
   protected override nested(): Validator[] {
     return this.config.restValidator
@@ -152,8 +136,8 @@ export class TupleValidator<
     }
   }
 
-  protected override copyConfig<TPrev, TPrevPrefix, TPrevItems, TPrevRest>(
-    prev: TupleValidator<TPrev, TPrevPrefix, TPrevItems, TPrevRest>,
+  protected override copyConfig<TPrev, TPrevPrefix>(
+    prev: TupleValidator<TPrev, TPrevPrefix>,
   ): this {
     super.copyConfig(prev);
     this.config.tupleValidators = prev.config.tupleValidators.slice();
