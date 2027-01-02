@@ -1,4 +1,5 @@
 import type {
+  AllOfValidator,
   AnyOfValidator,
   AnyValidator,
   ArrayValidator,
@@ -6,12 +7,17 @@ import type {
   BooleanValidator,
   BufferValidator,
   DateValidator,
+  EmailValidator,
   EnumValidator,
+  HashValidator,
   IntValidator,
+  IpValidator,
   NumberValidator,
   ObjectValidator,
   StringValidator,
   TupleValidator,
+  UlidValidator,
+  UrlValidator,
   UuidValidator,
   Validator,
   ValidatorSchema,
@@ -19,6 +25,14 @@ import type {
 import type { Column } from 'drizzle-orm';
 import type { Table } from 'drizzle-orm';
 import type { View } from 'drizzle-orm';
+import {
+  columnMarkKey,
+  type ColumnMark,
+  type EnumMark,
+  type EnumValueOf,
+  type JsonMark,
+  type ShapeMark,
+} from './column-extension';
 
 type ColumnData<TColumn extends Column> = TColumn['_']['data'];
 
@@ -67,19 +81,20 @@ type StringColumnValidator<TColumn extends Column> = [LiteralEnumValue<TColumn>]
     : StringValidator<Extract<ColumnData<TColumn>, string>>
   : EnumValidator<LiteralEnumValue<TColumn>>;
 
-type ArrayColumnValidator<TColumn extends Column> =
-  TColumn['_']['columnType'] extends TuplePointColumnType
-    ? TupleValidator<[number, number]>
-    : TColumn['_']['columnType'] extends 'PgLine'
-      ? TupleValidator<[number, number, number]>
-      : TColumn['_']['columnType'] extends VectorColumnType
-        ? ArrayValidator<number[]>
-        : ArrayValidator<Extract<ColumnData<TColumn>, unknown[]>>;
+/** 把条件类型推出来的 `AllOfValidator` 收成已实例化的校验器，hover 与比较都直接看到值类型。 */
+type InstantiateValidator<TValidator> = [TValidator] extends [
+  AllOfValidator<infer TValue>,
+]
+  ? AllOfValidator<TValue>
+  : TValidator;
 
-type JsonValue = unknown[] | { [K: string]: unknown };
+/** 把字段表展开成单个对象，hover 直接显示字段。 */
+type PrettifyShape<T> = {
+  -readonly [K in keyof T]: InstantiateValidator<T[K]>;
+} & {};
 
 type JsonData<TColumn extends Column> = [unknown] extends [ColumnData<TColumn>]
-  ? JsonValue
+  ? unknown[] | { [K: string]: unknown }
   : ColumnData<TColumn>;
 
 type JsonColumnValidator<TColumn extends Column> =
@@ -91,11 +106,20 @@ type JsonColumnValidator<TColumn extends Column> =
         ? AnyOfValidator<JsonData<TColumn>>
         : AnyValidator<ColumnData<TColumn>>;
 
-type BaseColumnValidator<TColumn extends Column> =
+type ArrayColumnValidator<TColumn extends Column> =
+  TColumn['_']['columnType'] extends TuplePointColumnType
+    ? TupleValidator<[number, number]>
+    : TColumn['_']['columnType'] extends 'PgLine'
+      ? TupleValidator<[number, number, number]>
+      : TColumn['_']['columnType'] extends VectorColumnType
+        ? ArrayValidator<number[]>
+        : ArrayValidator<Extract<ColumnData<TColumn>, unknown[]>>;
+
+type InherentColumnValidator<TColumn extends Column> =
   TColumn['_']['columnType'] extends 'PgUUID'
     ? UuidValidator<Extract<ColumnData<TColumn>, string>>
     : TColumn['_']['columnType'] extends 'PgArray'
-      ? ArrayValidator<Extract<ColumnData<TColumn>, unknown[]>>
+      ? ArrayColumnValidator<TColumn>
       : TColumn['_']['dataType'] extends 'array'
         ? ArrayColumnValidator<TColumn>
         : TColumn['_']['dataType'] extends 'string'
@@ -113,6 +137,69 @@ type BaseColumnValidator<TColumn extends Column> =
                   : TColumn['_']['dataType'] extends 'buffer'
                     ? BufferValidator<Extract<ColumnData<TColumn>, Buffer>>
                     : JsonColumnValidator<TColumn>;
+
+type ColumnMarkOf<TColumn extends Column> = TColumn['_'] extends {
+  readonly [columnMarkKey]: infer TMark;
+}
+  ? TMark extends ColumnMark
+    ? TMark
+    : never
+  : never;
+
+type IsPlainJsonColumn<TColumn extends Column> = TColumn['_']['dataType'] extends 'json'
+  ? TColumn['_']['columnType'] extends PointObjectColumnType | 'PgLineABC'
+    ? false
+    : true
+  : false;
+
+type IsArrayColumn<TColumn extends Column> = TColumn['_']['columnType'] extends 'PgArray'
+  ? true
+  : TColumn['_']['dataType'] extends 'array'
+    ? true
+    : false;
+
+type ShapeColumnValidator<TMark extends ShapeMark> = TMark extends {
+  shape: 'email';
+}
+  ? EmailValidator<string>
+  : TMark extends { shape: 'url' }
+    ? UrlValidator<string>
+    : TMark extends { shape: 'ulid' }
+      ? UlidValidator<string>
+      : TMark extends { shape: 'ip' }
+        ? IpValidator<string>
+        : HashValidator<string>;
+
+type EnumColumnValidator<TMark extends EnumMark> =
+  TMark extends EnumMark<infer TValues>
+    ? EnumValidator<EnumValueOf<TValues>>
+    : EnumValidator<string>;
+
+type MarkedColumnValidator<TColumn extends Column, TMark extends ColumnMark> =
+  TMark extends JsonMark<infer TValidator>
+    ? IsPlainJsonColumn<TColumn> extends true
+      ? TValidator
+      : IsArrayColumn<TColumn> extends true
+        ? ArrayValidator<Extract<ColumnData<TColumn>, unknown[]>>
+        : AllOfValidator<
+            Validator.Infer<InherentColumnValidator<TColumn>> &
+              Validator.Infer<TValidator>
+          >
+    : TMark extends ShapeMark
+      ? IsArrayColumn<TColumn> extends true
+        ? ArrayValidator<Extract<ColumnData<TColumn>, unknown[]>>
+        : ShapeColumnValidator<TMark>
+      : TMark extends EnumMark
+        ? IsArrayColumn<TColumn> extends true
+          ? ArrayValidator<Extract<ColumnData<TColumn>, unknown[]>>
+          : EnumColumnValidator<TMark>
+        : InherentColumnValidator<TColumn>;
+
+type BaseColumnValidator<TColumn extends Column> = [ColumnMarkOf<TColumn>] extends [never]
+  ? InherentColumnValidator<TColumn>
+  : ColumnMarkOf<TColumn> extends ColumnMark
+    ? MarkedColumnValidator<TColumn, ColumnMarkOf<TColumn>>
+    : InherentColumnValidator<TColumn>;
 
 type WithNullable<
   TValidator extends Validator<any>,
@@ -157,7 +244,7 @@ type OutputColumnValidator<TColumn extends Column> = WithNullable<
   TColumn
 >;
 
-export type DrizzleInputShape<TTable extends Table> = {
+export type DrizzleInputShape<TTable extends Table> = PrettifyShape<{
   [
     K in keyof TTable['_']['columns'] as IsAlwaysGenerated<
       TTable['_']['columns'][K]
@@ -165,13 +252,11 @@ export type DrizzleInputShape<TTable extends Table> = {
       ? never
       : K
   ]: InputColumnValidator<TTable['_']['columns'][K]>;
-};
+}>;
 
-export type DrizzleOutputShape<TTable extends Table> = {
+export type DrizzleOutputShape<TTable extends Table> = PrettifyShape<{
   [K in keyof TTable['_']['columns']]: OutputColumnValidator<TTable['_']['columns'][K]>;
-};
-
-type ViewField = Column | { readonly _: { readonly type: unknown } };
+}>;
 
 type ViewFieldValidator<TField> = TField extends Column
   ? OutputColumnValidator<TField>
@@ -179,21 +264,26 @@ type ViewFieldValidator<TField> = TField extends Column
     ? AnyValidator<TData>
     : AnyValidator;
 
-export type DrizzleViewOutputShape<TView extends View> = {
+export type DrizzleViewOutputShape<TView extends View> = PrettifyShape<{
   [K in keyof TView['_']['selectedFields']]: ViewFieldValidator<
-    TView['_']['selectedFields'][K] & ViewField
+    TView['_']['selectedFields'][K]
   >;
-};
+}>;
 
-export type DrizzleInputSchema<TTable extends Table> = ValidatorSchema<
-  DrizzleInputShape<TTable>
->;
+/** 经条件类型去掉别名，hover 能直接看到校验器。 */
+export type DrizzleInputSchema<TTable extends Table> = [TTable] extends [unknown]
+  ? ValidatorSchema<DrizzleInputShape<TTable>>
+  : never;
 
-export type DrizzleOutputSchema<TEntity extends Table | View> = TEntity extends Table
-  ? ValidatorSchema<DrizzleOutputShape<TEntity>>
-  : TEntity extends View
-    ? ValidatorSchema<DrizzleViewOutputShape<TEntity>>
-    : never;
+export type DrizzleOutputSchema<TEntity extends Table | View> = [TEntity] extends [
+  unknown,
+]
+  ? TEntity extends Table
+    ? ValidatorSchema<DrizzleOutputShape<TEntity>>
+    : TEntity extends View
+      ? ValidatorSchema<DrizzleViewOutputShape<TEntity>>
+      : never
+  : never;
 
 type EnumValueTuple = readonly [string, ...string[]];
 

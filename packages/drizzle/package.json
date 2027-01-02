@@ -6,13 +6,28 @@
   "homepage": "https://aomex.js.org",
   "license": "MIT",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/field-builder.ts",
+    "./src/field-pg.ts",
+    "./src/field-mysql.ts",
+    "./src/field-sqlite.ts",
+    "./src/field-singlestore.ts",
+    "./dist/field-builder.js",
+    "./dist/field-pg.js",
+    "./dist/field-mysql.js",
+    "./dist/field-sqlite.js",
+    "./dist/field-singlestore.js"
+  ],
   "scripts": {
     "prepublishOnly": "tsdown"
   },
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./pg": "./src/pg.ts",
+    "./mysql": "./src/mysql.ts",
+    "./sqlite": "./src/sqlite.ts",
+    "./singlestore": "./src/singlestore.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -28,6 +43,22 @@
       ".": {
         "types": "./dist/index.d.ts",
         "import": "./dist/index.js"
+      },
+      "./pg": {
+        "types": "./dist/pg.d.ts",
+        "import": "./dist/pg.js"
+      },
+      "./mysql": {
+        "types": "./dist/mysql.d.ts",
+        "import": "./dist/mysql.js"
+      },
+      "./sqlite": {
+        "types": "./dist/sqlite.d.ts",
+        "import": "./dist/sqlite.js"
+      },
+      "./singlestore": {
+        "types": "./dist/singlestore.d.ts",
+        "import": "./dist/singlestore.js"
       },
       "./package.json": "./package.json"
     },

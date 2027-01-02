@@ -108,7 +108,22 @@ import {
   type DrizzleOutputShape,
   type DrizzleViewOutputShape,
 } from '../src/index';
-import type { EnumValidator, Validator, ValidatorSchema } from '@aomex/common';
+import type {
+  AnyOfValidator,
+  AnyValidator,
+  ArrayValidator,
+  BooleanValidator,
+  DateValidator,
+  EnumValidator,
+  IntValidator,
+  NumberValidator,
+  ObjectValidator,
+  StringValidator,
+  TupleValidator,
+  UuidValidator,
+  Validator,
+  ValidatorSchema,
+} from '@aomex/common';
 
 const mood = pgEnum('mood', ['sad', 'ok']);
 const moodObj = pgEnum('mood_obj', { Sad: 'sad', Ok: 'ok' } as const);
@@ -505,11 +520,12 @@ expectType<TypeEqual<SqliteTypesInput['blobBuf'], SqliteTypesInsert['blobBuf']>>
 expectType<TypeEqual<SqliteTypesOutput['blobBig'], SqliteTypesSelect['blobBig']>>(true);
 expectType<TypeEqual<SqliteTypesOutput['tsMs'], SqliteTypesSelect['tsMs']>>(true);
 
-// drizzle 类型把默认 blob() 标成 json；运行时实际是 buffer
-expectType<
-  TypeEqual<SqliteTypesInput['blobDefault'], unknown[] | { [K: string]: unknown }>
->(true);
-expectType<TypeEqual<SqliteTypesInsert['blobDefault'], unknown>>(true);
+// 默认 blob() 运行时是 buffer；纠正 drizzle 误标的 json 后，input/output 都按 Buffer
+expectType<TypeEqual<SqliteTypesInput['blobDefault'], Buffer>>(true);
+expectType<TypeEqual<SqliteTypesOutput['blobDefault'], Buffer>>(true);
+expectType<TypeEqual<SqliteTypesInsert['blobDefault'], Buffer>>(true);
+expectType<TypeEqual<SqliteTypesSelect['blobDefault'], Buffer>>(true);
+expectType<TypeEqual<SqliteTypesInput['blobDefault'], SqliteTypesInput['blobBuf']>>(true);
 
 declare const sqliteNum: number;
 // @ts-expect-error numeric 默认 string 模式不能是 number
@@ -519,6 +535,13 @@ declare const sqliteBlob: string;
 // @ts-expect-error blob buffer 模式不能是 string
 const badSqliteBlob: SqliteTypesInput['blobBuf'] = sqliteBlob;
 void badSqliteBlob;
+declare const sqliteBlobDefaultBuf: Buffer;
+const okSqliteBlobDefault: SqliteTypesInput['blobDefault'] = sqliteBlobDefaultBuf;
+void okSqliteBlobDefault;
+declare const sqliteBlobDefaultObj: { a: number };
+// @ts-expect-error 默认 blob 运行时是 buffer，不能是 json 对象
+const badSqliteBlobDefault: SqliteTypesInput['blobDefault'] = sqliteBlobDefaultObj;
+void badSqliteBlobDefault;
 
 const ssTypes = singlestoreTable('ss_types', {
   tiny: ssTinyint('tiny').notNull(),
@@ -641,6 +664,12 @@ type FlagsSelect = InferSelectModel<typeof flags>;
 
 expectType<TypeEqual<typeof flagsInput, DrizzleInputSchema<typeof flags>>>(true);
 expectType<TypeEqual<typeof flagsOutput, DrizzleOutputSchema<typeof flags>>>(true);
+expectType<
+  TypeEqual<typeof flagsInput, ValidatorSchema<DrizzleInputShape<typeof flags>>>
+>(true);
+expectType<
+  TypeEqual<typeof flagsOutput, ValidatorSchema<DrizzleOutputShape<typeof flags>>>
+>(true);
 expectType<
   TypeEqual<FlagsInput, Validator.Infer<ValidatorSchema<DrizzleInputShape<typeof flags>>>>
 >(true);
@@ -805,3 +834,83 @@ drizzleInput('users');
 drizzleOutput({ id: 1 });
 // @ts-expect-error drizzleEnum 不能传入数字
 drizzleEnum(1);
+
+// shape 必须直接露出校验器，而不是停在表别名或 unknown Item
+{
+  type InputShape = DrizzleInputShape<typeof flags>;
+  type OutputShape = DrizzleOutputShape<typeof flags>;
+  type ViewShape = DrizzleViewOutputShape<typeof labeled>;
+
+  expectType<
+    TypeEqual<typeof labeledOut, ValidatorSchema<DrizzleViewOutputShape<typeof labeled>>>
+  >(true);
+
+  expectType<TypeEqual<InputShape['required'], StringValidator<string>>>(true);
+  expectType<
+    TypeEqual<
+      InputShape['optional'],
+      StringValidator<string | null | Validator.TOptional>
+    >
+  >(true);
+  expectType<
+    TypeEqual<InputShape['defaulted'], StringValidator<string | Validator.TOptional>>
+  >(true);
+  expectType<TypeEqual<InputShape['flag'], BooleanValidator<boolean>>>(true);
+  expectType<TypeEqual<InputShape['score'], NumberValidator<number>>>(true);
+  expectType<TypeEqual<InputShape['created'], DateValidator<Date>>>(true);
+  expectType<
+    TypeEqual<InputShape['tags'], ArrayValidator<string[] | null | Validator.TOptional>>
+  >(true);
+  expectType<TypeEqual<InputShape['geo'], TupleValidator<[number, number]>>>(true);
+  expectType<
+    TypeEqual<InputShape['ln'], ObjectValidator<{ a: number; b: number; c: number }>>
+  >(true);
+  expectType<TypeEqual<InputShape['geoxy'], ObjectValidator<{ x: number; y: number }>>>(
+    true,
+  );
+  expectType<TypeEqual<InputShape['half'], ArrayValidator<number[]>>>(true);
+
+  expectType<TypeEqual<OutputShape['required'], StringValidator<string>>>(true);
+  expectType<TypeEqual<OutputShape['optional'], StringValidator<string | null>>>(true);
+  expectType<TypeEqual<OutputShape['always'], IntValidator<number | null>>>(true);
+
+  expectType<TypeEqual<ViewShape['id'], IntValidator<number>>>(true);
+  expectType<TypeEqual<ViewShape['nick'], StringValidator<string | null>>>(true);
+  expectType<TypeEqual<ViewShape['label'], AnyValidator<string>>>(true);
+}
+
+{
+  type UserInputShape = DrizzleInputShape<typeof users>;
+  type UserOutputShape = DrizzleOutputShape<typeof users>;
+  type PgInputShape = DrizzleInputShape<typeof pgTypes>;
+
+  expectType<TypeEqual<UserInputShape['id'], IntValidator<number | Validator.TOptional>>>(
+    true,
+  );
+  expectType<TypeEqual<UserInputShape['name'], StringValidator<string>>>(true);
+  expectType<
+    TypeEqual<
+      UserInputShape['mood'],
+      EnumValidator<'sad' | 'ok' | null | Validator.TOptional>
+    >
+  >(true);
+  expectType<
+    TypeEqual<
+      UserInputShape['meta'],
+      AnyOfValidator<unknown[] | { [K: string]: unknown } | null | Validator.TOptional>
+    >
+  >(true);
+  expectType<
+    TypeEqual<
+      UserInputShape['tags'],
+      ArrayValidator<string[] | null | Validator.TOptional>
+    >
+  >(true);
+  expectType<TypeEqual<UserOutputShape['id'], IntValidator<number>>>(true);
+  expectType<TypeEqual<UserOutputShape['nick'], StringValidator<string | null>>>(true);
+  expectType<TypeEqual<PgInputShape['uid'], UuidValidator<string>>>(true);
+  expectType<TypeEqual<PgInputShape['uids'], ArrayValidator<string[]>>>(true);
+  expectType<TypeEqual<PgInputShape['small'], IntValidator<number>>>(true);
+  expectType<TypeEqual<PgInputShape['metas'], ArrayValidator<unknown[]>>>(true);
+  expectType<TypeEqual<PgInputShape['moods'], ArrayValidator<('sad' | 'ok')[]>>>(true);
+}

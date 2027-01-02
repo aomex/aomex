@@ -22,13 +22,19 @@ import {
 } from 'drizzle-orm';
 import { parse as parseAddress } from 'ipaddr.js';
 import { i18n } from './i18n';
-import { readColumnValidator } from './with-validator';
+import {
+  enumRangesToValues,
+  readColumnMark,
+  shapeValidator,
+  type ColumnMark,
+} from './column-extension';
 import type {
   DrizzleEnumSource,
   DrizzleEnumValue,
   DrizzleInputSchema,
   DrizzleOutputSchema,
 } from './schema-types';
+import './sqlite-blob';
 
 type FlaggedValidator = Validator & {
   nullable: () => Validator;
@@ -221,7 +227,8 @@ export class DrizzleSchema {
     if (!isTable(table)) {
       throw new Error(i18n.t('invalid_table'));
     }
-    return schema(DrizzleSchema.tableFields(table, 'input')).asName(
+    const fields = DrizzleSchema.tableFields(table, 'input');
+    return schema(fields).asName(
       `${getTableName(table)}Input`,
     ) as unknown as DrizzleInputSchema<TTable>;
   }
@@ -230,7 +237,8 @@ export class DrizzleSchema {
     entity: TEntity,
   ): DrizzleOutputSchema<TEntity> {
     if (isTable(entity)) {
-      return schema(DrizzleSchema.tableFields(entity, 'output')).asName(
+      const fields = DrizzleSchema.tableFields(entity, 'output');
+      return schema(fields).asName(
         `${getTableName(entity)}Output`,
       ) as unknown as DrizzleOutputSchema<TEntity>;
     }
@@ -315,18 +323,59 @@ export class DrizzleSchema {
   }
 
   protected static baseValidator(column: Column, mode?: SchemaMode): Validator {
-    const marked = readColumnValidator(column);
-    // 普通 json 挂上校验器后，由标记决定形态
-    if (marked && DrizzleSchema.plainJsonColumn(column)) {
-      return marked;
+    const mark = readColumnMark(column);
+    const plainJson = DrizzleSchema.plainJsonColumn(column);
+    // 普通 json 挂上结构后，由标记决定形态
+    if (mark?.kind === 'json' && plainJson) {
+      return mark.validator;
     }
     const inherent = DrizzleSchema.columnTypeValidator(column, mode);
-    return marked ? rule.allOf([inherent, marked]) : inherent;
+    return mark ? DrizzleSchema.markedValidator(column, inherent, mark) : inherent;
+  }
+
+  protected static markedValidator(
+    column: Column,
+    inherent: Validator,
+    mark: ColumnMark,
+  ): Validator {
+    if (mark.kind === 'json') {
+      return rule.allOf([inherent, mark.validator]);
+    }
+    const leaf =
+      mark.kind === 'shape'
+        ? shapeValidator(mark)
+        : rule.enum(enumRangesToValues(mark.values));
+    return DrizzleSchema.leafMarkedValidator(column, inherent, leaf);
+  }
+
+  /** 把 shape / enum 落到最内层元素；多维数组逐层往下走。 */
+  protected static leafMarkedValidator(
+    column: Column,
+    inherent: Validator,
+    leaf: Validator,
+  ): Validator {
+    if (column.columnType === 'PgArray' || column.dataType === 'array') {
+      const base = DrizzleSchema.arrayBaseColumn(column);
+      if (!base) {
+        return DrizzleSchema.arrayValidator(column, leaf);
+      }
+      const item = readColumnMark(base)
+        ? DrizzleSchema.baseValidator(base)
+        : DrizzleSchema.leafMarkedValidator(
+            base,
+            DrizzleSchema.columnTypeValidator(base),
+            leaf,
+          );
+      return DrizzleSchema.arrayValidator(column, item);
+    }
+    return rule.allOf([inherent, leaf]);
   }
 
   protected static plainJsonColumn(column: Column): boolean {
     if (column.dataType !== 'json') return false;
-    if (POINT_OBJECT_COLUMN_TYPES.has(column.columnType)) return false;
+    if (POINT_OBJECT_COLUMN_TYPES.has(column.columnType)) {
+      return false;
+    }
     return column.columnType !== 'PgLineABC';
   }
 
@@ -373,6 +422,7 @@ export class DrizzleSchema {
         if (textMax !== undefined) {
           let checked: StringValidator = DrizzleSchema.checkedString(
             (value) => Buffer.byteLength(value, 'utf8') <= textMax,
+            undefined,
           );
           if (allowEmpty) {
             checked = checked.allowEmptyString();
@@ -398,21 +448,25 @@ export class DrizzleSchema {
 
   protected static jsonValidator(column: Column): Validator {
     if (POINT_OBJECT_COLUMN_TYPES.has(column.columnType)) {
-      return rule.object({
-        x: rule.number(),
-        y: rule.number(),
-      });
+      return rule
+        .object({
+          x: rule.number(),
+          y: rule.number(),
+        })
+        .strict();
     }
     if (column.columnType === 'PgLineABC') {
-      return rule.object({
-        a: rule.number(),
-        b: rule.number(),
-        c: rule.number(),
-      });
+      return rule
+        .object({
+          a: rule.number(),
+          b: rule.number(),
+          c: rule.number(),
+        })
+        .strict();
     }
     if (column.dataType === 'json') {
-      // 未挂校验器时只接受 object / array；`''` 是类型错误，不会被 optional 收成缺省
-      return rule.anyOf([rule.object(), rule.array()]);
+      // 未挂校验器时只接受 object / array；严格模式拒绝把字符串收成数组或从 JSON 文本解析
+      return rule.anyOf([rule.object().strict(), rule.array().strict()]);
     }
     // custom 等未知形态走 any
     return rule.any();
@@ -423,7 +477,7 @@ export class DrizzleSchema {
   }
 
   protected static vectorValidator(column: Column): Validator {
-    let validator = rule.array(rule.number());
+    let validator = rule.array(rule.number()).strict();
     const dimensions = DrizzleSchema.vectorDimensions(column);
     if (dimensions !== undefined) {
       validator = validator.length(dimensions);
@@ -431,10 +485,10 @@ export class DrizzleSchema {
     return validator;
   }
 
-  protected static arrayValidator(column: Column): Validator {
+  protected static arrayValidator(column: Column, itemValidator?: Validator): Validator {
     const base = DrizzleSchema.arrayBaseColumn(column);
-    const item = base ? DrizzleSchema.baseValidator(base) : rule.any();
-    let validator = rule.array(item);
+    const item = itemValidator ?? (base ? DrizzleSchema.baseValidator(base) : rule.any());
+    let validator = rule.array(item).strict();
     const size = DrizzleSchema.arraySize(column);
     if (size !== undefined) {
       validator = validator.length(size);
@@ -490,14 +544,14 @@ export class DrizzleSchema {
     const scale = decimalNumber ? DrizzleSchema.numericMeta(column, 'scale') : undefined;
     const unsigned = DrizzleSchema.isUnsigned(column);
     const float32 = DrizzleSchema.isFloat32Column(column);
-    let validator: NumberValidator =
-      precision !== undefined || scale !== undefined
-        ? rule.number().refine(
-            (value) =>
-              DrizzleSchema.numericStringFits(String(value), precision, scale, unsigned),
-            () => i18n.t('invalid_column_value'),
-          )
-        : rule.number();
+    let validator: NumberValidator = rule.number();
+    if (precision !== undefined || scale !== undefined) {
+      validator = rule.number().refine(
+        (value) =>
+          DrizzleSchema.numericStringFits(String(value), precision, scale, unsigned),
+        () => i18n.t('invalid_column_value'),
+      );
+    }
     if (unsigned) {
       validator = validator.min(0);
     } else if (float32) {
@@ -597,7 +651,7 @@ export class DrizzleSchema {
   /** 字符串列在正则之外再做日历、地址或精度检查。 */
   protected static checkedString(
     check: (value: string) => boolean,
-    pattern?: RegExp,
+    pattern: RegExp | undefined,
   ): StringValidator {
     const validator = pattern ? rule.string().match(pattern) : rule.string();
     return validator.refine(check, () => i18n.t('invalid_column_value'));
@@ -658,9 +712,15 @@ export class DrizzleSchema {
       case 'PgInterval':
         return rule.string().match(INTERVAL_PATTERN);
       case 'PgInet':
-        return DrizzleSchema.checkedString((value) => DrizzleSchema.isInet(value));
+        return DrizzleSchema.checkedString(
+          (value) => DrizzleSchema.isInet(value),
+          undefined,
+        );
       case 'PgCidr':
-        return DrizzleSchema.checkedString((value) => DrizzleSchema.isCidr(value));
+        return DrizzleSchema.checkedString(
+          (value) => DrizzleSchema.isCidr(value),
+          undefined,
+        );
       case 'PgMacaddr':
         return rule.string().match(MACADDR_PATTERN);
       case 'PgMacaddr8':
@@ -672,8 +732,10 @@ export class DrizzleSchema {
         return rule.string().match(pattern);
       }
       case 'PgSparseVector':
-        return DrizzleSchema.checkedString((value) =>
-          DrizzleSchema.isSparseVector(value, DrizzleSchema.vectorDimensions(column)),
+        return DrizzleSchema.checkedString(
+          (value) =>
+            DrizzleSchema.isSparseVector(value, DrizzleSchema.vectorDimensions(column)),
+          undefined,
         );
       default:
         return undefined;
