@@ -18,7 +18,11 @@ export type {
   MongooseHydrateDefaultsOffResult,
   MongooseApplyTimestampsResult,
 } from './write';
-export type { MongooseDocument } from './document';
+export type {
+  MongooseDocument,
+  MongooseDocumentBrand,
+  mongooseDocumentBrand,
+} from './document';
 export type {
   ApplyProjection,
   CheckProjection,

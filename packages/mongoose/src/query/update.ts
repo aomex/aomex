@@ -6,6 +6,7 @@ import type {
   DocumentPath,
   PathValue,
   UpdatePath,
+  DeepReadonlyArray,
 } from './paths';
 import type { MongooseExpr, MongoosePullCondition } from './filter';
 import type { MongooseProjection } from './projection';
@@ -24,14 +25,13 @@ import type { MongooseProjection } from './projection';
 
 type UpdateValue<T> = T | (null extends T ? null : never);
 
-type CastWriteRest<T extends readonly unknown[]> = T extends readonly [
-  infer Head,
-  ...infer Tail,
-]
-  ? [CastWrite<Head>, ...CastWriteRest<Tail>]
-  : T extends readonly (infer Item)[]
-    ? CastWrite<Item>[]
-    : [];
+type CastWriteRest<T extends readonly unknown[]> = T extends readonly []
+  ? []
+  : T extends readonly [infer Head, ...infer Tail]
+    ? [CastWrite<Head>, ...CastWriteRest<Tail>]
+    : T extends readonly (infer Item)[]
+      ? CastWrite<Item>[]
+      : [];
 
 /** 点路径按读出类型补上 mongoose 能 cast 的写入形状，避免对 `Write` 做 `PathValue` 撑爆联合。 */
 type CastWrite<T> = T extends null | undefined
@@ -51,9 +51,9 @@ type CastWrite<T> = T extends null | undefined
                 | { [key: string]: CastWrite<Value> }
                 | Extract<T, null>
               : T extends readonly [unknown, ...unknown[]]
-                ? CastWriteRest<T>
+                ? CastWriteRest<T> | DeepReadonlyArray<CastWriteRest<T>>
                 : T extends readonly (infer Item)[]
-                  ? CastWrite<Item>[]
+                  ? CastWrite<Item>[] | DeepReadonlyArray<CastWrite<Item>[]>
                   : T extends object
                     ? { [K in keyof T]: CastWrite<T[K]> }
                     : T;
@@ -63,13 +63,16 @@ type SetValue<Doc, Write, P extends UpdatePath<Doc>> = P extends keyof Write
   ? Write[P]
   : CastWrite<PathValue<Doc, P>>;
 
-type SetFields<Doc, Write> = {
-  [P in UpdatePath<Doc>]?: UpdateValue<SetValue<Doc, Write, P>>;
-};
+type ShowFields<T> = { [K in keyof T]: T[K] } & {};
 
-type UnsetFields<Doc> = {
+type SetFields<Doc, Write> = ShowFields<{
+  [P in UpdatePath<Doc>]?:
+    SetValue<Doc, Write, P> | (null extends SetValue<Doc, Write, P> ? null : never);
+}>;
+
+type UnsetFields<Doc> = ShowFields<{
   [P in UpdatePath<Doc>]?: 1 | true | '';
-};
+}>;
 
 type NumericIncValue<T> =
   NonNullable<T> extends bigint
@@ -89,13 +92,18 @@ type UpdateDatePath<Doc> = {
   [P in UpdatePath<Doc>]: NonNullable<PathValue<Doc, P>> extends Date ? P : never;
 }[UpdatePath<Doc>];
 
-type NumericFields<Doc> = {
+type NumericFields<Doc> = ShowFields<{
   [P in UpdateNumericPath<Doc>]?: NumericIncValue<PathValue<Doc, P>>;
-};
+}>;
 
-type DateFields<Doc> = {
-  [P in UpdateDatePath<Doc>]?: true | { $type: 'date' | 'timestamp' };
-};
+type DateFields<Doc> = ShowFields<{
+  [P in UpdateDatePath<Doc>]?:
+    | true
+    | {
+        /** 写成 Date 或 Timestamp。 */
+        $type: 'date' | 'timestamp';
+      };
+}>;
 
 type ComparablePath<Doc> = {
   [P in UpdatePath<Doc>]: NonNullable<PathValue<Doc, P>> extends
@@ -104,9 +112,9 @@ type ComparablePath<Doc> = {
     : never;
 }[UpdatePath<Doc>];
 
-type ComparableFields<Doc, Write> = {
+type ComparableFields<Doc, Write> = ShowFields<{
   [P in ComparablePath<Doc>]?: UpdateValue<SetValue<Doc, Write, P>>;
-};
+}>;
 
 /** 顶层数组按写入元素赋值；点路径仍按读出元素，避免 additional 索引把声明字段放宽。 */
 type ArrayWriteElement<Doc, Write, Path extends ArrayPath<Doc>> = Path extends keyof Write
@@ -118,9 +126,13 @@ type ArrayWriteElement<Doc, Write, Path extends ArrayPath<Doc>> = Path extends k
 type ArrayPushValue<Doc, Write, Path extends ArrayPath<Doc>> =
   | ArrayWriteElement<Doc, Write, Path>
   | {
+      /** 一次写入多个元素。 */
       $each: readonly ArrayWriteElement<Doc, Write, Path>[];
+      /** 插入位置。 */
       $position?: number;
+      /** 写入后截取数组。 */
       $slice?: number;
+      /** 写入后排序。 */
       $sort?: 1 | -1 | Record<string, 1 | -1>;
     };
 
@@ -144,33 +156,55 @@ type ArrayPop<Doc> = {
 
 type BitFields<Doc> = {
   [P in UpdateNumericPath<Doc>]?: {
+    /** 按位与。 */
     and?: number;
+    /** 按位或。 */
     or?: number;
+    /** 按位异或。 */
     xor?: number;
   };
 };
 
-type UpdateOperators<Doc, Write> = {
+/** 更新算子。至少使用其中一个。 */
+export type UpdateOperators<Doc, Write> = ShowFields<{
+  /** 设置字段值。 */
   $set?: SetFields<Doc, Write>;
+  /** 仅在 upsert 插入时设置字段。 */
   $setOnInsert?: SetFields<Doc, Write>;
+  /** 删除字段。 */
   $unset?: UnsetFields<Doc>;
+  /** 数值加减。 */
   $inc?: NumericFields<Doc>;
+  /** 数值相乘。 */
   $mul?: NumericFields<Doc>;
+  /** 仅当新值更小时更新。 */
   $min?: ComparableFields<Doc, Write>;
+  /** 仅当新值更大时更新。 */
   $max?: ComparableFields<Doc, Write>;
+  /** 写成当前时间。 */
   $currentDate?: DateFields<Doc>;
+  /** 重命名字段。 */
   $rename?: Partial<Record<UpdatePath<Doc>, UpdatePath<Doc>>>;
+  /** 向数组追加元素。 */
   $push?: ArrayUpdate<Doc, Write>;
+  /** 向数组追加不重复元素。 */
   $addToSet?: {
     [P in ArrayPath<Doc>]?:
       | ArrayWriteElement<Doc, Write, P>
-      | { $each: readonly ArrayWriteElement<Doc, Write, P>[] };
+      | {
+          /** 一次写入多个不重复元素。 */
+          $each: readonly ArrayWriteElement<Doc, Write, P>[];
+        };
   };
+  /** 从数组删除匹配元素。 */
   $pull?: ArrayPull<Doc, Write>;
+  /** 从数组删除给定的全部元素。 */
   $pullAll?: ArrayPullAll<Doc, Write>;
+  /** 删除数组首项或末项。`1` 删末项，`-1` 删首项。 */
   $pop?: ArrayPop<Doc>;
+  /** 按位更新。 */
   $bit?: BitFields<Doc>;
-};
+}>;
 
 type RequireAtLeastOne<T> = {
   [K in keyof T]-?: Required<Pick<T, K>> & Partial<Omit<T, K>>;
@@ -206,15 +240,27 @@ type PipelineReplaceValue<Doc, Write> =
   `$${DocumentPath<Doc>}` | SetFields<Doc, Write> | (MongooseExpr<Doc> & object);
 
 type MongoosePipelineUpdateStage<Doc, Write> =
+  /** 设置字段，值可以是写入字面量或聚合表达式。 */
   | { $set: PipelineAssignFields<Doc, Write> }
+  /** 删除字段。 */
   | { $unset: UpdatePath<Doc> | UpdatePath<Doc>[] }
+  /** 追加或覆盖字段。 */
   | { $addFields: PipelineAssignFields<Doc, Write> }
+  /** 投影字段。 */
   | { $project: PipelineProjectFields<Doc> }
-  | { $replaceRoot: { newRoot: PipelineReplaceValue<Doc, Write> } }
+  /** 替换根文档。 */
+  | {
+      $replaceRoot: {
+        /** 新的根文档。 */
+        newRoot: PipelineReplaceValue<Doc, Write>;
+      };
+    }
+  /** 用指定文档替换当前文档。 */
   | { $replaceWith: PipelineReplaceValue<Doc, Write> };
 
 /** 替换整份文档时使用的写入形状。`_id` 可省略。 */
 export type MongooseReplacement<Doc, Write = Doc> = Omit<Write, '_id'> & {
+  /** 文档 `_id`。省略时沿用原文档。 */
   _id?: Write extends { _id: infer Id } ? Id : Doc extends { _id: infer Id } ? Id : never;
 };
 

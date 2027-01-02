@@ -1,14 +1,11 @@
 import {
   rule,
-  type AnyOfValidator,
   type ArrayValidator,
   type DateValidator,
   type NumberValidator,
   type ObjectValidator,
-  type OneOfValidator,
   type StringValidator,
   type TransformedValidator,
-  type TupleValidator,
   type Validator,
   type ValidatorSchema,
 } from '@aomex/common';
@@ -66,8 +63,8 @@ type OutputOf<M extends Parameters<typeof mongooseOutput>[0]> = Validator.Infer<
 // PrettifyValue：遇到校验器就停止，保留原类型
 {
   type Str = StringValidator<string>;
-  type Obj = ObjectValidator<{ a: string } & { b?: number }, { a: Str }>;
-  type Arr = ArrayValidator<string[], Str>;
+  type Obj = ObjectValidator<{ a: string } & { b?: number }>;
+  type Arr = ArrayValidator<string[]>;
   type Transformed = TransformedValidator<string | Validator.TOptional>;
   type Fields = ValidatorSchema<{ a: Str }>;
   expectType<TypeEqual<PrettifyValue<Validator>, Validator>>(true);
@@ -437,35 +434,32 @@ type OutputOf<M extends Parameters<typeof mongooseOutput>[0]> = Validator.Infer<
     summary?: string | null | undefined;
     tags?: string[] | null | undefined;
   };
-  type ItemOfArray<T> = T extends ArrayValidator<any, infer Item> ? Item : never;
-  type ValueOf<T> = T extends Validator<infer U> ? U : never;
-  type ItemsOf<T> = T extends TupleValidator<any, any, infer Items> ? Items : never;
-  type RestOf<T> = T extends TupleValidator<any, any, any, infer Rest> ? Rest : never;
-  type MembersOf<T> = T extends
-    AnyOfValidator<any, infer Members> | OneOfValidator<any, infer Members>
-    ? Members
-    : never;
-  type AdditionalOf<T> =
-    T extends ObjectValidator<any, any, infer Additional> ? Additional : never;
+  type Content = Exclude<Validator.Infer<typeof rules.content>, undefined>;
+  type TupleValue = Validator.Infer<typeof rules.tup>;
+  type Combo = Validator.Infer<typeof rules.combo>;
+  type Exact = Validator.Infer<typeof rules.exact>;
+  type Rec = Validator.Infer<typeof rules.rec>;
+  type Bag = Validator.Infer<typeof rules.bag>;
+  type Deep = Validator.Infer<typeof rules.deep>;
 
-  expectType<TypeEqual<ValueOf<ItemOfArray<typeof rules.content>>, Flat>>(true);
+  expectType<TypeEqual<Content[number], Flat>>(true);
   expectType<
     TypeEqual<
-      ValueOf<ItemOfArray<typeof rules.content>>,
+      Content[number],
       { id: string; title: string } & {
         summary?: string | null | undefined;
         tags?: string[] | null | undefined;
       }
     >
   >(false);
-  expectType<TypeEqual<ValueOf<typeof rules.one>, Flat>>(true);
-  expectType<TypeEqual<ValueOf<ItemsOf<typeof rules.tup>[0]>, Flat>>(true);
-  expectType<TypeEqual<ValueOf<RestOf<typeof rules.tup>>, Flat>>(true);
-  expectType<TypeEqual<ValueOf<MembersOf<typeof rules.combo>[0]>, Flat>>(true);
-  expectType<TypeEqual<ValueOf<MembersOf<typeof rules.exact>[0]>, Flat>>(true);
-  expectType<TypeEqual<ValueOf<AdditionalOf<typeof rules.rec>>, Flat>>(true);
-  expectType<TypeEqual<ValueOf<AdditionalOf<typeof rules.bag>>, Flat>>(true);
-  expectType<TypeEqual<ValueOf<ItemOfArray<ItemOfArray<typeof rules.deep>>>, Flat>>(true);
+  expectType<TypeEqual<Validator.Infer<typeof rules.one>, Flat>>(true);
+  expectType<TypeEqual<TupleValue[0], Flat>>(true);
+  expectType<TypeEqual<TupleValue[number], Flat | string>>(true);
+  expectType<TypeEqual<Combo, Flat | string>>(true);
+  expectType<TypeEqual<Exact, Flat | 'none'>>(true);
+  expectType<TypeEqual<Rec[string], Flat>>(true);
+  expectType<TypeEqual<Exclude<Bag[string], string>, Flat>>(true);
+  expectType<TypeEqual<Deep[number][number], Flat>>(true);
 
   // 叶子校验器仍保留原来的子类
   expectType<StringValidator<string | Validator.TOptional>>(rules.s);

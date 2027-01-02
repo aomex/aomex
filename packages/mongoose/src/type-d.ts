@@ -33,7 +33,8 @@ export type ArrayLikeItemToken<Token> =
   Token extends ArrayField<any, infer Item, any>
     ? Item
     : Token extends TupleField<any, any, infer Items, infer Rest, any>
-      ? (Items extends readonly unknown[] ? Items[number] : never) | Rest
+      ? | (Items extends readonly unknown[] ? Items[number] : never)
+        | (Rest extends AnyField ? Rest : never)
       : never;
 
 export type MembersAllArrayLike<Members> = Members extends readonly [
@@ -96,7 +97,8 @@ type ArrayLikeTokenItem<Token> =
   Token extends ArrayField<any, infer Item, any>
     ? Item
     : Token extends TupleField<any, any, infer Items, infer Rest, any>
-      ? (Items extends readonly unknown[] ? Items[number] : never) | Rest
+      ? | (Items extends readonly unknown[] ? Items[number] : never)
+        | (Rest extends AnyField ? Rest : never)
       : Token extends AnyOfField<any, infer Members, any>
         ? CombinatorArrayItemToken<Members>
         : never;
@@ -140,12 +142,14 @@ type LeanizeNested<Value, Token> =
   Token extends TupleField<any, any, infer Items, infer Rest, any>
     ? LeanizeTuple<Value, Items, Rest>
     : Token extends ArrayField<any, infer Item, any>
-      ? LeanizeField<Value extends readonly (infer Elem)[] ? Elem : never, Item>[]
+      ? // nullable 数组在 lean 结果里仍可能是 `null`，不能收成元素类型数组
+        Value extends readonly unknown[]
+        ? LeanizeField<Value[number], Item>[]
+        : Value
       : true extends IsCombinatorArrayToken<Token>
-        ? LeanizeField<
-            Value extends readonly (infer Elem)[] ? Elem : never,
-            ArrayLikeTokenItem<Token>
-          >[]
+        ? Value extends readonly unknown[]
+          ? LeanizeField<Value[number], ArrayLikeTokenItem<Token>>[]
+          : Value
         : Token extends ObjectField<any, infer Props, any, any>
           ? LeanizeObject<Value, Props>
           : Token extends AnyOfField<any, infer Members, any>

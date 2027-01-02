@@ -746,13 +746,9 @@ import type { ModelInput } from '../src/type-d';
     { value: { name: 'neo', dyn: 'oops' } },
   );
   viaCombinatorAdditional.updateOne(
+    // @ts-expect-error $set 拒绝组合器非法 additional 动态值
     {},
-    {
-      $set: {
-        // @ts-expect-error $set 拒绝组合器非法 additional 动态值
-        value: { name: 'neo', dyn: 'oops' },
-      },
-    },
+    { $set: { value: { name: 'neo', dyn: 'oops' } } },
   );
 
   const viaAdditional = defineMongooseModel('foo_props_additional_input', {
@@ -813,13 +809,13 @@ import type { ModelInput } from '../src/type-d';
     { bag: { name: 'neo', dyn: {} }, extra: { name: 'neo', other: 1 } },
   );
   viaAdditional.updateOne(
-    { extra: { name: 'neo' } },
     // @ts-expect-error $set 拒绝非法 additional 动态值
+    { extra: { name: 'neo' } },
     { $set: { bag: { name: 'neo', dyn: 'oops' } } },
   );
   viaAdditional.replaceOne(
-    { extra: { name: 'neo' } },
     // @ts-expect-error replaceOne 拒绝非法 additional 动态值
+    { extra: { name: 'neo' } },
     { bag: { name: 'neo', dyn: 'oops' }, extra: { name: 'neo' } },
   );
   viaAdditional.bulkWrite([
@@ -886,27 +882,15 @@ import type { ModelInput } from '../src/type-d';
   viaAdditionalRows.updateOne({}, { $addToSet: { rows: { name: 'neo', n: 1 } } });
   viaAdditionalRows.updateOne({}, { $pull: { rows: { name: 'neo', n: 1 } } });
   viaAdditionalRows.updateOne({}, { $pull: { rows: { n: { $lt: 1 } } } });
-  viaAdditionalRows.updateOne(
-    {},
-    // @ts-expect-error $pull 拒绝非法 additional 动态值
-    { $pull: { rows: { name: 'neo', n: 'oops' } } },
-  );
-  viaAdditionalRows.updateOne(
-    {},
-    // @ts-expect-error $pull 条件拒绝非法 additional 动态值
-    { $pull: { rows: { n: { $lt: 'oops' } } } },
-  );
+  // @ts-expect-error $pull 拒绝非法 additional 动态值
+  viaAdditionalRows.updateOne({}, { $pull: { rows: { name: 'neo', n: 'oops' } } });
+  // @ts-expect-error $pull 条件拒绝非法 additional 动态值
+  viaAdditionalRows.updateOne({}, { $pull: { rows: { n: { $lt: 'oops' } } } });
   viaAdditionalRows.find().set('rows', [{ name: 'neo', n: 1 }]);
-  viaAdditionalRows.updateOne(
-    {},
-    // @ts-expect-error $push 拒绝非法 additional 动态值
-    { $push: { rows: { name: 'neo', n: 'oops' } } },
-  );
-  viaAdditionalRows.updateOne(
-    {},
-    // @ts-expect-error $addToSet 拒绝非法 additional 动态值
-    { $addToSet: { rows: { name: 'neo', n: 'oops' } } },
-  );
+  // @ts-expect-error $push 拒绝非法 additional 动态值
+  viaAdditionalRows.updateOne({}, { $push: { rows: { name: 'neo', n: 'oops' } } });
+  // @ts-expect-error $addToSet 拒绝非法 additional 动态值
+  viaAdditionalRows.updateOne({}, { $addToSet: { rows: { name: 'neo', n: 'oops' } } });
   viaAdditionalRows.find().set(
     'rows',
     // @ts-expect-error set 拒绝非法 additional 数组元素

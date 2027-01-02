@@ -14,7 +14,7 @@ import type {
   IsCombinatorArrayToken,
   IsUnionCombinatorObjectToken,
 } from '../type-d';
-import type { DocumentPath, QueryDocument, UpdatePath } from './paths';
+import type { DeepReadonlyArray, DocumentPath, QueryDocument, UpdatePath } from './paths';
 import type { CheckExpr } from './filter';
 import type { CheckProjection } from './projection';
 import type {
@@ -23,14 +23,13 @@ import type {
   MongooseUpdateOperators,
 } from './update';
 
-type CreateRest<T extends readonly unknown[]> = T extends readonly [
-  infer Head,
-  ...infer Tail,
-]
-  ? [CastCreate<Head>, ...CreateRest<Tail>]
-  : T extends readonly (infer Item)[]
-    ? CastCreate<Item>[]
-    : [];
+type CreateRest<T extends readonly unknown[]> = T extends readonly []
+  ? []
+  : T extends readonly [infer Head, ...infer Tail]
+    ? [CastCreate<Head>, ...CreateRest<Tail>]
+    : T extends readonly (infer Item)[]
+      ? CastCreate<Item>[]
+      : [];
 
 /** mongoose 写入时可被 cast 的值：hex / 日期字符串 / 数字时间戳等。 */
 type CastCreate<T> = T extends null | undefined
@@ -48,9 +47,9 @@ type CastCreate<T> = T extends null | undefined
             : NonNullable<T> extends ReadonlyMap<string, infer Value>
               ? CastCreateMap<T, Value>
               : T extends readonly [unknown, ...unknown[]]
-                ? CreateRest<T>
+                ? CreateRest<T> | DeepReadonlyArray<CreateRest<T>>
                 : T extends readonly (infer Item)[]
-                  ? CastCreate<Item>[]
+                  ? CastCreate<Item>[] | DeepReadonlyArray<CastCreate<Item>[]>
                   : T extends object
                     ? { [K in keyof T]: CastCreate<T[K]> }
                     : T;
@@ -212,11 +211,14 @@ type ApplyDefaultsCombinatorObject<Token> =
       : false
     : false;
 
+type TupleRestItem<Rest> = [Rest] extends [undefined] ? never : Rest;
+
 type ApplyDefaultsArrayMemberItem<Token> =
   Token extends ArrayField<any, infer Item, any>
     ? Item
     : Token extends TupleField<any, any, infer Items, infer Rest, any>
-      ? (Items extends readonly (infer TupleItem)[] ? TupleItem : never) | Rest
+      ? | (Items extends readonly (infer TupleItem)[] ? TupleItem : never)
+        | TupleRestItem<Rest>
       : never;
 
 type ApplyDefaultsCombinatorArray<Token> =
@@ -339,7 +341,8 @@ type ApplyDefaultsArrayTokenItem<Token> =
           ? Members extends readonly unknown[]
             ? true extends ApplyDefaultsMembersObjectLike<Members>
               ? ApplyDefaultsMarkUnproven<ApplyDefaultsUnionObjectProps<Members>, Members>
-              : (Items extends readonly (infer TupleItem)[] ? TupleItem : never) | Rest
+              : | (Items extends readonly (infer TupleItem)[] ? TupleItem : never)
+                | TupleRestItem<Rest>
             : never
           : never
         : Inner extends AnyOfField<any, infer Members, any>
@@ -755,24 +758,25 @@ type CheckKnownKeys<Expected, Actual> = Actual extends readonly unknown[]
 
 type SchemaAtChild<Token, Key extends string> =
   Token extends ArrayField<any, infer Item, any>
-    ? Key extends `${number}` | '$' | '$[]' | `$[${string}]`
+    ? Key extends `${bigint}` | '$' | '$[]' | `$[${string}]`
       ? Item
       : never
     : true extends ApplyDefaultsCombinatorArray<Token>
-      ? Key extends `${number}` | '$' | '$[]' | `$[${string}]`
+      ? Key extends `${bigint}` | '$' | '$[]' | `$[${string}]`
         ? ArrayItemToken<Token>
         : never
       : Token extends TupleField<any, any, infer Items, infer Rest, any>
-        ? Key extends `${infer Index extends number}`
+        ? Key extends `${bigint}`
           ? Items extends readonly unknown[]
-            ? Index extends keyof Items
-              ? Items[Index]
+            ? Key extends keyof Items
+              ? Items[Key]
               : true extends IsUndefined<Rest>
                 ? never
                 : Rest
             : never
           : Key extends '$' | '$[]' | `$[${string}]`
-            ? (Items extends readonly unknown[] ? Items[number] : never) | Rest
+            ? | (Items extends readonly unknown[] ? Items[number] : never)
+              | TupleRestItem<Rest>
             : never
         : Token extends ObjectField<any, infer Props, infer Additional, any>
           ? Props extends object
@@ -861,7 +865,8 @@ type CheckAdditionalFilterLeaf<Token, Value> = Token extends
     ? Value extends FilterLeafCast<InferFieldInput<Token>>
       ? Value
       : Value extends RegExp | mongo.BSONRegExp
-        ? InferFieldInput<Token> extends string
+        ? // nullable / optional 的输入类型带 `null` / `undefined`，不能直接 `extends string`
+          NonNullable<InferFieldInput<Token>> extends string
           ? Value
           : never
         : never
@@ -918,43 +923,51 @@ type CheckAdditionalFilterToken<Token, Value> =
     ? CheckAdditionalFilterOps<Token, Value>
     : Value extends null | undefined
       ? Value
-      : Token extends ObjectField<any, infer Props, infer Additional, any>
-        ? Value extends object
-          ? {
-              [K in keyof Value]: Props extends object
-                ? K extends keyof Props
-                  ? CheckAdditionalFilterToken<Props[K], Value[K]>
+      : Value extends object
+        ? [keyof Value] extends [never]
+          ? Value
+          : Token extends ObjectField<any, infer Props, infer Additional, any>
+            ? {
+                [K in keyof Value]: Props extends object
+                  ? K extends keyof Props
+                    ? CheckAdditionalFilterToken<Props[K], Value[K]>
+                    : true extends IsUndefined<Additional>
+                      ? Value[K]
+                      : CheckAdditionalFilterToken<Additional, Value[K]>
                   : true extends IsUndefined<Additional>
                     ? Value[K]
-                    : CheckAdditionalFilterToken<Additional, Value[K]>
-                : true extends IsUndefined<Additional>
-                  ? Value[K]
-                  : CheckAdditionalFilterToken<Additional, Value[K]>;
-            }
-          : never
+                    : CheckAdditionalFilterToken<Additional, Value[K]>;
+              }
+            : Token extends ArrayField<any, infer Item, any>
+              ? Value extends readonly (infer Elem)[]
+                ? readonly CheckAdditionalFilterToken<Item, Elem>[]
+                : CheckAdditionalFilterToken<Item, Value>
+              : Token extends TupleField<any, any, infer Items, infer Rest, any>
+                ? Value extends readonly unknown[]
+                  ? CheckAdditionalFilterTuple<Items, Rest, Value>
+                  : CheckAdditionalFilterToken<ArrayItemToken<Token>, Value>
+                : Token extends AnyOfField<any, infer Members, any>
+                  ? true extends IsUndefined<Members>
+                    ? CheckAdditionalFilterLeaf<Token, Value>
+                    : CheckAdditionalFilterAnyOf<Members, Value>
+                  : Token extends ObjectField<any, infer R, any, any>
+                    ? CheckAdditionalFilter<R, Value>
+                    : Token extends AnyField
+                      ? CheckAdditionalFilterLeaf<Token, Value>
+                      : Token extends object
+                        ? CheckAdditionalFilter<Token, Value>
+                        : Value
         : Token extends ArrayField<any, infer Item, any>
-          ? Value extends readonly (infer Elem)[]
-            ? readonly CheckAdditionalFilterToken<Item, Elem>[]
-            : CheckAdditionalFilterToken<Item, Value>
-          : Token extends TupleField<any, any, infer Items, infer Rest, any>
-            ? Value extends readonly unknown[]
-              ? CheckAdditionalFilterTuple<Items, Rest, Value>
-              : never
+          ? CheckAdditionalFilterToken<Item, Value>
+          : Token extends TupleField<any, any, any, any, any>
+            ? CheckAdditionalFilterToken<ArrayItemToken<Token>, Value>
             : Token extends AnyOfField<any, infer Members, any>
               ? true extends IsUndefined<Members>
                 ? CheckAdditionalFilterLeaf<Token, Value>
                 : CheckAdditionalFilterAnyOf<Members, Value>
-              : Token extends ObjectField<any, infer R, any, any>
-                ? Value extends object
-                  ? CheckAdditionalFilter<R, Value>
-                  : never
-                : Token extends AnyField
-                  ? CheckAdditionalFilterLeaf<Token, Value>
-                  : Token extends object
-                    ? Value extends object
-                      ? CheckAdditionalFilter<Token, Value>
-                      : never
-                    : Value;
+              : Token extends AnyField
+                ? CheckAdditionalFilterLeaf<Token, Value>
+                : Value;
 
 /** 按路径 token 检查 filter 值里的 additional / record 动态值。 */
 export type CheckAdditionalFilterPath<Schemas, Path, Value> = Path extends string
@@ -1005,7 +1018,7 @@ type ArrayItemToken<Token> =
   Token extends ArrayField<any, infer Item, any>
     ? Item
     : Token extends TupleField<any, any, infer Items, infer Rest, any>
-      ? (Items extends readonly unknown[] ? Items[number] : never) | Rest
+      ? (Items extends readonly unknown[] ? Items[number] : never) | TupleRestItem<Rest>
       : Token extends AnyOfField<any, infer Members, any>
         ? true extends ApplyDefaultsCombinatorArray<Token>
           ? CombinatorArrayMemberItem<Members>

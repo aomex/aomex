@@ -69,6 +69,9 @@ type CheckedSchemas<Schema> = Schema & {
  * `versionKey` 固定为 `false`，文档不再带 `__v`。
  * `_id` 固定开启；自定义主键在字段表声明 `_id`。
  * `minimize` 固定为 `false`。
+ *
+ * @param collectionName 集合名
+ * @param opts 字段表、索引与 Schema 选项
  */
 export const defineMongooseModel = <
   const Schema extends Record<string, unknown>,
@@ -80,13 +83,19 @@ export const defineMongooseModel = <
 >(
   collectionName: string,
   opts: {
+    /** 字段表。必须用 `field.*` 或嵌套裸对象声明。 */
     readonly schemas: CheckedSchemas<Schema>;
+    /** 普通索引。 */
     readonly indexes?: ({
+      /** 索引字段与方向。 */
       fields: { [K in keyof Schema]?: IndexDirection };
     } & IndexOptions)[];
+    /** 是否写入 timestamps，或自定义字段名。 */
     readonly timestamps?: Time;
+    /** 默认排序。只接受当前模型路径，且不能是空对象或空数组。 */
     readonly defaultSort?: DefaultSort &
       CheckDefaultSort<QueryDocument<Output>, DefaultSort>;
+    /** 默认是否 lean。开启后查询默认返回普通对象。 */
     readonly lean?: LeanOpt;
   } & Omit<
     SchemaOptions,

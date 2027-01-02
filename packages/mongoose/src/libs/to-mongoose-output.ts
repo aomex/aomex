@@ -14,7 +14,7 @@ import {
   ObjectField,
   TupleField,
 } from '../field/field';
-import type { MongooseDocument } from '../query/document';
+import type { mongooseDocumentBrand } from '../query/document';
 import type { mongooseModelBrand } from '../query/model';
 import { MongooseSchema } from '../schema';
 import { i18n } from '../i18n';
@@ -76,12 +76,17 @@ type PrettifyOutput<T> = T extends OutputLeaf
  */
 export type Jsonize<T> = PrettifyOutput<JsonizeValue<T>>;
 
-type OutputSource<T> =
-  T extends MongooseDocument<infer R>
+type DocumentRaw<T> = T extends {
+  readonly [mongooseDocumentBrand]: { raw: infer R };
+}
+  ? R
+  : never;
+
+type OutputSource<T> = [DocumentRaw<T>] extends [never]
+  ? T extends Document<unknown, object, infer R>
     ? FlattenMaps<Require_id<R>>
-    : T extends Document<unknown, object, infer R>
-      ? FlattenMaps<Require_id<R>>
-      : T;
+    : T
+  : FlattenMaps<Require_id<DocumentRaw<T>>>;
 
 type MongooseOutputRest<T extends readonly unknown[]> = T extends readonly [
   infer Head,
@@ -93,13 +98,15 @@ type MongooseOutputRest<T extends readonly unknown[]> = T extends readonly [
 /** `toMongooseOutput` 的返回值类型，与 `mongooseOutput` 的路由形态对齐。 */
 export type MongooseOutputValue<T> = T extends null | undefined
   ? null
-  : T extends Buffer
-    ? Buffer
-    : T extends readonly [unknown, ...unknown[]]
-      ? MongooseOutputRest<T>
-      : T extends readonly (infer Item)[]
-        ? MongooseOutputValue<Item>[]
-        : Jsonize<OutputSource<NonNullable<T>>> | Extract<T, null>;
+  : [DocumentRaw<T>] extends [never]
+    ? T extends Buffer
+      ? Buffer
+      : T extends readonly [unknown, ...unknown[]]
+        ? MongooseOutputRest<T>
+        : T extends readonly (infer Item)[]
+          ? MongooseOutputValue<Item>[]
+          : Jsonize<OutputSource<NonNullable<T>>> | Extract<T, null>
+    : Jsonize<OutputSource<NonNullable<T>>> | Extract<T, null>;
 
 type OutputModel = {
   readonly [mongooseModelBrand]: {
@@ -109,13 +116,13 @@ type OutputModel = {
 
 type IsDocumentItem<T> = [T] extends [never]
   ? false
-  : [NonNullable<T>] extends [MongooseDocument<infer _Raw, infer _Schemas>]
-    ? true
-    : [NonNullable<T>] extends [Document]
+  : [DocumentRaw<NonNullable<T>>] extends [never]
+    ? [NonNullable<T>] extends [Document]
       ? true
       : '$isDeleted' extends keyof NonNullable<T>
         ? true
-        : false;
+        : false
+    : true;
 
 /** Document 已带模型字段，不能再传 `model`；lean 与普通对象仍可传。 */
 type IsDocumentInput<T> = [NonNullable<T>] extends [readonly unknown[]]

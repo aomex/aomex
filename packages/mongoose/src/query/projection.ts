@@ -12,6 +12,7 @@ import type { CheckElemMatch, MongooseFilter } from './filter';
  * - 带投影的 `find` 虽有 `ApplyProjection`，但投影本身仍可写未知键
  *
  * 本包的投影和排序只接受当前模型路径，并按选出的字段收窄返回值。
+ * `CheckSort` / `CheckProjection` 必须带上全部合法字段，否则 `sort({ })` / `select({ })` 只能看到已写键，空对象没有提示。
  * MongoDB / mongoose 支持的写法要能过：字符串投影、`$slice` / `$elemMatch`、
  * `$meta`、位置投影 `items.$`，以及 `'-createdAt name'` 这种排序字符串。
  * `findAndCount` 把 `null` / `undefined` / `{}` / `[]` 视为空排序，与 mongoose 运行时一致。
@@ -27,15 +28,21 @@ type ProjectionPath<Doc> = DocumentPath<Doc> | PositionalPath<Doc>;
 
 type ArrayProjectionOps<Doc, Path extends string> =
   Path extends ArrayPath<Doc>
-    ? | { $slice: number | readonly [number, number] | [number, number] }
+    ? | {
+          /** 截取数组。 */ $slice: number | readonly [number, number] | [number, number];
+        }
       | {
+          /** 只返回匹配的数组元素。 */
           $elemMatch: NonNullable<ArrayElement<Doc, Path>> extends object
             ? MongooseFilter<NonNullable<ArrayElement<Doc, Path>>>
             : Record<string, unknown>;
         }
     : never;
 
-type MetaProjection = { $meta: string };
+type MetaProjection = {
+  /** 投影元数据，如 `textScore`。 */
+  $meta: string;
+};
 
 type NestedProjection<Doc, Path extends string> =
   Path extends DocumentPath<Doc>
@@ -52,18 +59,29 @@ type NestedProjection<Doc, Path extends string> =
       : never
     : never;
 
-type ProjectionValue<Doc, Path extends string> =
+/** 投影值直接展开，补全详情要看到 `0 | 1 | boolean` 和 `$slice` / `$elemMatch`。 */
+export type MongooseProjectionValue<Doc, Path extends string> =
   | ProjectionFlag
   | MetaProjection
   | ArrayProjectionOps<Doc, Path>
   | NestedProjection<Doc, Path>;
 
+/** 投影对象。只接受当前模型路径，以及 `$slice` / `$elemMatch` / `$meta`。 */
 export type MongooseProjection<Doc> = {
-  [P in ProjectionPath<Doc>]?: ProjectionValue<Doc, P>;
+  [P in ProjectionPath<Doc>]?:
+    | 0
+    | 1
+    | boolean
+    | { $meta: string }
+    | ArrayProjectionOps<Doc, P>
+    | NestedProjection<Doc, P>;
 };
 
-type SelectToken<Doc> =
+/** 选择字段的字符串 token。 */
+export type MongooseSelectToken<Doc> =
   DocumentPath<Doc> | `-${DocumentPath<Doc>}` | `+${DocumentPath<Doc>}`;
+
+type SelectToken<Doc> = MongooseSelectToken<Doc>;
 
 type SelectString<Doc, Spec extends string> = Spec extends `${infer First} ${infer Rest}`
   ? First extends SelectToken<Doc>
@@ -75,9 +93,11 @@ type SelectString<Doc, Spec extends string> = Spec extends `${infer First} ${inf
     ? Spec
     : never;
 
+/** 选择或排除字段。可写路径、`'-path'` / `'+path'`、路径数组或投影对象。 */
 export type MongooseSelect<Doc> =
   MongooseProjection<Doc> | SelectToken<Doc> | readonly SelectToken<Doc>[] | string;
 
+/** 投影参数。与 `MongooseSelect` 相同。 */
 export type MongooseProjectionArg<Doc> = MongooseSelect<Doc>;
 
 type OnlyKeys<Value, Keys extends string> = [Exclude<keyof Value, Keys>] extends [never]
@@ -155,7 +175,7 @@ type CheckProjectionValue<Doc, Path extends string, Value> = Value extends Proje
           : never
     : never;
 
-type CheckProjectionObject<Doc, Proj> = {
+type CheckProjectionObject<Doc, Proj> = MongooseProjection<Doc> & {
   [K in keyof Proj]: K extends ProjectionPath<Doc>
     ? CheckProjectionValue<Doc, K & string, Proj[K]>
     : CheckMetaProjection<Proj[K]>;
@@ -175,16 +195,26 @@ export type CheckSelect<Doc, Spec> = CheckProjection<Doc, Spec>;
 
 export type SortOrder = 1 | -1 | 'asc' | 'ascending' | 'desc' | 'descending';
 
-type SortValue = SortOrder | { $meta: string };
+/** 排序值直接展开，hover / 补全要看到 `1 | -1 | 'asc' | ...`，不能停在内部别名。 */
+export type MongooseSortValue = SortOrder | { $meta: string };
 
+/** 排序对象。只接受当前模型路径，以及 `$natural`。 */
 export type MongooseSort<Doc> = {
-  [P in DocumentPath<Doc>]?: SortValue;
+  [P in DocumentPath<Doc>]?:
+    1 | -1 | 'asc' | 'ascending' | 'desc' | 'descending' | { $meta: string };
 } & {
+  /** 按磁盘顺序排序。 */
   $natural?: 1 | -1;
 };
 
-type SortToken<Doc> =
+/** 排序字符串 token，如 `'title'` / `'-createdAt'`。 */
+export type MongooseSortToken<Doc> =
   DocumentPath<Doc> | `-${DocumentPath<Doc>}` | `+${DocumentPath<Doc>}`;
+
+type SortToken<Doc> = MongooseSortToken<Doc>;
+
+/** `[路径, 方向]` 排序列表。 */
+export type MongooseSortList<Doc> = readonly (readonly [DocumentPath<Doc>, SortOrder])[];
 
 type SortString<Doc, Spec extends string> = Spec extends `${infer First} ${infer Rest}`
   ? First extends SortToken<Doc>
@@ -196,29 +226,29 @@ type SortString<Doc, Spec extends string> = Spec extends `${infer First} ${infer
     ? Spec
     : never;
 
+/** 排序参数。可写对象、字符串、列表或 `Map`。 */
 export type MongooseSortArg<Doc> =
-  | MongooseSort<Doc>
-  | SortToken<Doc>
-  | readonly (readonly [DocumentPath<Doc>, SortOrder])[]
-  | string;
+  MongooseSort<Doc> | SortToken<Doc> | MongooseSortList<Doc> | string;
 
-type CheckSortObject<Doc, Sort> = {
-  [K in keyof Sort]: K extends '$natural'
-    ? Sort[K] extends 1 | -1
-      ? Sort[K]
-      : never
-    : K extends DocumentPath<Doc>
-      ? Sort[K] extends SortOrder
-        ? Sort[K]
-        : CheckMetaProjection<Sort[K]>
-      : CheckMetaProjection<Sort[K]>;
+type CheckSortField<Doc, Key, Value> = Key extends '$natural'
+  ? Value extends 1 | -1
+    ? Value
+    : never
+  : Key extends DocumentPath<Doc>
+    ? Value extends SortOrder
+      ? Value
+      : CheckMetaProjection<Value>
+    : CheckMetaProjection<Value>;
+
+type CheckSortObject<Doc, Sort> = MongooseSort<Doc> & {
+  [K in keyof Sort]: CheckSortField<Doc, K, Sort[K]>;
 };
 
 export type CheckSort<Doc, Spec> = Spec extends string
   ? SortString<Doc, Spec>
   : Spec extends ReadonlyMap<infer Key, infer Value>
     ? [Key] extends [DocumentPath<Doc> | '$natural']
-      ? Value extends SortValue
+      ? Value extends MongooseSortValue
         ? Spec
         : never
       : never
@@ -514,25 +544,37 @@ export type ApplyProjection<Doc, Proj> = [Proj] extends [null | undefined]
 
 type KeepId<Proj> = Proj extends { _id: 0 | false } ? never : '_id';
 
-type ApplyInclusion<Doc, Proj> = {
-  [K in (IncludedKeys<Proj> | KeepId<Proj>) & keyof Doc]: ApplyIncludedValue<
-    Doc,
-    Proj,
-    K & string
-  >;
-} & MetaFields<Proj>;
+type ShowDoc<T> = { [K in keyof T]: T[K] } & {};
 
-type ApplyExclusion<Doc, Proj> = {
-  [K in Exclude<keyof Doc, TopLevelExcludedKeys<Proj>>]: ApplyExcludedValue<
-    Doc,
-    Proj,
-    K & string
-  >;
-} & MetaFields<Proj>;
+type AttachMeta<Doc, Proj> = [keyof MetaFields<Proj>] extends [never]
+  ? ShowDoc<Doc>
+  : ShowDoc<Doc & MetaFields<Proj>>;
+
+type ApplyInclusion<Doc, Proj> = AttachMeta<
+  {
+    [K in (IncludedKeys<Proj> | KeepId<Proj>) & keyof Doc]: ApplyIncludedValue<
+      Doc,
+      Proj,
+      K & string
+    >;
+  },
+  Proj
+>;
+
+type ApplyExclusion<Doc, Proj> = AttachMeta<
+  {
+    [K in Exclude<keyof Doc, TopLevelExcludedKeys<Proj>>]: ApplyExcludedValue<
+      Doc,
+      Proj,
+      K & string
+    >;
+  },
+  Proj
+>;
 
 type ApplyProjectionObject<Doc, Proj> =
   HasInclusionOrExclusion<Proj> extends false
-    ? Doc & MetaFields<Proj>
+    ? AttachMeta<Doc, Proj>
     : IsInclusion<Proj> extends true
       ? ApplyInclusion<Doc, Proj>
       : ApplyExclusion<Doc, Proj>;

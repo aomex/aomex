@@ -24,12 +24,17 @@ import type {
   CheckCondition,
   CheckElemMatch,
   CheckFilter,
+  ReportInvalidCondition,
+  ReportInvalidAdditionalFilter,
+  ReportInvalidFilter,
   MongooseCondition,
+  MongooseObjectCondition,
   MongooseEquality,
   MongooseInValue,
   CheckExpr,
   MongooseExpr,
   MongooseFilter,
+  MongooseFilterHint,
 } from './filter';
 import type { QueryDocument } from './paths';
 import type {
@@ -70,7 +75,11 @@ import type {
   MongooseProjection,
   MongooseProjectionArg,
   MongooseSelect,
+  MongooseSelectToken,
+  MongooseSort,
   MongooseSortArg,
+  MongooseSortList,
+  MongooseSortToken,
   NormalizeSelect,
 } from './projection';
 import type {
@@ -78,6 +87,7 @@ import type {
   MongooseSetFields,
   MongooseSetValue,
   MongooseUpdate,
+  MongooseUpdateOperators,
 } from './update';
 import type {
   MongooseCreate,
@@ -96,7 +106,7 @@ import type {
   StrictUpdate,
   StrictWrite,
 } from './write';
-import type { MongooseDocument } from './document';
+import type { MongooseDocument, mongooseDocumentBrand } from './document';
 import type {
   ArrayPath,
   DocumentPath,
@@ -106,6 +116,9 @@ import type {
   UpdatePath,
 } from './paths';
 import type { DefaultsOffOutput } from '../type-d';
+
+/** 去掉条件类型别名外壳，让 `where` 参数 hover 直接看到字段取值。 */
+type ShowCondition<T> = T extends infer U ? U : never;
 
 type PathExprOrValue<Doc> = DocumentPath<Doc> | `$${DocumentPath<Doc>}`;
 
@@ -133,10 +146,15 @@ export type MongooseModelBrand<
   Lean,
   Schemas extends Record<string, unknown> = Fields,
 > = {
+  /** 原始文档形状。 */
   raw: Raw;
+  /** 字段表。 */
   fields: Fields;
+  /** hydrated 文档类型。 */
   hydrated: Hydrated;
+  /** lean 文档类型。 */
   lean: Lean;
+  /** schema 字段表。 */
   schemas: Schemas;
 };
 
@@ -338,9 +356,13 @@ type QueryOpts<Raw> = Omit<
   KnownOptionKeys<QueryOptions<Raw> & MongooseBaseQueryOptions<Raw>>,
   'projection' | 'sort' | 'fields' | 'new' | 'returnOriginal'
 > & {
+  /** 投影，只接受当前模型路径。 */
   projection?: MongooseProjectionArg<DocOf<Raw>> | null;
+  /** 排序，只接受当前模型路径。 */
   sort?: MongooseSortArg<DocOf<Raw>> | null;
+  /** 投影别名，与 `projection` 相同。 */
   fields?: MongooseProjectionArg<DocOf<Raw>> | null;
+  /** 选择或排除字段。 */
   select?: MongooseSelect<DocOf<Raw>> | null;
 };
 
@@ -703,13 +725,21 @@ type QueryDefaultsAfterOptions<Opts, ApplyDefaults extends boolean> = QueryDefau
 
 /** mongoose `explain()` / `{ explain }` 为 true 或 verbosity 时，exec 返回执行计划。 */
 export type QueryExplainResult = {
+  /** explain 结果版本。 */
   explainVersion?: string;
+  /** 查询计划。 */
   queryPlanner: mongo.Document;
+  /** 执行统计。 */
   executionStats?: mongo.Document;
+  /** 查询形状哈希。 */
   queryShapeHash?: string;
+  /** 实际发给服务器的命令。 */
   command?: mongo.Document;
+  /** 服务器信息。 */
   serverInfo?: mongo.Document;
+  /** 服务器参数。 */
   serverParameters?: mongo.Document;
+  /** 命令是否成功，`1` 表示成功。 */
   ok?: number;
 };
 
@@ -800,10 +830,19 @@ type ActiveWherePath<CurrentPath extends string> = [CurrentPath] extends [never]
 /** mongoose 的 `lean` 为 `true` 或 lean 选项对象时返回普通对象。 */
 type LeanTruthy = true | LeanOptions;
 
-type QueryHydratedDoc<
-  Selected,
-  Schemas extends Record<string, unknown>,
-> = MongooseDocument<Selected, Schemas>;
+/** 展开查询结果字段，hover 直接看到文档取值。 */
+type ShowDoc<T> = { [K in keyof T]: T[K] } & {};
+
+type HydratedRaw<Hydrated> = Hydrated extends {
+  readonly [mongooseDocumentBrand]: { raw: infer Raw };
+}
+  ? Raw
+  : Hydrated;
+
+type QueryHydratedDoc<Selected, Schemas extends Record<string, unknown>> = ShowDoc<
+  QueryDocument<Selected>
+> &
+  MongooseDocument<Selected, Schemas>;
 
 type QueryFindResult<
   IsLean extends boolean,
@@ -820,13 +859,17 @@ type ModelFindResult<
   HasSchemaLean extends SchemaLeanMode,
   Hydrated,
   Lean,
-> = HasSchemaLean extends true ? Lean[] : Hydrated[];
+> = HasSchemaLean extends true
+  ? Lean[]
+  : Array<ShowDoc<QueryDocument<HydratedRaw<Hydrated>>> & Hydrated>;
 
 type ModelFindOneResult<
   HasSchemaLean extends SchemaLeanMode,
   Hydrated,
   Lean,
-> = HasSchemaLean extends true ? Lean | null : Hydrated | null;
+> = HasSchemaLean extends true
+  ? Lean | null
+  : (ShowDoc<QueryDocument<HydratedRaw<Hydrated>>> & Hydrated) | null;
 
 type QueryDocResult<
   IsLean extends boolean,
@@ -1034,6 +1077,7 @@ type DefaultsOffDoc<Raw, Schemas extends Record<string, unknown>> = QueryDocumen
 >;
 
 type MongooseHydrateOptions = HydrateOptions & {
+  /** 是否补默认值。`false` 时不补 default。 */
   defaults?: boolean | null;
 };
 
@@ -1076,6 +1120,38 @@ type UpdateOf<Raw, Schemas extends Record<string, unknown>> = MongooseUpdate<
   WriteOf<Raw, Schemas>
 >;
 
+type UpdateOperatorsInput<Raw, Schemas extends Record<string, unknown>> = {
+  [
+    K in keyof MongooseUpdateOperators<DocOf<Raw>, WriteOf<Raw, Schemas>>
+  ]: MongooseUpdateOperators<DocOf<Raw>, WriteOf<Raw, Schemas>>[K];
+} & {};
+
+type ReportInvalidUpdate<Raw, Schemas extends Record<string, unknown>, U, Checked> = {
+  [K in keyof U]: K extends keyof UpdateOperatorsInput<Raw, Schemas>
+    ? K extends keyof Checked
+      ? Checked[K]
+      : never
+    : never;
+};
+
+export type StrictUpdateArg<
+  Raw,
+  Schemas extends Record<string, unknown>,
+  U,
+> = U extends readonly unknown[]
+  ? UpdateOf<Raw, Schemas> & U & StrictUpdate<Raw, Schemas, U>
+  : UpdateOperatorsInput<Raw, Schemas> &
+      U &
+      RequireUpdateOperator<Raw, Schemas> &
+      ReportInvalidUpdate<Raw, Schemas, U, StrictUpdate<Raw, Schemas, U>>;
+
+type RequireUpdateOperator<Raw, Schemas extends Record<string, unknown>> = {
+  [K in keyof UpdateOperatorsInput<Raw, Schemas>]-?: Required<
+    Pick<UpdateOperatorsInput<Raw, Schemas>, K>
+  > &
+    Partial<Omit<UpdateOperatorsInput<Raw, Schemas>, K>>;
+}[keyof UpdateOperatorsInput<Raw, Schemas>];
+
 /** MongoDB `distinct` 会展开数组字段，并丢掉缺失字段带来的 `undefined`。 */
 type DistinctValue<T> = T extends undefined
   ? never
@@ -1092,22 +1168,29 @@ type ReplacementOf<Raw, Schemas extends Record<string, unknown>> = MongooseRepla
   WriteOf<Raw, Schemas>
 >;
 
-type SchemasOfHydrated<Hydrated> =
-  Hydrated extends MongooseDocument<infer _Raw, infer Schemas>
-    ? Schemas extends Record<string, unknown>
-      ? Schemas
-      : Record<string, AnyField>
-    : Record<string, AnyField>;
+type SchemasOfHydrated<Hydrated> = Hydrated extends {
+  readonly [mongooseDocumentBrand]: { schemas: infer Schemas };
+}
+  ? Schemas extends Record<string, unknown>
+    ? Schemas
+    : Record<string, AnyField>
+  : Record<string, AnyField>;
 
 /**
  * 查找条件。
- * 先交上 `MongooseFilter`，IDE 才能在 `find({ })` 里补全字段和算子；
- * `CheckFilter` 只负责把未知键、非法值收成 `never`，单独拿它当参数类型时补全是空的。
+ * 先交上 `MongooseFilter`，IDE 才能在 `find({ })` 里补全字段和算子，并看到字段类型。
+ * `CheckFilter` 负责拦住未知键和非法值；已知字段失败时按键回退到期望类型，避免报错变成 `never`。
  */
-type StrictFilter<Doc, F, Schemas extends Record<string, unknown>> = MongooseFilter<Doc> &
-  F &
-  CheckFilter<Doc, F> &
-  CheckAdditionalFilter<Schemas, F>;
+type StrictFilter<Doc, F, Schemas extends Record<string, unknown>> = MongooseFilterHint<
+  Doc,
+  F
+> &
+  ReportInvalidFilter<Doc, CheckFilter<Doc, F>> &
+  ReportInvalidAdditionalFilter<
+    Doc,
+    CheckAdditionalFilter<Schemas, F>,
+    CheckFilter<Doc, F>
+  >;
 
 type GeoPoint = readonly [number, number] | { type: string; coordinates: unknown };
 
@@ -1115,9 +1198,13 @@ type PopulateArg<Doc> =
   | DocumentPath<Doc>
   | readonly DocumentPath<Doc>[]
   | {
+      /** 要填充的路径。 */
       path: DocumentPath<Doc>;
+      /** 关联文档投影。 */
       select?: string | Record<string, unknown>;
+      /** 关联文档过滤条件。 */
       match?: Record<string, unknown>;
+      /** 关联模型名。 */
       model?: string;
     };
 
@@ -1138,17 +1225,29 @@ export type QueryState<
   Explain extends boolean = false,
   ApplyDefaults extends boolean = true,
 > = {
+  /** 当前查询的返回类型。 */
   result: Result;
+  /** 当前查询操作名。 */
   op: Op;
+  /** 是否按 lean 返回普通对象。 */
   lean: Lean;
+  /** 投影后的文档形状。 */
   selected: Selected;
+  /** 是否已经设置排序。 */
   hasSort: HasSort;
+  /** 是否已经设置 limit。 */
   hasLimit: HasLimit;
+  /** 模型是否声明了 defaultSort。 */
   hasDefaultSort: HasDefaultSort;
+  /** schema 上的 lean 配置。 */
   schemaLean: SchemaLean;
+  /** 当前投影。 */
   projection: Projection;
+  /** `where()` 选定的当前路径。 */
   currentPath: CurrentPath;
+  /** 是否打开 explain。 */
   explain: Explain;
+  /** 是否补默认值。 */
   applyDefaults: ApplyDefaults;
 };
 
@@ -1178,15 +1277,68 @@ export type MongooseQuery<
   QueryWithHelpers<State['result'], Hydrated, {}, Raw, State['op'], {}, Lean>,
   LooseQueryKeys
 > & {
+  /**
+   * 用 `$and` 合并一组条件。
+   * @param filters 一组查找条件，每一项都只接受当前模型路径
+   */
   and<const F extends readonly object[]>(
     filters: F & { [K in keyof F]: StrictFilter<DocOf<Raw>, F[K], Schemas> },
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 用 `$or` 合并一组条件。
+   * @param filters 一组查找条件，每一项都只接受当前模型路径
+   */
   or<const F extends readonly object[]>(
     filters: F & { [K in keyof F]: StrictFilter<DocOf<Raw>, F[K], Schemas> },
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 用 `$nor` 合并一组条件。
+   * @param filters 一组查找条件，每一项都只接受当前模型路径
+   */
   nor<const F extends readonly object[]>(
     filters: F & { [K in keyof F]: StrictFilter<DocOf<Raw>, F[K], Schemas> },
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 指定当前路径，或直接写入查找条件。后续 `equals` / `gt` 等会作用在该路径上。
+   * @param path 当前模型上的文档路径
+   * @param value 该路径的对象条件：算子对象，或子文档 / 数组元素上的嵌套过滤
+   */
+  where<
+    const Path extends DocumentPath<DocOf<Raw>>,
+    const V extends MongooseObjectCondition<DocOf<Raw>, Path>,
+  >(
+    path: Path,
+    value: ShowCondition<MongooseObjectCondition<DocOf<Raw>, Path>> &
+      ReportInvalidCondition<
+        MongooseCondition<DocOf<Raw>, Path>,
+        CheckCondition<DocOf<Raw>, Path, V>,
+        CheckAdditionalFilterPath<Schemas, Path, V>
+      >,
+  ): MongooseQuery<
+    Raw,
+    Hydrated,
+    Lean,
+    Schemas,
+    QueryState<
+      State['result'],
+      State['op'],
+      State['lean'],
+      State['selected'],
+      State['hasSort'],
+      State['hasLimit'],
+      State['hasDefaultSort'],
+      State['schemaLean'],
+      State['projection'],
+      Path,
+      State['explain'],
+      State['applyDefaults']
+    >
+  >;
+  /**
+   * 指定当前路径，或直接写入查找条件。后续 `equals` / `gt` 等会作用在该路径上。
+   * @param path 当前模型上的文档路径
+   * @param value 该路径的条件或等值；省略时只选定路径
+   */
   where<
     const Path extends DocumentPath<DocOf<Raw>>,
     const V extends MongooseCondition<DocOf<Raw>, Path>,
@@ -1215,10 +1367,19 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 指定当前路径，或直接写入查找条件。后续 `equals` / `gt` 等会作用在该路径上。
+   * @param filter 查找条件，只接受当前模型路径
+   */
   where<const F extends object>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /** 指定当前路径，或直接写入查找条件。后续 `equals` / `gt` 等会作用在该路径上。 */
   where(): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 当前路径等于给定值。须先调用 `where(path)`。
+   * @param value 当前路径的等值
+   */
   equals<const V>(
     value: [ActiveWherePath<State['currentPath']>] extends [never]
       ? never
@@ -1229,12 +1390,21 @@ export type MongooseQuery<
           > &
           CheckAdditionalFilterPath<Schemas, ActiveWherePath<State['currentPath']>, V>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径值大于给定值。可先 `where(path)`，也可同时传入路径和值。
+   * @param path 当前模型上的文档路径
+   * @param value 比较下界，路径值必须大于该值
+   */
   gt<const Path extends NumericPath<DocOf<Raw>> | DocumentPath<DocOf<Raw>>, const V>(
     path: Path,
     value: V &
       MongooseEquality<DocOf<Raw>, Path> &
       CheckAdditionalFilterPath<Schemas, Path, V>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径值大于给定值。可先 `where(path)`，也可同时传入路径和值。
+   * @param value 比较下界，路径值必须大于该值
+   */
   gt<const V>(
     value: [ActiveWherePath<State['currentPath']>] extends [never]
       ? never
@@ -1245,12 +1415,21 @@ export type MongooseQuery<
           > &
           CheckAdditionalFilterPath<Schemas, ActiveWherePath<State['currentPath']>, V>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径值大于等于给定值。可先 `where(path)`，也可同时传入路径和值。
+   * @param path 当前模型上的文档路径
+   * @param value 比较下界，路径值必须大于等于该值
+   */
   gte<const Path extends DocumentPath<DocOf<Raw>>, const V>(
     path: Path,
     value: V &
       MongooseEquality<DocOf<Raw>, Path> &
       CheckAdditionalFilterPath<Schemas, Path, V>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径值大于等于给定值。可先 `where(path)`，也可同时传入路径和值。
+   * @param value 比较下界，路径值必须大于等于该值
+   */
   gte<const V>(
     value: [ActiveWherePath<State['currentPath']>] extends [never]
       ? never
@@ -1261,12 +1440,21 @@ export type MongooseQuery<
           > &
           CheckAdditionalFilterPath<Schemas, ActiveWherePath<State['currentPath']>, V>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径值小于给定值。可先 `where(path)`，也可同时传入路径和值。
+   * @param path 当前模型上的文档路径
+   * @param value 比较上界，路径值必须小于该值
+   */
   lt<const Path extends DocumentPath<DocOf<Raw>>, const V>(
     path: Path,
     value: V &
       MongooseEquality<DocOf<Raw>, Path> &
       CheckAdditionalFilterPath<Schemas, Path, V>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径值小于给定值。可先 `where(path)`，也可同时传入路径和值。
+   * @param value 比较上界，路径值必须小于该值
+   */
   lt<const V>(
     value: [ActiveWherePath<State['currentPath']>] extends [never]
       ? never
@@ -1277,12 +1465,21 @@ export type MongooseQuery<
           > &
           CheckAdditionalFilterPath<Schemas, ActiveWherePath<State['currentPath']>, V>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径值小于等于给定值。可先 `where(path)`，也可同时传入路径和值。
+   * @param path 当前模型上的文档路径
+   * @param value 比较上界，路径值必须小于等于该值
+   */
   lte<const Path extends DocumentPath<DocOf<Raw>>, const V>(
     path: Path,
     value: V &
       MongooseEquality<DocOf<Raw>, Path> &
       CheckAdditionalFilterPath<Schemas, Path, V>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径值小于等于给定值。可先 `where(path)`，也可同时传入路径和值。
+   * @param value 比较上界，路径值必须小于等于该值
+   */
   lte<const V>(
     value: [ActiveWherePath<State['currentPath']>] extends [never]
       ? never
@@ -1293,12 +1490,21 @@ export type MongooseQuery<
           > &
           CheckAdditionalFilterPath<Schemas, ActiveWherePath<State['currentPath']>, V>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径值不等于给定值。可先 `where(path)`，也可同时传入路径和值。
+   * @param path 当前模型上的文档路径
+   * @param value 不相等比较的取值
+   */
   ne<const Path extends DocumentPath<DocOf<Raw>>, const V>(
     path: Path,
     value: V &
       MongooseEquality<DocOf<Raw>, Path> &
       CheckAdditionalFilterPath<Schemas, Path, V>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径值不等于给定值。可先 `where(path)`，也可同时传入路径和值。
+   * @param value 不相等比较的取值
+   */
   ne<const V>(
     value: [ActiveWherePath<State['currentPath']>] extends [never]
       ? never
@@ -1309,6 +1515,11 @@ export type MongooseQuery<
           > &
           CheckAdditionalFilterPath<Schemas, ActiveWherePath<State['currentPath']>, V>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径值落在给定列表中。可先 `where(path)`，也可同时传入路径和列表。
+   * @param path 当前模型上的文档路径
+   * @param value 候选值列表。数组字段可写元素值
+   */
   in<const Path extends DocumentPath<DocOf<Raw>>, const V extends readonly unknown[]>(
     path: Path,
     value: V &
@@ -1316,6 +1527,10 @@ export type MongooseQuery<
         [I in keyof V]: CheckAdditionalFilterPath<Schemas, Path, V[I]>;
       },
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径值落在给定列表中。可先 `where(path)`，也可同时传入路径和列表。
+   * @param value 候选值列表。数组字段可写元素值
+   */
   in<const V extends readonly unknown[]>(
     value: [ActiveWherePath<State['currentPath']>] extends [never]
       ? never
@@ -1331,6 +1546,11 @@ export type MongooseQuery<
             >;
           },
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径值不在给定列表中。可先 `where(path)`，也可同时传入路径和列表。
+   * @param path 当前模型上的文档路径
+   * @param value 排除值列表。数组字段可写元素值
+   */
   nin<const Path extends DocumentPath<DocOf<Raw>>, const V extends readonly unknown[]>(
     path: Path,
     value: V &
@@ -1338,6 +1558,10 @@ export type MongooseQuery<
         [I in keyof V]: CheckAdditionalFilterPath<Schemas, Path, V[I]>;
       },
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径值不在给定列表中。可先 `where(path)`，也可同时传入路径和列表。
+   * @param value 排除值列表。数组字段可写元素值
+   */
   nin<const V extends readonly unknown[]>(
     value: [ActiveWherePath<State['currentPath']>] extends [never]
       ? never
@@ -1353,38 +1577,58 @@ export type MongooseQuery<
             >;
           },
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 数组路径包含给定的全部元素。可先 `where(path)`，也可同时传入路径和列表。
+   * @param path 当前模型上的文档路径
+   * @param value 数组必须包含的元素列表
+   */
   all<const Path extends ArrayPath<DocOf<Raw>>, const V extends readonly unknown[]>(
     path: Path,
     value: V &
-      (PathValue<DocOf<Raw>, Path> extends readonly (infer Item)[]
+      (NonNullable<PathValue<DocOf<Raw>, Path>> extends readonly (infer Item)[]
         ? readonly MongooseEquality<{ elem: Item }, 'elem'>[]
         : never) & {
-        [I in keyof V]: CheckAdditionalFilterPath<Schemas, `${Path}.${number}`, V[I]>;
+        [I in keyof V]: CheckAdditionalFilterPath<Schemas, `${Path}.${bigint}`, V[I]>;
       },
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 数组路径包含给定的全部元素。可先 `where(path)`，也可同时传入路径和列表。
+   * @param value 数组必须包含的元素列表
+   */
   all<const V extends readonly unknown[]>(
     value: [ActiveWherePath<State['currentPath']> & ArrayPath<DocOf<Raw>>] extends [never]
       ? never
       : V &
-          (PathValue<
-            DocOf<Raw>,
-            ActiveWherePath<State['currentPath']> & ArrayPath<DocOf<Raw>>
+          (NonNullable<
+            PathValue<
+              DocOf<Raw>,
+              ActiveWherePath<State['currentPath']> & ArrayPath<DocOf<Raw>>
+            >
           > extends readonly (infer Item)[]
             ? readonly MongooseEquality<{ elem: Item }, 'elem'>[]
             : never) & {
             [I in keyof V]: CheckAdditionalFilterPath<
               Schemas,
-              `${ActiveWherePath<State['currentPath']>}.${number}`,
+              `${ActiveWherePath<State['currentPath']>}.${bigint}`,
               V[I]
             >;
           },
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 数组中至少有一个元素满足条件。可先 `where(path)`，也可同时传入路径和条件。
+   * @param path 当前模型上的文档路径
+   * @param value 数组元素条件
+   */
   elemMatch<const Path extends ArrayPath<DocOf<Raw>>, const V extends object>(
     path: Path,
     value: V &
       CheckElemMatch<DocOf<Raw>, Path, V> &
       CheckAdditionalFilterPath<Schemas, `${Path}.0`, V>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 数组中至少有一个元素满足条件。可先 `where(path)`，也可同时传入路径和条件。
+   * @param value 数组元素条件
+   */
   elemMatch<const V extends object>(
     value: [ActiveWherePath<State['currentPath']> & ArrayPath<DocOf<Raw>>] extends [never]
       ? never
@@ -1400,49 +1644,98 @@ export type MongooseQuery<
             V
           >,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径存在或不存在。可先 `where(path)`，也可同时传入路径和布尔值。
+   * @param path 当前模型上的文档路径
+   * @param value `true` 表示路径存在，`false` 表示不存在
+   */
   exists(
     path: DocumentPath<DocOf<Raw>>,
     value: boolean,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径存在或不存在。可先 `where(path)`，也可同时传入路径和布尔值。
+   * @param value `true` 表示路径存在，`false` 表示不存在
+   */
   exists(
     value: [ActiveWherePath<State['currentPath']>] extends [never] ? never : boolean,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径匹配正则。可先 `where(path)`，也可同时传入路径和正则。
+   * @param path 当前模型上的文档路径
+   * @param value 正则表达式或模式字符串
+   */
   regex(
     path: DocumentPath<DocOf<Raw>>,
     value: string | RegExp,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 路径匹配正则。可先 `where(path)`，也可同时传入路径和正则。
+   * @param value 正则表达式或模式字符串
+   */
   regex(
     value: [ActiveWherePath<State['currentPath']>] extends [never]
       ? never
       : string | RegExp,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 数组路径的长度等于给定值。可先 `where(path)`，也可同时传入路径和长度。
+   * @param path 当前模型上的文档路径
+   * @param value 数组长度
+   */
   size(
     path: ArrayPath<DocOf<Raw>>,
     value: number,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 数组路径的长度等于给定值。可先 `where(path)`，也可同时传入路径和长度。
+   * @param value 数组长度
+   */
   size(
     value: [ActiveWherePath<State['currentPath']> & ArrayPath<DocOf<Raw>>] extends [never]
       ? never
       : number,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 数值路径对除数取余等于余数。可先 `where(path)`，也可同时传入路径和 `[除数, 余数]`。
+   * @param path 当前模型上的文档路径
+   * @param value `[除数, 余数]`
+   */
   mod(
     path: ModPath<DocOf<Raw>>,
     value: readonly [number, number],
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 数值路径对除数取余等于余数。可先 `where(path)`，也可同时传入路径和 `[除数, 余数]`。
+   * @param value `[除数, 余数]`
+   */
   mod(
     value: [ActiveWherePath<State['currentPath']> & ModPath<DocOf<Raw>>] extends [never]
       ? never
       : readonly [number, number],
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 数值路径对除数取余等于余数。可先 `where(path)`，也可同时传入路径和 `[除数, 余数]`。
+   * @param divisor 除数
+   * @param remainder 余数
+   */
   mod(
     divisor: [ActiveWherePath<State['currentPath']> & ModPath<DocOf<Raw>>] extends [never]
       ? never
       : number,
     remainder: number,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 把查找条件合并进当前 Query。
+   * @param filter 查找条件，只接受当前模型路径
+   */
   merge<const F extends object>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 按 `$slice` 截取数组字段。可先 `where(path)`，也可同时传入路径和截取参数。
+   * @param value 截取长度，或 `[跳过, 长度]`
+   */
   slice(
     value: [ActiveWherePath<State['currentPath']> & ArrayPath<DocOf<Raw>>] extends [never]
       ? never
@@ -1499,6 +1792,11 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 按 `$slice` 截取数组字段。可先 `where(path)`，也可同时传入路径和截取参数。
+   * @param path 当前模型上的文档路径
+   * @param value 截取长度，或 `[跳过, 长度]`
+   */
   slice<const Path extends ArrayPath<DocOf<Raw>>>(
     path: Path,
     value: number | readonly number[],
@@ -1536,18 +1834,28 @@ export type MongooseQuery<
   /**
    * 读取当前更新里的 `$set` 或顶层字段。尚未写入时返回 `undefined`。
    * 返回写入形状，不会 cast 成读出类型。
+   * @param path 当前模型上的更新路径
    */
   get<Path extends UpdatePath<DocOf<Raw>>>(
     path: Path,
   ):
     | MongooseSetValue<DocOf<Raw>, WriteOf<Raw, SchemasOfHydrated<Hydrated>>, Path>
     | undefined;
+  /**
+   * 写入更新字段，等价于 `$set`。只接受当前模型路径。
+   * @param path 当前模型上的更新路径
+   * @param value 该路径的写入值
+   */
   set<const Path extends UpdatePath<DocOf<Raw>>, const V>(
     path: Path,
     value: MongooseSetValue<DocOf<Raw>, WriteOf<Raw, SchemasOfHydrated<Hydrated>>, Path> &
       V &
       StrictSetPath<Raw, SchemasOfHydrated<Hydrated>, Path, V>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 写入更新字段，等价于 `$set`。只接受当前模型路径。
+   * @param values 要写入的字段表
+   */
   set<
     const V extends MongooseSetFields<
       DocOf<Raw>,
@@ -1558,6 +1866,11 @@ export type MongooseQuery<
       MongooseSetFields<DocOf<Raw>, WriteOf<Raw, SchemasOfHydrated<Hydrated>>> &
       StrictSetValues<Raw, SchemasOfHydrated<Hydrated>, V>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 按参数形态拆开重载：`MongooseSortArg` 含裸 `string`，合成一个参数时对象字段和字符串 token 都补全不出来。
+   * 空数组 `[]` 单独成重载，避免推成 `never[]` 后被当成已排序。
+   */
+  /** 设置排序。可传字段对象、排序字符串、`[路径, 方向]` 列表或 `Map`。空数组或 `null` 表示清除排序。 */
   sort(): MongooseQuery<
     Raw,
     Hydrated,
@@ -1578,8 +1891,90 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
-  sort<const Arg extends MongooseSortArg<DocOf<Raw>>>(
+  /**
+   * 设置排序。可传字段对象、排序字符串、`[路径, 方向]` 列表或 `Map`。空数组或 `null` 表示清除排序。
+   * @param arg 排序字段对象、排序字符串、路径列表或 `Map`。空数组或 `null` 表示清除排序
+   */
+  sort<const Arg extends string>(
+    arg: MongooseSortToken<DocOf<Raw>> | (Arg & CheckSort<DocOf<Raw>, Arg>),
+  ): MongooseQuery<
+    Raw,
+    Hydrated,
+    Lean,
+    Schemas,
+    QueryState<
+      State['result'],
+      State['op'],
+      State['lean'],
+      State['selected'],
+      true,
+      State['hasLimit'],
+      State['hasDefaultSort'],
+      State['schemaLean'],
+      State['projection'],
+      State['currentPath'],
+      State['explain'],
+      State['applyDefaults']
+    >
+  >;
+  /**
+   * 设置排序。可传字段对象、排序字符串、`[路径, 方向]` 列表或 `Map`。空数组或 `null` 表示清除排序。
+   * @param arg 排序字段对象、排序字符串、路径列表或 `Map`。空数组或 `null` 表示清除排序
+   */
+  sort<const Arg extends ReadonlyMap<string, unknown>>(
     arg: Arg & CheckSort<DocOf<Raw>, Arg>,
+  ): MongooseQuery<
+    Raw,
+    Hydrated,
+    Lean,
+    Schemas,
+    QueryState<
+      State['result'],
+      State['op'],
+      State['lean'],
+      State['selected'],
+      true,
+      State['hasLimit'],
+      State['hasDefaultSort'],
+      State['schemaLean'],
+      State['projection'],
+      State['currentPath'],
+      State['explain'],
+      State['applyDefaults']
+    >
+  >;
+  /**
+   * 设置排序。可传字段对象、排序字符串、`[路径, 方向]` 列表或 `Map`。空数组或 `null` 表示清除排序。
+   * @param arg 排序字段对象、排序字符串、路径列表或 `Map`。空数组或 `null` 表示清除排序
+   */
+  sort(
+    arg: readonly [],
+  ): MongooseQuery<
+    Raw,
+    Hydrated,
+    Lean,
+    Schemas,
+    QueryState<
+      State['result'],
+      State['op'],
+      State['lean'],
+      State['selected'],
+      false,
+      State['hasLimit'],
+      false,
+      State['schemaLean'],
+      State['projection'],
+      State['currentPath'],
+      State['explain'],
+      State['applyDefaults']
+    >
+  >;
+  /**
+   * 设置排序。可传字段对象、排序字符串、`[路径, 方向]` 列表或 `Map`。空数组或 `null` 表示清除排序。
+   * @param arg 排序字段对象、排序字符串、路径列表或 `Map`。空数组或 `null` 表示清除排序
+   */
+  sort<const Arg extends readonly unknown[]>(
+    arg: MongooseSortList<DocOf<Raw>> & CheckSort<DocOf<Raw>, Arg>,
   ): MongooseQuery<
     Raw,
     Hydrated,
@@ -1600,6 +1995,36 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 设置排序。可传字段对象、排序字符串、`[路径, 方向]` 列表或 `Map`。空数组或 `null` 表示清除排序。
+   * @param arg 排序字段对象、排序字符串、路径列表或 `Map`。空数组或 `null` 表示清除排序
+   */
+  sort<const Arg extends object>(
+    arg: MongooseSort<DocOf<Raw>> & CheckSort<DocOf<Raw>, Arg>,
+  ): MongooseQuery<
+    Raw,
+    Hydrated,
+    Lean,
+    Schemas,
+    QueryState<
+      State['result'],
+      State['op'],
+      State['lean'],
+      State['selected'],
+      IsEmptySort<Arg> extends true ? false : true,
+      State['hasLimit'],
+      IsEmptySort<Arg> extends true ? false : State['hasDefaultSort'],
+      State['schemaLean'],
+      State['projection'],
+      State['currentPath'],
+      State['explain'],
+      State['applyDefaults']
+    >
+  >;
+  /**
+   * 设置排序。可传字段对象、排序字符串、`[路径, 方向]` 列表或 `Map`。空数组或 `null` 表示清除排序。
+   * @param arg 排序字段对象、排序字符串、路径列表或 `Map`。空数组或 `null` 表示清除排序
+   */
   sort(
     arg: null,
   ): MongooseQuery<
@@ -1622,6 +2047,10 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 限制返回条数。
+   * @param val 最多返回的条数
+   */
   limit(
     val: number,
   ): MongooseQuery<
@@ -1644,7 +2073,15 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 跳过指定条数。
+   * @param val 跳过的条数
+   */
   skip(val: number): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 合并查询选项。投影、排序和 lean 会参与返回类型。
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   setOptions<const Opts extends QueryOpts<Raw> = {}>(
     options: Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>,
   ): MongooseQuery<
@@ -1757,6 +2194,9 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 执行当前查找，并返回 `[文档列表, 总数]`。需要已有排序或 `limit`，或模型声明了 `defaultSort`。
+   */
   findAndCount(
     this: CanFindAndCount<
       State['hasSort'],
@@ -1774,8 +2214,89 @@ export type MongooseQuery<
       number,
     ]
   >;
-  select<const Sel extends MongooseSelect<DocOf<Raw>>>(
-    arg: Sel & CheckSelect<DocOf<Raw>, Sel>,
+  /**
+   * 与 `sort()` 一样按字符串 / 数组 / 对象拆开，避免投影联合类型冲掉字段补全。
+   */
+  /**
+   * 选择或排除字段。可传 `'title -_id'`、路径数组或投影对象。
+   * @param arg 投影字符串、路径数组或投影对象
+   */
+  select<const Sel extends string>(
+    arg: MongooseSelectToken<DocOf<Raw>> | (Sel & CheckSelect<DocOf<Raw>, Sel>),
+  ): MongooseQuery<
+    Raw,
+    Hydrated,
+    Lean,
+    Schemas,
+    QueryState<
+      SelectResult<
+        State['result'],
+        State['lean'],
+        ApplyProjection<
+          LeanAwareDoc<State['lean'], Raw, Lean, State['applyDefaults'], Schemas>,
+          MergeSelectProjection<State['projection'], Sel>
+        >,
+        Schemas
+      >,
+      State['op'],
+      State['lean'],
+      ApplyProjection<
+        LeanAwareDoc<State['lean'], Raw, Lean, State['applyDefaults'], Schemas>,
+        MergeSelectProjection<State['projection'], Sel>
+      >,
+      State['hasSort'],
+      State['hasLimit'],
+      State['hasDefaultSort'],
+      State['schemaLean'],
+      MergeSelectProjection<State['projection'], Sel>,
+      State['currentPath'],
+      State['explain'],
+      State['applyDefaults']
+    >
+  >;
+  /**
+   * 选择或排除字段。可传 `'title -_id'`、路径数组或投影对象。
+   * @param arg 投影字符串、路径数组或投影对象
+   */
+  select<const Sel extends readonly unknown[]>(
+    arg: readonly MongooseSelectToken<DocOf<Raw>>[] & CheckSelect<DocOf<Raw>, Sel>,
+  ): MongooseQuery<
+    Raw,
+    Hydrated,
+    Lean,
+    Schemas,
+    QueryState<
+      SelectResult<
+        State['result'],
+        State['lean'],
+        ApplyProjection<
+          LeanAwareDoc<State['lean'], Raw, Lean, State['applyDefaults'], Schemas>,
+          MergeSelectProjection<State['projection'], Sel>
+        >,
+        Schemas
+      >,
+      State['op'],
+      State['lean'],
+      ApplyProjection<
+        LeanAwareDoc<State['lean'], Raw, Lean, State['applyDefaults'], Schemas>,
+        MergeSelectProjection<State['projection'], Sel>
+      >,
+      State['hasSort'],
+      State['hasLimit'],
+      State['hasDefaultSort'],
+      State['schemaLean'],
+      MergeSelectProjection<State['projection'], Sel>,
+      State['currentPath'],
+      State['explain'],
+      State['applyDefaults']
+    >
+  >;
+  /**
+   * 选择或排除字段。可传 `'title -_id'`、路径数组或投影对象。
+   * @param arg 投影字符串、路径数组或投影对象
+   */
+  select<const Sel extends object>(
+    arg: MongooseProjection<DocOf<Raw>> & CheckSelect<DocOf<Raw>, Sel>,
   ): MongooseQuery<
     Raw,
     Hydrated,
@@ -1812,19 +2333,39 @@ export type MongooseQuery<
    * 带参的 `projection()` 会改写 Query 却返回投影对象，类型无法更新 `State['selected']`；
    * 严格入口不暴露该 setter，改投影用 `select()` 或 `setOptions({ projection })`。
    */
+  /**
+   * 读取当前投影。无参时与 mongoose 一样返回 `_fields`。改投影请用 `select()` 或 `setOptions({ projection })`。
+   */
   projection(): MongooseProjection<DocOf<Raw>> | string | null;
+  /**
+   * 判断路径是否按包含投影选出。
+   * @param path 当前模型上的文档路径
+   */
   isPathSelectedInclusive(path: DocumentPath<DocOf<Raw>>): boolean;
+  /** 读取当前查找条件。 */
   getFilter(): MongooseFilter<DocOf<Raw>>;
+  /** 读取当前查找条件，与 `getFilter()` 相同。 */
   getQuery(): MongooseFilter<DocOf<Raw>>;
+  /**
+   * 替换当前查找条件。传入 `null` 会清空条件。
+   * @param filter 查找条件，只接受当前模型路径
+   */
   setQuery<const F extends object>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas> | null,
   ): void;
+  /** 读取当前更新文档。尚未设置时返回 `null`。 */
   getUpdate(): UpdateOf<Raw, SchemasOfHydrated<Hydrated>> | null;
+  /**
+   * 替换当前更新文档。至少包含一个更新算子。
+   * @param update 更新文档，至少包含一个更新算子
+   */
   setUpdate<const U extends object>(
-    update: U &
-      UpdateOf<Raw, SchemasOfHydrated<Hydrated>> &
-      StrictUpdate<Raw, SchemasOfHydrated<Hydrated>, U>,
+    update: U & StrictUpdateArg<Raw, SchemasOfHydrated<Hydrated>, U>,
   ): void;
+  /**
+   * 结果为 `null` 时抛错，返回类型去掉 `null`。
+   * @param err 结果为空时抛出的错误，或返回该错误的函数
+   */
   orFail(
     err?: Error | (() => Error),
   ): MongooseQuery<
@@ -1847,6 +2388,7 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /** 返回普通对象而不是 hydrated 文档。传 `false` 可关掉 lean。 */
   lean(): MongooseQuery<
     Raw,
     Hydrated,
@@ -1871,6 +2413,10 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 返回普通对象而不是 hydrated 文档。传 `false` 可关掉 lean。
+   * @param val `true` 或 lean 选项表示返回普通对象；`false` 表示返回 hydrated 文档
+   */
   lean(
     val: true | LeanOptions,
   ): MongooseQuery<
@@ -1897,6 +2443,10 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 返回普通对象而不是 hydrated 文档。传 `false` 可关掉 lean。
+   * @param val `true` 或 lean 选项表示返回普通对象；`false` 表示返回 hydrated 文档
+   */
   lean(
     val: false,
   ): MongooseQuery<
@@ -1930,6 +2480,10 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 按条件查找多条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   */
   find<const F extends object>(
     filter?: StrictFilter<DocOf<Raw>, F, Schemas>,
   ): MongooseQuery<
@@ -1952,6 +2506,10 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 按条件查找一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   */
   findOne<const F extends object>(
     filter?: StrictFilter<DocOf<Raw>, F, Schemas>,
   ): MongooseQuery<
@@ -1974,6 +2532,12 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 按条件查找一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影，只接受当前模型路径
+   * @param options 查询选项。投影、排序和 lean 会参与返回类型
+   */
   findOne<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
     projection: null | undefined,
@@ -1999,6 +2563,11 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 按条件查找一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影，只接受当前模型路径
+   */
   findOne<const F extends object>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
     projection: null | undefined,
@@ -2022,6 +2591,12 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 按条件查找一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影，只接受当前模型路径
+   * @param options 查询选项。投影、排序和 lean 会参与返回类型
+   */
   findOne<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
     projection: null | undefined,
@@ -2074,6 +2649,12 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 按条件查找一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影，只接受当前模型路径
+   * @param options 查询选项。投影、排序和 lean 会参与返回类型
+   */
   findOne<
     const F extends object,
     const Proj extends MongooseProjectionArg<DocOf<Raw>>,
@@ -2103,6 +2684,11 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 按条件查找一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影，只接受当前模型路径
+   */
   findOne<const F extends object, const Proj extends MongooseProjectionArg<DocOf<Raw>>>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
     projection: Proj & CheckProjection<DocOf<Raw>, Proj>,
@@ -2142,6 +2728,12 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 按条件查找一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影，只接受当前模型路径
+   * @param options 查询选项。投影、排序和 lean 会参与返回类型
+   */
   findOne<
     const F extends object,
     const Proj extends MongooseProjectionArg<DocOf<Raw>>,
@@ -2198,6 +2790,10 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 按 `_id` 查找一条文档。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   */
   findById(
     id: IdValue<DocOf<Raw>>,
   ): MongooseQuery<
@@ -2220,6 +2816,12 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 按 `_id` 查找一条文档。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param projection 投影，只接受当前模型路径
+   * @param options 查询选项。投影、排序和 lean 会参与返回类型
+   */
   findById<const Opts extends QueryOpts<Raw> = {}>(
     id: IdValue<DocOf<Raw>>,
     projection: null | undefined,
@@ -2245,6 +2847,11 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 按 `_id` 查找一条文档。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param projection 投影，只接受当前模型路径
+   */
   findById(
     id: IdValue<DocOf<Raw>>,
     projection: null | undefined,
@@ -2268,6 +2875,12 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 按 `_id` 查找一条文档。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param projection 投影，只接受当前模型路径
+   * @param options 查询选项。投影、排序和 lean 会参与返回类型
+   */
   findById<const Opts extends QueryOpts<Raw> = {}>(
     id: IdValue<DocOf<Raw>>,
     projection: null | undefined,
@@ -2320,6 +2933,12 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 按 `_id` 查找一条文档。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param projection 投影，只接受当前模型路径
+   * @param options 查询选项。投影、排序和 lean 会参与返回类型
+   */
   findById<
     const Proj extends MongooseProjectionArg<DocOf<Raw>>,
     const Opts extends QueryOpts<Raw> = {},
@@ -2348,6 +2967,11 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 按 `_id` 查找一条文档。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param projection 投影，只接受当前模型路径
+   */
   findById<const Proj extends MongooseProjectionArg<DocOf<Raw>>>(
     id: IdValue<DocOf<Raw>>,
     projection: Proj & CheckProjection<DocOf<Raw>, Proj>,
@@ -2387,6 +3011,12 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 按 `_id` 查找一条文档。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param projection 投影，只接受当前模型路径
+   * @param options 查询选项。投影、排序和 lean 会参与返回类型
+   */
   findById<
     const Proj extends MongooseProjectionArg<DocOf<Raw>>,
     const Opts extends QueryOpts<Raw> = {},
@@ -2442,6 +3072,11 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 统计匹配条件的文档数。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param options 查询选项
+   */
   countDocuments<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter?: StrictFilter<DocOf<Raw>, F, Schemas>,
     options?: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
@@ -2465,6 +3100,10 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 用集合元数据估算文档数，不接受查找条件。
+   * @param options 查询选项
+   */
   estimatedDocumentCount<const Opts extends QueryOpts<Raw> = {}>(
     options?: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
   ): MongooseQuery<
@@ -2487,6 +3126,12 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 返回指定路径的去重值。
+   * @param field 当前模型上的文档路径
+   * @param filter 查找条件，只接受当前模型路径
+   * @param options 查询选项
+   */
   distinct<
     Path extends DocumentPath<DocOf<Raw>>,
     const F extends object,
@@ -2515,10 +3160,13 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 更新一条文档。Query 上可只传更新文档，沿用当前条件。
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 更新选项。pipeline 更新必须带 `updatePipeline: true`
+   */
   updateOne<const U extends object, const Opts extends QueryOpts<Raw> = {}>(
-    update: U &
-      UpdateOf<Raw, SchemasOfHydrated<Hydrated>> &
-      StrictUpdate<Raw, SchemasOfHydrated<Hydrated>, U>,
+    update: U & StrictUpdateArg<Raw, SchemasOfHydrated<Hydrated>, U>,
     ...options: UpdateOptionArgs<
       U,
       Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>
@@ -2543,15 +3191,19 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 更新一条文档。Query 上可只传更新文档，沿用当前条件。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 更新选项。pipeline 更新必须带 `updatePipeline: true`
+   */
   updateOne<
     const F extends object,
     const U extends object,
     const Opts extends QueryOpts<Raw> = {},
   >(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    update: U &
-      UpdateOf<Raw, SchemasOfHydrated<Hydrated>> &
-      StrictUpdate<Raw, SchemasOfHydrated<Hydrated>, U>,
+    update: U & StrictUpdateArg<Raw, SchemasOfHydrated<Hydrated>, U>,
     ...options: UpdateOptionArgs<
       U,
       Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>
@@ -2576,10 +3228,13 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 更新所有匹配文档。Query 上可只传更新文档，沿用当前条件。
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 更新选项。pipeline 更新必须带 `updatePipeline: true`
+   */
   updateMany<const U extends object, const Opts extends QueryOpts<Raw> = {}>(
-    update: U &
-      UpdateOf<Raw, SchemasOfHydrated<Hydrated>> &
-      StrictUpdate<Raw, SchemasOfHydrated<Hydrated>, U>,
+    update: U & StrictUpdateArg<Raw, SchemasOfHydrated<Hydrated>, U>,
     ...options: UpdateOptionArgs<
       U,
       Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>
@@ -2604,15 +3259,19 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 更新所有匹配文档。Query 上可只传更新文档，沿用当前条件。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 更新选项。pipeline 更新必须带 `updatePipeline: true`
+   */
   updateMany<
     const F extends object,
     const U extends object,
     const Opts extends QueryOpts<Raw> = {},
   >(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    update: U &
-      UpdateOf<Raw, SchemasOfHydrated<Hydrated>> &
-      StrictUpdate<Raw, SchemasOfHydrated<Hydrated>, U>,
+    update: U & StrictUpdateArg<Raw, SchemasOfHydrated<Hydrated>, U>,
     ...options: UpdateOptionArgs<
       U,
       Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>
@@ -2637,6 +3296,11 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 删除一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param options 查询选项
+   */
   deleteOne<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter?: StrictFilter<DocOf<Raw>, F, Schemas>,
     options?: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
@@ -2660,6 +3324,11 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 删除所有匹配文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param options 查询选项
+   */
   deleteMany<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter?: StrictFilter<DocOf<Raw>, F, Schemas>,
     options?: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
@@ -2683,11 +3352,16 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 用整份文档替换一条记录。Query 上可只传替换文档，沿用当前条件。
+   * @param replacement 替换用的整份写入文档
+   * @param options 查询选项
+   */
   replaceOne<
     const R extends ReplacementOf<Raw, SchemasOfHydrated<Hydrated>>,
     const Opts extends QueryOpts<Raw> = {},
   >(
-    replacement: ReplacementOf<Raw, SchemasOfHydrated<Hydrated>> &
+    replacement: MongooseCreate<Raw, SchemasOfHydrated<Hydrated>> &
       StrictWrite<Raw, SchemasOfHydrated<Hydrated>, R>,
     options?: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
   ): MongooseQuery<
@@ -2710,13 +3384,19 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 用整份文档替换一条记录。Query 上可只传替换文档，沿用当前条件。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param replacement 替换用的整份写入文档
+   * @param options 查询选项
+   */
   replaceOne<
     const F extends object,
     const R extends ReplacementOf<Raw, SchemasOfHydrated<Hydrated>>,
     const Opts extends QueryOpts<Raw> = {},
   >(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    replacement: ReplacementOf<Raw, SchemasOfHydrated<Hydrated>> &
+    replacement: MongooseCreate<Raw, SchemasOfHydrated<Hydrated>> &
       StrictWrite<Raw, SchemasOfHydrated<Hydrated>, R>,
     options?: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
   ): MongooseQuery<
@@ -2739,10 +3419,13 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 查找并更新一条文档。
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 查询选项。`returnDocument` / `new` 会改变返回的是更新前还是更新后文档
+   */
   findOneAndUpdate<const U extends object, const Opts extends QueryOpts<Raw> = {}>(
-    update: U &
-      UpdateOf<Raw, SchemasOfHydrated<Hydrated>> &
-      StrictUpdate<Raw, SchemasOfHydrated<Hydrated>, U>,
+    update: U & StrictUpdateArg<Raw, SchemasOfHydrated<Hydrated>, U>,
     options: WithPipelineUpdateOption<
       U,
       Opts &
@@ -2816,10 +3499,13 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 查找并更新一条文档。
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 查询选项。`returnDocument` / `new` 会改变返回的是更新前还是更新后文档
+   */
   findOneAndUpdate<const U extends object, const Opts extends QueryOpts<Raw> = {}>(
-    update: U &
-      UpdateOf<Raw, SchemasOfHydrated<Hydrated>> &
-      StrictUpdate<Raw, SchemasOfHydrated<Hydrated>, U>,
+    update: U & StrictUpdateArg<Raw, SchemasOfHydrated<Hydrated>, U>,
     options: WithPipelineUpdateOption<
       U,
       Opts &
@@ -2891,10 +3577,13 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 查找并更新一条文档。
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 查询选项。`returnDocument` / `new` 会改变返回的是更新前还是更新后文档
+   */
   findOneAndUpdate<const U extends object, const Opts extends QueryOpts<Raw> = {}>(
-    update: U &
-      UpdateOf<Raw, SchemasOfHydrated<Hydrated>> &
-      StrictUpdate<Raw, SchemasOfHydrated<Hydrated>, U>,
+    update: U & StrictUpdateArg<Raw, SchemasOfHydrated<Hydrated>, U>,
     ...options: UpdateOptionArgs<
       U,
       Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>
@@ -2963,15 +3652,19 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 查找并更新一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 查询选项。`returnDocument` / `new` 会改变返回的是更新前还是更新后文档
+   */
   findOneAndUpdate<
     const F extends object,
     const U extends object,
     const Opts extends QueryOpts<Raw> = {},
   >(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    update: U &
-      UpdateOf<Raw, SchemasOfHydrated<Hydrated>> &
-      StrictUpdate<Raw, SchemasOfHydrated<Hydrated>, U>,
+    update: U & StrictUpdateArg<Raw, SchemasOfHydrated<Hydrated>, U>,
     options: WithPipelineUpdateOption<
       U,
       Opts &
@@ -3045,15 +3738,19 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 查找并更新一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 查询选项。`returnDocument` / `new` 会改变返回的是更新前还是更新后文档
+   */
   findOneAndUpdate<
     const F extends object,
     const U extends object,
     const Opts extends QueryOpts<Raw> = {},
   >(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    update: U &
-      UpdateOf<Raw, SchemasOfHydrated<Hydrated>> &
-      StrictUpdate<Raw, SchemasOfHydrated<Hydrated>, U>,
+    update: U & StrictUpdateArg<Raw, SchemasOfHydrated<Hydrated>, U>,
     options: WithPipelineUpdateOption<
       U,
       Opts &
@@ -3125,15 +3822,19 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 查找并更新一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 查询选项。`returnDocument` / `new` 会改变返回的是更新前还是更新后文档
+   */
   findOneAndUpdate<
     const F extends object,
     const U extends object,
     const Opts extends QueryOpts<Raw> = {},
   >(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    update: U &
-      UpdateOf<Raw, SchemasOfHydrated<Hydrated>> &
-      StrictUpdate<Raw, SchemasOfHydrated<Hydrated>, U>,
+    update: U & StrictUpdateArg<Raw, SchemasOfHydrated<Hydrated>, U>,
     ...options: UpdateOptionArgs<
       U,
       Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>
@@ -3202,6 +3903,11 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 查找并删除一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param options 查询选项
+   */
   findOneAndDelete<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
     options: Opts &
@@ -3272,6 +3978,10 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 查找并删除一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   */
   findOneAndDelete<const F extends object>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
   ): MongooseQuery<
@@ -3304,6 +4014,11 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 查找并删除一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param options 查询选项
+   */
   findOneAndDelete<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
     options: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
@@ -3371,13 +4086,19 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 查找并用整份文档替换。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param replacement 替换用的整份写入文档
+   * @param options 查询选项
+   */
   findOneAndReplace<
     const F extends object,
     const R extends ReplacementOf<Raw, SchemasOfHydrated<Hydrated>>,
     const Opts extends QueryOpts<Raw> = {},
   >(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    replacement: ReplacementOf<Raw, SchemasOfHydrated<Hydrated>> &
+    replacement: MongooseCreate<Raw, SchemasOfHydrated<Hydrated>> &
       StrictWrite<Raw, SchemasOfHydrated<Hydrated>, R>,
     options: Opts &
       QueryOpts<Raw> &
@@ -3447,13 +4168,19 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 查找并用整份文档替换。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param replacement 替换用的整份写入文档
+   * @param options 查询选项
+   */
   findOneAndReplace<
     const F extends object,
     const R extends ReplacementOf<Raw, SchemasOfHydrated<Hydrated>>,
     const Opts extends QueryOpts<Raw> = {},
   >(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    replacement: ReplacementOf<Raw, SchemasOfHydrated<Hydrated>> &
+    replacement: MongooseCreate<Raw, SchemasOfHydrated<Hydrated>> &
       StrictWrite<Raw, SchemasOfHydrated<Hydrated>, R>,
     options: Opts &
       QueryOpts<Raw> &
@@ -3523,13 +4250,19 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 查找并用整份文档替换。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param replacement 替换用的整份写入文档
+   * @param options 查询选项
+   */
   findOneAndReplace<
     const F extends object,
     const R extends ReplacementOf<Raw, SchemasOfHydrated<Hydrated>>,
     const Opts extends QueryOpts<Raw> = {},
   >(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    replacement: ReplacementOf<Raw, SchemasOfHydrated<Hydrated>> &
+    replacement: MongooseCreate<Raw, SchemasOfHydrated<Hydrated>> &
       StrictWrite<Raw, SchemasOfHydrated<Hydrated>, R>,
     options?: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
   ): MongooseQuery<
@@ -3596,11 +4329,15 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 按 `_id` 查找并更新。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 查询选项。`returnDocument` / `new` 会改变返回的是更新前还是更新后文档
+   */
   findByIdAndUpdate<const U extends object, const Opts extends QueryOpts<Raw> = {}>(
     id: IdValue<DocOf<Raw>>,
-    update: U &
-      UpdateOf<Raw, SchemasOfHydrated<Hydrated>> &
-      StrictUpdate<Raw, SchemasOfHydrated<Hydrated>, U>,
+    update: U & StrictUpdateArg<Raw, SchemasOfHydrated<Hydrated>, U>,
     options: WithPipelineUpdateOption<
       U,
       Opts &
@@ -3674,11 +4411,15 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 按 `_id` 查找并更新。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 查询选项。`returnDocument` / `new` 会改变返回的是更新前还是更新后文档
+   */
   findByIdAndUpdate<const U extends object, const Opts extends QueryOpts<Raw> = {}>(
     id: IdValue<DocOf<Raw>>,
-    update: U &
-      UpdateOf<Raw, SchemasOfHydrated<Hydrated>> &
-      StrictUpdate<Raw, SchemasOfHydrated<Hydrated>, U>,
+    update: U & StrictUpdateArg<Raw, SchemasOfHydrated<Hydrated>, U>,
     options: WithPipelineUpdateOption<
       U,
       Opts &
@@ -3750,11 +4491,15 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 按 `_id` 查找并更新。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 查询选项。`returnDocument` / `new` 会改变返回的是更新前还是更新后文档
+   */
   findByIdAndUpdate<const U extends object, const Opts extends QueryOpts<Raw> = {}>(
     id: IdValue<DocOf<Raw>>,
-    update: U &
-      UpdateOf<Raw, SchemasOfHydrated<Hydrated>> &
-      StrictUpdate<Raw, SchemasOfHydrated<Hydrated>, U>,
+    update: U & StrictUpdateArg<Raw, SchemasOfHydrated<Hydrated>, U>,
     ...options: UpdateOptionArgs<
       U,
       Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>
@@ -3823,6 +4568,11 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 按 `_id` 查找并删除。
+   * @param id 文档 `_id`
+   * @param options 查询选项
+   */
   findByIdAndDelete<const Opts extends QueryOpts<Raw> = {}>(
     id: IdValue<DocOf<Raw>>,
     options: Opts &
@@ -3893,6 +4643,10 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 按 `_id` 查找并删除。
+   * @param id 文档 `_id`
+   */
   findByIdAndDelete(
     id: IdValue<DocOf<Raw>>,
   ): MongooseQuery<
@@ -3925,6 +4679,11 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 按 `_id` 查找并删除。
+   * @param id 文档 `_id`
+   * @param options 查询选项
+   */
   findByIdAndDelete<const Opts extends QueryOpts<Raw> = {}>(
     id: IdValue<DocOf<Raw>>,
     options: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
@@ -3992,48 +4751,131 @@ export type MongooseQuery<
       QueryDefaultsAfterOptions<Opts, State['applyDefaults']>
     >
   >;
+  /**
+   * 指定使用的索引。可传索引名，或字段到 `1` / `-1` 的对象。
+   * @param hint 索引名，或字段到 `1` / `-1` 的对象
+   */
   hint(
     hint: string | { [P in DocumentPath<DocOf<Raw>>]?: 1 | -1 },
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 允许查询在磁盘上排序。
+   * @param value 是否允许磁盘排序
+   */
   allowDiskUse(value: boolean): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 设置游标批次大小。
+   * @param val 每批返回的条数
+   */
   batchSize(val: number): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /** 复制当前 Query。 */
   clone(): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 设置排序规则。
+   * @param value 排序规则
+   */
   collation(
     value: mongo.CollationOptions,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 给查询附加注释，便于在日志或 profiler 里识别。
+   * @param val 查询注释
+   */
   comment(val: string): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /** 读取或设置 Query 上的错误。无参时返回当前错误。 */
   error(): Error | null;
+  /**
+   * 读取或设置 Query 上的错误。无参时返回当前错误。
+   * @param val 要设置的错误；传入 `null` 清除错误
+   */
   error(val: Error | null): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 设置 journal 写关注。
+   * @param val 是否等待 journal 落盘
+   */
   j(val: boolean | null): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 设置查询最长执行时间，单位毫秒。
+   * @param ms 最长执行毫秒数
+   */
   maxTimeMS(ms: number): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 注册查询前置钩子。
+   * @param fn 前置钩子
+   */
   pre(fn: Function): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 注册查询后置钩子。
+   * @param fn 后置钩子
+   */
   post(fn: Function): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 设置读偏好。
+   * @param mode 读偏好模式
+   * @param tags 读偏好标签
+   */
   read(
     mode: string | mongo.ReadPreferenceMode,
     tags?: unknown[],
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 设置读关注级别。
+   * @param level 关注级别
+   */
   readConcern(level: string): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 是否清理投影里的非法字段。
+   * @param value 是否清理投影
+   */
   sanitizeProjection(value: boolean): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 是否启用 schema 级投影。
+   * @param value 是否启用 schema 级投影
+   */
   schemaLevelProjections(
     value: boolean,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 把查询绑到客户端会话。传入 `null` 会解除绑定。
+   * @param session 客户端会话；传入 `null` 解除绑定
+   */
   session(
     session: mongo.ClientSession | null,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 把游标设为可追加。
+   * @param bool 是否启用
+   * @param opts 选项
+   */
   tailable(
     bool?: boolean,
     opts?: {
+      /** 重试次数。 */
       numberOfRetries?: number;
+      /** 重试间隔，单位毫秒。 */
       tailableRetryInterval?: number;
     },
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 设置写关注。
+   * @param val 写关注取值
+   */
   w(val: string | number | null): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 设置写关注超时，单位毫秒。
+   * @param ms 写关注超时毫秒数
+   */
   wtimeout(ms: number): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
   /**
    * 返回游标。带 options 的 `cursor()` 会 `setOptions` 改写原 Query，类型无法更新；
    * 严格入口只保留无参形式。lean / 投影先走 `lean()` / `select()` / `setOptions()`。
    */
+  /** 返回游标。lean / 投影请先调用 `lean()` / `select()` / `setOptions()`。 */
   cursor(): Cursor<CursorItem<State['lean'], State['selected'], Schemas>>;
+  /**
+   * 映射查询结果。返回类型随回调变化。
+   * @param fn 把查询结果映射成新值的函数
+   */
   transform<MappedType>(
     fn: (doc: State['result']) => MappedType,
   ): MongooseQuery<
@@ -4060,45 +4902,98 @@ export type MongooseQuery<
    * 读取当前 mongoose 选项。带参 setter 会整份替换 `_mongooseOptions` 却返回选项对象；
    * 严格入口不暴露该 setter，改 lean / 投影用 `lean()` / `setOptions()`。
    */
+  /** 读取当前 mongoose 选项。改 lean / 投影请用 `lean()` / `setOptions()`。 */
   mongooseOptions(): Omit<QueryOptions<Raw>, 'new' | 'returnOriginal'>;
+  /**
+   * 用 JavaScript 表达式过滤文档。官方不建议用于新查询。
+   * @param argument JavaScript 表达式字符串或函数
+   */
   $where(
     argument: string | ((this: DocOf<Raw>) => boolean),
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 填充关联路径。
+   * @param path 要填充的路径，或填充选项
+   * @param select 关联文档的投影
+   * @param model 关联模型名
+   * @param match 关联文档的查找条件
+   */
   populate(
     path: PopulateArg<DocOf<Raw>> | readonly PopulateArg<DocOf<Raw>>[],
     select?: string | Record<string, unknown>,
     model?: string,
     match?: Record<string, unknown>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 按距离查找附近的地理点。
+   * @param path 当前模型上的文档路径
+   * @param point 地理坐标或 GeoJSON 点
+   */
   near(
     path: DocumentPath<DocOf<Raw>>,
     point: GeoPoint,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 查找落在指定区域内的地理点。
+   * @param path 当前模型上的文档路径
+   * @param area 地理区域
+   */
   within(
     path: DocumentPath<DocOf<Raw>>,
     area: GeoPoint | Record<string, unknown> | readonly (readonly [number, number])[],
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 查找落在矩形内的地理点。
+   * @param path 当前模型上的文档路径
+   * @param lower 矩形左下角坐标
+   * @param upper 矩形右上角坐标
+   */
   box(
     path: DocumentPath<DocOf<Raw>>,
     lower: readonly [number, number],
     upper: readonly [number, number],
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 查找落在圆内的地理点。
+   * @param path 当前模型上的文档路径
+   * @param area 地理区域
+   */
   circle(
     path: DocumentPath<DocOf<Raw>>,
     area: Record<string, unknown>,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 查找落在多边形内的地理点。
+   * @param path 当前模型上的文档路径
+   * @param points 多边形顶点
+   */
   polygon(
     path: DocumentPath<DocOf<Raw>>,
     ...points: readonly (readonly [number, number])[]
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 按 GeoJSON 几何查找。
+   * @param path 当前模型上的文档路径
+   * @param object GeoJSON 几何对象
+   */
   geometry(
     path: DocumentPath<DocOf<Raw>>,
     object: GeoPoint,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 查找与给定几何相交的文档。
+   * @param path 当前模型上的文档路径
+   * @param geometry GeoJSON 几何对象；省略时使用当前路径
+   */
   intersects(
     path: DocumentPath<DocOf<Raw>>,
     geometry?: GeoPoint,
   ): MongooseQuery<Raw, Hydrated, Lean, Schemas, State>;
+  /**
+   * 限制地理查询的最大距离。
+   * @param path 当前模型上的文档路径
+   * @param distance 最大距离
+   */
   maxDistance(
     path: DocumentPath<DocOf<Raw>>,
     distance: number,
@@ -4127,6 +5022,10 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 打开 explain 后，`exec` / `await` 返回执行计划。`explain(false)` 会关掉该选项。
+   * @param verbose explain 详细程度。`false` 表示关闭 explain
+   */
   explain(
     verbose: false,
   ): MongooseQuery<
@@ -4149,6 +5048,10 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /**
+   * 打开 explain 后，`exec` / `await` 返回执行计划。`explain(false)` 会关掉该选项。
+   * @param verbose explain 详细程度。`false` 表示关闭 explain
+   */
   explain(
     verbose: Exclude<mongo.ExplainVerbosityLike, false>,
   ): MongooseQuery<
@@ -4171,11 +5074,15 @@ export type MongooseQuery<
       State['applyDefaults']
     >
   >;
+  /** 执行当前查询。 */
   exec(): Promise<QueryExecResult<State['op'], State['explain'], State['result']>>;
+  /** 查询可直接 `await`，等价于调用 `exec()`。 */
   then: Promise<QueryExecResult<State['op'], State['explain'], State['result']>>['then'];
+  /** 捕获查询执行失败。 */
   catch: Promise<
     QueryExecResult<State['op'], State['explain'], State['result']>
   >['catch'];
+  /** 查询结束后执行清理。 */
   finally: Promise<
     QueryExecResult<State['op'], State['explain'], State['result']>
   >['finally'];
@@ -4268,9 +5175,17 @@ export type MongooseAggregate<
     Schemas
   >,
 > = {
+  /**
+   * 按查找条件过滤文档。
+   * @param filter 查找条件，只接受当前模型路径
+   */
   match<const F extends object>(
     filter: StrictFilter<Doc, F, Schemas>,
   ): MongooseAggregate<Doc, Doc[], Schemas, OriginModel>;
+  /**
+   * 投影字段。可写包含/排除标记，也可写聚合表达式。
+   * @param projection 投影对象。可写包含/排除标记或聚合表达式
+   */
   project<const Proj extends MongooseProjectionArg<Doc>>(
     projection: Proj & CheckProjection<Doc, Proj>,
   ): MongooseAggregate<
@@ -4279,6 +5194,10 @@ export type MongooseAggregate<
     Schemas,
     OriginModel
   >;
+  /**
+   * 投影字段。可写包含/排除标记，也可写聚合表达式。
+   * @param projection 投影对象。可写包含/排除标记或聚合表达式
+   */
   project<const Proj extends Record<string, unknown>>(
     projection: Proj & CheckAggregateProjection<Doc, Proj>,
   ): MongooseAggregate<
@@ -4287,11 +5206,51 @@ export type MongooseAggregate<
     Schemas,
     OriginModel
   >;
-  sort<const Arg extends MongooseSortArg<Doc>>(
+  /**
+   * 与 Query `sort()` 一样拆开重载，否则对象排序看不到字段提示。
+   */
+  /**
+   * 设置排序。可传字段对象、排序字符串、列表或 `Map`。
+   * @param sort 排序字段对象、排序字符串、路径列表或 `Map`
+   */
+  sort<const Arg extends string>(
+    sort: MongooseSortToken<Doc> | (Arg & CheckSort<Doc, Arg>),
+  ): MongooseAggregate<Doc, Doc[], Schemas, OriginModel>;
+  /**
+   * 设置排序。可传字段对象、排序字符串、列表或 `Map`。
+   * @param sort 排序字段对象、排序字符串、路径列表或 `Map`
+   */
+  sort<const Arg extends ReadonlyMap<string, unknown>>(
     sort: Arg & CheckSort<Doc, Arg>,
   ): MongooseAggregate<Doc, Doc[], Schemas, OriginModel>;
+  /**
+   * 设置排序。可传字段对象、排序字符串、列表或 `Map`。
+   * @param sort 排序字段对象、排序字符串、路径列表或 `Map`
+   */
+  sort<const Arg extends readonly unknown[]>(
+    sort: MongooseSortList<Doc> & CheckSort<Doc, Arg>,
+  ): MongooseAggregate<Doc, Doc[], Schemas, OriginModel>;
+  /**
+   * 设置排序。可传字段对象、排序字符串、列表或 `Map`。
+   * @param sort 排序字段对象、排序字符串、路径列表或 `Map`
+   */
+  sort<const Arg extends object>(
+    sort: MongooseSort<Doc> & CheckSort<Doc, Arg>,
+  ): MongooseAggregate<Doc, Doc[], Schemas, OriginModel>;
+  /**
+   * 限制返回条数。
+   * @param n 最多返回的条数
+   */
   limit(n: number): MongooseAggregate<Doc, Doc[], Schemas, OriginModel>;
+  /**
+   * 跳过指定条数。
+   * @param n 跳过的条数
+   */
   skip(n: number): MongooseAggregate<Doc, Doc[], Schemas, OriginModel>;
+  /**
+   * 统计文档数，结果字段名由参数决定。
+   * @param field 结果里存放计数的字段名
+   */
   count<const Field extends string>(
     field: Field,
   ): MongooseAggregate<
@@ -4300,6 +5259,10 @@ export type MongooseAggregate<
     Schemas,
     OriginModel
   >;
+  /**
+   * 展开数组字段。路径写成 `'$items'`。
+   * @param path 要展开的数组路径，写成 `'$items'`，或带选项的对象
+   */
   unwind<
     const Path extends
       | `$${DocumentPath<Doc>}`
@@ -4316,6 +5279,10 @@ export type MongooseAggregate<
     Schemas,
     OriginModel
   >;
+  /**
+   * 按 `_id` 分组并计算累加器。
+   * @param group 分组定义，必须包含 `_id`
+   */
   group<const Group extends MongooseGroup<Doc>>(
     group: Group & CheckGroup<Doc, Group>,
   ): MongooseAggregate<
@@ -4324,6 +5291,10 @@ export type MongooseAggregate<
     Schemas,
     OriginModel
   >;
+  /**
+   * 关联另一个集合。
+   * @param options `$lookup` 选项。`from` / `as` 必填
+   */
   lookup<const Options extends MongooseLookup<Doc>>(
     options: Options & MongooseLookup<Doc>,
   ): MongooseAggregate<
@@ -4332,6 +5303,10 @@ export type MongooseAggregate<
     Schemas,
     OriginModel
   >;
+  /**
+   * 追加或覆盖字段。
+   * @param fields 要追加或覆盖的字段
+   */
   addFields<const Fields extends MongooseAddFields<Doc>>(
     fields: Fields & CheckExprFields<Doc, Fields>,
   ): MongooseAggregate<
@@ -4340,10 +5315,22 @@ export type MongooseAggregate<
     Schemas,
     OriginModel
   >;
+  /**
+   * 随机抽取指定条数。
+   * @param size 随机抽取的条数
+   */
   sample(size: number): MongooseAggregate<Doc, Doc[], Schemas, OriginModel>;
+  /**
+   * 把聚合结果写入集合。
+   * @param target 目标集合名，或 `{ db, coll }`
+   */
   out(
     target: string | { db: string; coll: string },
   ): MongooseAggregate<Doc, Doc[], Schemas, OriginModel>;
+  /**
+   * 并行执行多组子 pipeline。
+   * @param facets 子 pipeline 表
+   */
   facet<const Facets extends MongooseFacet<Doc>>(
     facets: Facets & CheckNamedPipelines<Doc, Facets, Schemas>,
   ): MongooseAggregate<
@@ -4352,9 +5339,17 @@ export type MongooseAggregate<
     Schemas,
     OriginModel
   >;
+  /**
+   * 合并另一个集合或子 pipeline 的结果。
+   * @param options 目标集合名，或带 `coll` / `pipeline` 的对象
+   */
   unionWith<const Options extends MongooseUnionWith<Doc>>(
     options: Options & CheckUnionWith<Doc, Options, Schemas>,
   ): MongooseAggregate<Doc, Doc[], Schemas, OriginModel>;
+  /**
+   * 递归关联图数据。
+   * @param options `$graphLookup` 选项
+   */
   graphLookup<const Options extends MongooseGraphLookup<Doc>>(
     options: Options &
       MongooseGraphLookup<Doc> & { startWith: CheckExpr<Doc, Options['startWith']> },
@@ -4364,11 +5359,21 @@ export type MongooseAggregate<
     Schemas,
     OriginModel
   >;
+  /**
+   * 按表达式决定保留、裁剪或继续下降。
+   * @param expression 决定保留、裁剪或下降的表达式
+   * @param thenExpr 表达式为真时的处理
+   * @param elseExpr 表达式为假或缺失时的处理
+   */
   redact<const Expr extends MongooseExpr<Doc>>(
     expression: Expr & CheckExpr<Doc, Expr>,
     thenExpr: '$$DESCEND' | '$$PRUNE' | '$$KEEP' | MongooseExpr<Doc>,
     elseExpr: '$$DESCEND' | '$$PRUNE' | '$$KEEP' | MongooseExpr<Doc>,
   ): MongooseAggregate<Doc, Doc[], Schemas, OriginModel>;
+  /**
+   * 用指定文档替换当前根文档。
+   * @param newRoot 新的根文档
+   */
   replaceRoot<const Root extends `$${DocumentPath<Doc>}` | Record<string, unknown>>(
     newRoot: Root & CheckExpr<Doc, Root>,
   ): MongooseAggregate<
@@ -4377,6 +5382,10 @@ export type MongooseAggregate<
     Schemas,
     OriginModel
   >;
+  /**
+   * 按距离做地理聚合，对应 `$geoNear`。
+   * @param options `$geoNear` 选项
+   */
   near<const Options extends MongooseGeoNear<Doc>>(
     options: Options & MongooseGeoNear<Doc>,
   ): MongooseAggregate<
@@ -4385,6 +5394,10 @@ export type MongooseAggregate<
     Schemas,
     OriginModel
   >;
+  /**
+   * 按字段值分组并按出现次数排序。
+   * @param field 分组字段，写成路径或 `'$path'`
+   */
   sortByCount(
     field: PathExprOrValue<Doc>,
   ): MongooseAggregate<
@@ -4396,6 +5409,7 @@ export type MongooseAggregate<
   /**
    * `$search`。
    * Atlas 可用；MongoDB 8.2 起自管 Community / Enterprise 也可用。
+   * @param options `$search` 查询体
    */
   search(
     options: MongooseSearch<Doc>,
@@ -4403,30 +5417,44 @@ export type MongooseAggregate<
   /**
    * `$vectorSearch`。
    * Atlas 自 MongoDB 6.0.11 起可用；MongoDB 8.2 起自管部署也可用。
+   * @param options `$vectorSearch` 查询体
    */
   vectorSearch(
     options: MongooseVectorSearch<Doc>,
   ): MongooseAggregate<Doc, Doc[], Schemas, OriginModel>;
-  /** `$rankFusion`。MongoDB 8.0 起可用。 */
+  /**
+   * `$rankFusion`。MongoDB 8.0 起可用。
+   * @param options `$rankFusion` 选项
+   */
   rankFusion<const Options extends MongooseRankFusion<Doc>>(
     options: Options & CheckFusionPipelines<Doc, Options, Schemas>,
   ): MongooseAggregate<Doc, Doc[], Schemas, OriginModel>;
-  /** `$scoreFusion`。MongoDB 8.3 起可用。 */
+  /**
+   * `$scoreFusion`。MongoDB 8.3 起可用。
+   * @param options `$scoreFusion` 选项
+   */
   scoreFusion<const Options extends MongooseScoreFusion<Doc>>(
     options: Options & CheckFusionPipelines<Doc, Options, Schemas>,
   ): MongooseAggregate<Doc, Doc[], Schemas, OriginModel>;
   /**
    * `$rerank`。
    * Atlas 专用，MongoDB 9.0 起可用；自管部署不可用。
+   * @param options `$rerank` 选项
    */
   rerank(
     options: MongooseRerank<Doc>,
   ): MongooseAggregate<Doc, Doc[], Schemas, OriginModel>;
-  /** MongoDB 5.1 起可用。 */
+  /**
+   * 补齐数值或日期序列中的缺失点。MongoDB 5.1 起可用。
+   * @param options `$densify` 选项
+   */
   densify(
     options: MongooseDensify<Doc>,
   ): MongooseAggregate<Doc, Doc[], Schemas, OriginModel>;
-  /** MongoDB 5.3 起可用。 */
+  /**
+   * 填充空值。MongoDB 5.3 起可用。
+   * @param options `$fill` 选项
+   */
   fill<const Options extends MongooseFill<Doc>>(
     options: Options & CheckFill<Doc, Options>,
   ): MongooseAggregate<
@@ -4435,6 +5463,10 @@ export type MongooseAggregate<
     Schemas,
     OriginModel
   >;
+  /**
+   * 追加 pipeline 阶段。
+   * @param stages 要追加的阶段
+   */
   append<const Stages extends readonly unknown[]>(
     ...stages: Stages & CheckPipeline<Doc, Stages, Schemas>
   ): MongooseAggregate<
@@ -4443,26 +5475,63 @@ export type MongooseAggregate<
     Schemas,
     OriginModel
   >;
+  /** 执行当前聚合。 */
   exec(): Promise<Result>;
+  /** 聚合可直接 `await`，等价于调用 `exec()`。 */
   then: Promise<Result>['then'];
+  /** 捕获聚合执行失败。 */
   catch: Promise<Result>['catch'];
+  /** 聚合结束后执行清理。 */
   finally: Promise<Result>['finally'];
+  /** 按异步迭代逐条读取聚合结果。 */
   [Symbol.asyncIterator](): AsyncIterableIterator<Result[number]>;
+  /**
+   * 指定使用的索引。
+   * @param value 索引名，或字段到 `1` / `-1` 的对象
+   */
   hint(
     value: string | { [P in DocumentPath<Doc>]?: 1 | -1 },
   ): MongooseAggregate<Doc, Result, Schemas, OriginModel>;
+  /**
+   * 允许聚合在磁盘上排序或分组。
+   * @param value 是否允许磁盘操作
+   */
   allowDiskUse(value: boolean): MongooseAggregate<Doc, Result, Schemas, OriginModel>;
+  /**
+   * 设置排序规则。
+   * @param options 排序规则
+   */
   collation(
     options: mongo.CollationOptions,
   ): MongooseAggregate<Doc, Result, Schemas, OriginModel>;
+  /**
+   * 设置读偏好。
+   * @param pref 读偏好
+   */
   read(
     pref: mongo.ReadPreferenceLike,
   ): MongooseAggregate<Doc, Result, Schemas, OriginModel>;
+  /**
+   * 设置读关注级别。
+   * @param level 读关注级别
+   */
   readConcern(level: string): MongooseAggregate<Doc, Result, Schemas, OriginModel>;
+  /**
+   * 合并聚合选项。
+   * @param value 聚合选项
+   */
   option(value: AggregateOptions): MongooseAggregate<Doc, Result, Schemas, OriginModel>;
+  /**
+   * 把聚合绑到客户端会话。传入 `null` 会解除绑定。
+   * @param session 客户端会话；传入 `null` 解除绑定
+   */
   session(
     session: mongo.ClientSession | null,
   ): MongooseAggregate<Doc, Result, Schemas, OriginModel>;
+  /**
+   * 返回聚合游标。
+   * @param options 游标选项
+   */
   cursor(
     options?: AggregateCursorOptions,
   ): Cursor<Result extends readonly (infer Item)[] ? Item : Result>;
@@ -4471,10 +5540,15 @@ export type MongooseAggregate<
   /**
    * mongoose 写入新 Model 后返回该 Model，而不是 Aggregate。
    * 严格入口只接受当前模型；换模型走 `raw`。
+   * @param model 要绑定的当前模型
    */
   model(model: OriginModel): OriginModel;
   /** 聚合 `explain()` 立即执行，返回执行计划。 */
   explain(): Promise<QueryExplainResult>;
+  /**
+   * 立即执行并返回执行计划。
+   * @param verbosity explain 详细程度
+   */
   explain(verbosity: mongo.ExplainVerbosityLike): Promise<QueryExplainResult>;
 } & Omit<
   Aggregate<Result>,
@@ -4482,71 +5556,113 @@ export type MongooseAggregate<
 >;
 
 type BulkWriteInsertOptions = {
+  /** 是否跳过校验。 */
   skipValidation?: boolean;
+  /** 是否写入 timestamps。 */
   timestamps?: boolean;
 };
 
 type BulkWriteUpdateOptions = BulkWriteInsertOptions & {
+  /** 数组更新过滤器。 */
   arrayFilters?: mongo.Document[];
+  /** 排序规则。 */
   collation?: mongo.CollationOptions;
+  /** 使用的索引。 */
   hint?: mongo.Hint;
+  /** 更新时的排序。 */
   sort?: mongo.Sort;
+  /** 找不到时是否插入。 */
   upsert?: boolean;
+  /** 是否允许覆盖不可变字段。 */
   overwriteImmutable?: boolean;
+  /** upsert 插入时是否补默认值。 */
   setDefaultsOnInsert?: boolean;
 };
 
 type BulkWriteReplaceOptions = BulkWriteInsertOptions & {
+  /** 排序规则。 */
   collation?: mongo.CollationOptions;
+  /** 使用的索引。 */
   hint?: mongo.Hint;
+  /** 更新时的排序。 */
   sort?: mongo.Sort;
+  /** 找不到时是否插入。 */
   upsert?: boolean;
+  /** 是否允许覆盖不可变字段。 */
   overwriteImmutable?: boolean;
+  /** upsert 插入时是否补默认值。 */
   setDefaultsOnInsert?: boolean;
 };
 
 type BulkWriteDeleteOptions = {
+  /** 排序规则。 */
   collation?: mongo.CollationOptions;
+  /** 使用的索引。 */
   hint?: mongo.Hint;
 };
 
+/** 批量写操作。filter / update / replacement 只接受当前模型路径。 */
 export type MongooseBulkWriteOperation<
   Doc,
   Schemas extends Record<string, unknown> = Record<string, AnyField>,
 > =
-  | { insertOne: { document: MongooseCreate<Doc, Schemas> } & BulkWriteInsertOptions }
+  /** 插入一条文档。 */
   | {
+      insertOne: {
+        /** 写入文档。 */ document: MongooseCreate<Doc, Schemas>;
+      } & BulkWriteInsertOptions;
+    }
+  | {
+      /** 更新一条文档。 */
       updateOne: {
+        /** 查找条件。 */
         filter: MongooseFilter<Doc>;
+        /** 更新文档。 */
         update: MongooseUpdate<Doc, MongooseCreate<Doc, Schemas>>;
       } & BulkWriteUpdateOptions;
     }
   | {
+      /** 更新所有匹配文档。 */
       updateMany: {
+        /** 查找条件。 */
         filter: MongooseFilter<Doc>;
+        /** 更新文档。 */
         update: MongooseUpdate<Doc, MongooseCreate<Doc, Schemas>>;
       } & BulkWriteUpdateOptions;
     }
   | {
+      /** 替换一条文档。 */
       replaceOne: {
+        /** 查找条件。 */
         filter: MongooseFilter<Doc>;
+        /** 替换用的整份文档。 */
         replacement: MongooseReplacement<Doc, MongooseCreate<Doc, Schemas>>;
       } & BulkWriteReplaceOptions;
     }
-  | { deleteOne: { filter: MongooseFilter<Doc> } & BulkWriteDeleteOptions }
-  | { deleteMany: { filter: MongooseFilter<Doc> } & BulkWriteDeleteOptions };
+  /** 删除一条文档。 */
+  | {
+      deleteOne: {
+        /** 查找条件。 */ filter: MongooseFilter<Doc>;
+      } & BulkWriteDeleteOptions;
+    }
+  /** 删除所有匹配文档。 */
+  | {
+      deleteMany: {
+        /** 查找条件。 */ filter: MongooseFilter<Doc>;
+      } & BulkWriteDeleteOptions;
+    };
 
 type StrictBulkFilter<
   Doc,
   Schemas extends Record<string, unknown>,
   F,
-> = MongooseFilter<Doc> & F & CheckFilter<Doc, F> & CheckAdditionalFilter<Schemas, F>;
-
-type CheckBulkUpdate<Raw, Schemas extends Record<string, unknown>, U> = StrictUpdate<
-  Raw,
-  Schemas,
-  U
->;
+> = MongooseFilterHint<Doc, F> &
+  ReportInvalidFilter<Doc, CheckFilter<Doc, F>> &
+  ReportInvalidAdditionalFilter<
+    Doc,
+    CheckAdditionalFilter<Schemas, F>,
+    CheckFilter<Doc, F>
+  >;
 
 type CheckBulkReplacement<Doc, Schemas extends Record<string, unknown>, R> = {
   [K in keyof R]: K extends keyof MongooseReplacement<Doc, MongooseCreate<Doc, Schemas>>
@@ -4572,9 +5688,7 @@ type CheckBulkWriteOp<
       ? {
           updateOne: Omit<Update, 'filter' | 'update'> & {
             filter: StrictBulkFilter<Doc, Schemas, F>;
-            update: U &
-              MongooseUpdate<Doc, MongooseCreate<Doc, Schemas>> &
-              CheckBulkUpdate<Raw, Schemas, U>;
+            update: U & StrictUpdateArg<Raw, Schemas, U>;
           };
         }
       : never
@@ -4583,9 +5697,7 @@ type CheckBulkWriteOp<
         ? {
             updateMany: Omit<Update, 'filter' | 'update'> & {
               filter: StrictBulkFilter<Doc, Schemas, F>;
-              update: U &
-                MongooseUpdate<Doc, MongooseCreate<Doc, Schemas>> &
-                CheckBulkUpdate<Raw, Schemas, U>;
+              update: U & StrictUpdateArg<Raw, Schemas, U>;
             };
           }
         : never
@@ -4594,7 +5706,7 @@ type CheckBulkWriteOp<
           ? {
               replaceOne: Omit<Replace, 'filter' | 'replacement'> & {
                 filter: StrictBulkFilter<Doc, Schemas, F>;
-                replacement: MongooseReplacement<Doc, MongooseCreate<Doc, Schemas>> &
+                replacement: MongooseCreate<Raw, Schemas> &
                   StrictWrite<Raw, Schemas, R> &
                   CheckBulkReplacement<Doc, Schemas, R>;
               };
@@ -4638,16 +5750,22 @@ export type MongooseModel<
   HasSchemaLean extends SchemaLeanMode = false,
   Time extends SchemaOptions['timestamps'] = undefined,
 > = Omit<Model<Raw, {}, {}, {}, Hydrated, Fields, Lean>, LooseModelKeys> & {
+  /** 创建文档实例。不传字段时按 schema 补默认值。 */
   new (): MongooseDocument<
     InitDocShape<Raw, MongooseInitResult<DocOf<Raw>, Schemas, {}>>,
     Schemas
   >;
+  /**
+   * 创建文档实例。不传字段时按 schema 补默认值。
+   * @param doc 写入文档。必填字段必须出现
+   */
   new <const T extends MongooseCreate<Raw, Schemas>>(
     doc: MongooseCreate<Raw, Schemas> & StrictWrite<Raw, Schemas, T>,
   ): MongooseDocument<
     InitDocShape<Raw, MongooseInitResult<DocOf<Raw>, Schemas, T>>,
     Schemas
   >;
+  /** 内部标记，用于推断模型形状。不要读写。 */
   readonly [mongooseModelBrand]: MongooseModelBrand<Raw, Fields, Hydrated, Lean, Schemas>;
   /**
    * 原始 mongoose Model。
@@ -4655,18 +5773,38 @@ export type MongooseModel<
    */
   readonly raw: Model<Raw, {}, {}, {}, Hydrated, Fields, Lean>;
 
+  /** 插入文档并返回 hydrated 文档。不传参数时返回 `null`。 */
   create(): Promise<null>;
+  /**
+   * 插入文档并返回 hydrated 文档。不传参数时返回 `null`。
+   * @param doc 写入文档。必填字段必须出现
+   */
   create<const T extends MongooseCreate<Raw, Schemas>>(
     doc: StrictWrite<Raw, Schemas, T>,
   ): Promise<Hydrated>;
+  /**
+   * 插入文档并返回 hydrated 文档。不传参数时返回 `null`。
+   * @param docs 写入文档列表
+   * @param options 创建选项。`aggregateErrors: true` 时逐条返回错误
+   */
   create<const T extends readonly MongooseCreate<Raw, Schemas>[]>(
     docs: StrictWrite<Raw, Schemas, T>,
     options: CreateOptions & { aggregateErrors: true },
   ): Promise<(Hydrated | Error)[]>;
+  /**
+   * 插入文档并返回 hydrated 文档。不传参数时返回 `null`。
+   * @param docs 写入文档列表
+   * @param options 创建选项。`aggregateErrors: true` 时逐条返回错误
+   */
   create<const T extends readonly MongooseCreate<Raw, Schemas>[]>(
     docs: StrictWrite<Raw, Schemas, T>,
     options: CreateOptions & { aggregateErrors: boolean },
   ): Promise<Hydrated[] | (Hydrated | Error)[]>;
+  /**
+   * 插入文档并返回 hydrated 文档。不传参数时返回 `null`。
+   * @param docs 写入文档列表
+   * @param options 创建选项。`aggregateErrors: true` 时逐条返回错误
+   */
   create<
     const T extends readonly MongooseCreate<Raw, Schemas>[],
     const Opts extends CreateOptions = {},
@@ -4674,10 +5812,19 @@ export type MongooseModel<
     docs: StrictWrite<Raw, Schemas, T>,
     options?: Opts,
   ): Promise<CreateAggregateResult<Opts, Hydrated>>;
+  /**
+   * 插入文档并返回 hydrated 文档。不传参数时返回 `null`。
+   * @param docs 写入文档列表
+   */
   create<const T extends readonly MongooseCreate<Raw, Schemas>[]>(
     ...docs: StrictWrite<Raw, Schemas, T>
   ): Promise<Hydrated[]>;
 
+  /**
+   * 批量插入文档。`lean` / `rawResult` 会改变返回形状。
+   * @param docs 写入文档或文档列表
+   * @param options 插入选项。`lean` / `rawResult` 会改变返回形状
+   */
   insertMany<const T extends MongooseInsertManyArg<Raw, Schemas>>(
     docs: StrictWrite<Raw, Schemas, T>,
     options: InsertManyOptions & { lean: true; rawResult: true },
@@ -4686,6 +5833,11 @@ export type MongooseModel<
       InsertManyLeanDoc<Raw, T extends readonly (infer Item)[] ? Item : T>
     >
   >;
+  /**
+   * 批量插入文档。`lean` / `rawResult` 会改变返回形状。
+   * @param docs 写入文档或文档列表
+   * @param options 插入选项。`lean` / `rawResult` 会改变返回形状
+   */
   insertMany<const T extends MongooseInsertManyArg<Raw, Schemas>>(
     docs: StrictWrite<Raw, Schemas, T>,
     options: InsertManyOptions & { lean: boolean; rawResult: true },
@@ -4695,10 +5847,20 @@ export type MongooseModel<
       >
     | mongo.InsertManyResult<Hydrated>
   >;
+  /**
+   * 批量插入文档。`lean` / `rawResult` 会改变返回形状。
+   * @param docs 写入文档或文档列表
+   * @param options 插入选项。`lean` / `rawResult` 会改变返回形状
+   */
   insertMany<const T extends MongooseInsertManyArg<Raw, Schemas>>(
     docs: StrictWrite<Raw, Schemas, T>,
     options: InsertManyOptions & { rawResult: true },
   ): Promise<mongo.InsertManyResult<Hydrated>>;
+  /**
+   * 批量插入文档。`lean` / `rawResult` 会改变返回形状。
+   * @param docs 写入文档或文档列表
+   * @param options 插入选项。`lean` / `rawResult` 会改变返回形状
+   */
   insertMany<const T extends MongooseInsertManyArg<Raw, Schemas>>(
     docs: StrictWrite<Raw, Schemas, T>,
     options: InsertManyOptions & { lean: true; rawResult: boolean },
@@ -4708,10 +5870,20 @@ export type MongooseModel<
         InsertManyLeanDoc<Raw, T extends readonly (infer Item)[] ? Item : T>
       >
   >;
+  /**
+   * 批量插入文档。`lean` / `rawResult` 会改变返回形状。
+   * @param docs 写入文档或文档列表
+   * @param options 插入选项。`lean` / `rawResult` 会改变返回形状
+   */
   insertMany<const T extends MongooseInsertManyArg<Raw, Schemas>>(
     docs: StrictWrite<Raw, Schemas, T>,
     options: InsertManyOptions & { lean: true },
   ): Promise<InsertManyLeanResult<Raw, T>>;
+  /**
+   * 批量插入文档。`lean` / `rawResult` 会改变返回形状。
+   * @param docs 写入文档或文档列表
+   * @param options 插入选项。`lean` / `rawResult` 会改变返回形状
+   */
   insertMany<const T extends MongooseInsertManyArg<Raw, Schemas>>(
     docs: StrictWrite<Raw, Schemas, T>,
     options: InsertManyOptions & { lean: boolean; rawResult: boolean },
@@ -4723,14 +5895,29 @@ export type MongooseModel<
         InsertManyLeanDoc<Raw, T extends readonly (infer Item)[] ? Item : T>
       >
   >;
+  /**
+   * 批量插入文档。`lean` / `rawResult` 会改变返回形状。
+   * @param docs 写入文档或文档列表
+   * @param options 插入选项。`lean` / `rawResult` 会改变返回形状
+   */
   insertMany<const T extends MongooseInsertManyArg<Raw, Schemas>>(
     docs: StrictWrite<Raw, Schemas, T>,
     options: InsertManyOptions & { lean: boolean },
   ): Promise<Hydrated[] | InsertManyLeanResult<Raw, T>>;
+  /**
+   * 批量插入文档。`lean` / `rawResult` 会改变返回形状。
+   * @param docs 写入文档或文档列表
+   * @param options 插入选项。`lean` / `rawResult` 会改变返回形状
+   */
   insertMany<const T extends MongooseInsertManyArg<Raw, Schemas>>(
     docs: StrictWrite<Raw, Schemas, T>,
     options: InsertManyOptions & { rawResult: boolean },
   ): Promise<Hydrated[] | mongo.InsertManyResult<Hydrated>>;
+  /**
+   * 批量插入文档。`lean` / `rawResult` 会改变返回形状。
+   * @param docs 写入文档或文档列表
+   * @param options 插入选项。`lean` / `rawResult` 会改变返回形状
+   */
   insertMany<
     const T extends MongooseInsertManyArg<Raw, Schemas>,
     const Opts extends InsertManyOptions = {},
@@ -4739,16 +5926,37 @@ export type MongooseModel<
     options?: Opts,
   ): Promise<InsertManyOptionResult<Raw, Hydrated, T, Opts>>;
 
+  /**
+   * 插入一条文档并返回 hydrated 文档。
+   * @param doc hydrated 文档或写入对象
+   * @param options 保存选项
+   */
   insertOne(doc: Hydrated, options?: SaveOptions): Promise<Hydrated>;
+  /**
+   * 插入一条文档并返回 hydrated 文档。
+   * @param doc hydrated 文档或写入对象
+   * @param options 保存选项
+   */
   insertOne<Doc extends { save: (...args: never[]) => unknown }>(
     doc: Doc,
     options?: SaveOptions,
   ): Promise<Hydrated>;
+  /**
+   * 插入一条文档并返回 hydrated 文档。
+   * @param doc hydrated 文档或写入对象
+   * @param options 保存选项
+   */
   insertOne<const T extends MongooseCreate<Raw, Schemas>>(
     doc: StrictWrite<Raw, Schemas, T>,
     options?: SaveOptions,
   ): Promise<Hydrated>;
 
+  /**
+   * 把普通对象恢复成文档实例。可带投影和 hydrate 选项。
+   * @param obj 要恢复成文档的普通对象
+   * @param projection 投影；传入 `null` 表示不投影
+   * @param options hydrate 选项。`defaults: false` 时不补默认值
+   */
   hydrate<
     const T extends MongoosePartialWrite<Raw, Schemas>,
     const Opts extends MongooseHydrateOptions = {},
@@ -4757,6 +5965,12 @@ export type MongooseModel<
     projection?: null,
     options?: Opts,
   ): MongooseDocument<HydrateResultDoc<Raw, Schemas, T, Opts>, Schemas>;
+  /**
+   * 把普通对象恢复成文档实例。可带投影和 hydrate 选项。
+   * @param obj 要恢复成文档的普通对象
+   * @param projection 投影；传入 `null` 表示不投影
+   * @param options hydrate 选项。`defaults: false` 时不补默认值
+   */
   hydrate<
     const T extends MongoosePartialWrite<Raw, Schemas>,
     const Proj extends MongooseProjectionArg<DocOf<Raw>>,
@@ -4769,6 +5983,12 @@ export type MongooseModel<
     ApplyProjection<HydrateResultDoc<Raw, Schemas, T, Opts>, Proj>,
     Schemas
   >;
+  /**
+   * 把普通对象恢复成文档实例。可带投影和 hydrate 选项。
+   * @param obj 要恢复成文档的普通对象
+   * @param projection 投影；传入 `null` 表示不投影
+   * @param options hydrate 选项。`defaults: false` 时不补默认值
+   */
   hydrate<
     const T extends Record<string, unknown>,
     const Opts extends MongooseHydrateOptions & { strict: false },
@@ -4791,6 +6011,12 @@ export type MongooseModel<
     Schemas
   > &
     Omit<T, keyof MongoosePartialWrite<Raw, Schemas>>;
+  /**
+   * 把普通对象恢复成文档实例。可带投影和 hydrate 选项。
+   * @param obj 要恢复成文档的普通对象
+   * @param projection 投影；传入 `null` 表示不投影
+   * @param options hydrate 选项。`defaults: false` 时不补默认值
+   */
   hydrate<
     const T extends Record<string, unknown>,
     const Proj extends MongooseProjectionArg<DocOf<Raw>>,
@@ -4831,9 +6057,18 @@ export type MongooseModel<
       > &
         Omit<T, keyof MongoosePartialWrite<Raw, Schemas>>;
 
+  /**
+   * 按 schema 校验写入对象，不落库。
+   * @param obj 待校验的写入对象，字段可以缺
+   */
   validate<const T extends MongoosePartialWrite<Raw, Schemas>>(
     obj: StrictWrite<Raw, Schemas, T>,
   ): Promise<MongooseCastObjectResult<DocOf<Raw>, T>>;
+  /**
+   * 按 schema 校验写入对象，不落库。
+   * @param obj 待校验的写入对象，字段可以缺
+   * @param pathsOrOptions 要校验的路径，或校验选项
+   */
   validate<const T extends MongoosePartialWrite<Raw, Schemas>>(
     obj: StrictWrite<Raw, Schemas, T>,
     pathsOrOptions:
@@ -4842,17 +6077,36 @@ export type MongooseModel<
       | { pathsToSkip?: DocumentPath<DocOf<Raw>> | readonly DocumentPath<DocOf<Raw>>[] },
   ): Promise<MongooseCastObjectResult<DocOf<Raw>, T>>;
 
+  /**
+   * 把写入对象 cast 成读出类型，不补默认值。
+   * @param obj 待 cast 的写入对象，字段可以缺
+   */
   castObject<const T extends MongoosePartialWrite<Raw, Schemas>>(
     obj: StrictWrite<Raw, Schemas, T>,
   ): MongooseCastObjectResult<DocOf<Raw>, T>;
+  /**
+   * 把写入对象 cast 成读出类型，不补默认值。
+   * @param obj 待 cast 的写入对象，字段可以缺
+   * @param options `ignoreCastErrors: true` 时跳过 cast 失败的路径
+   */
   castObject<const T extends MongoosePartialWrite<Raw, Schemas>>(
     obj: StrictWrite<Raw, Schemas, T>,
     options: { ignoreCastErrors: true },
   ): MongooseCastObjectIgnoreErrorsResult<DocOf<Raw>, T>;
+  /**
+   * 把写入对象 cast 成读出类型，不补默认值。
+   * @param obj 待 cast 的写入对象，字段可以缺
+   * @param options `ignoreCastErrors: true` 时跳过 cast 失败的路径
+   */
   castObject<const T extends MongoosePartialWrite<Raw, Schemas>>(
     obj: StrictWrite<Raw, Schemas, T>,
     options: { ignoreCastErrors?: false },
   ): MongooseCastObjectResult<DocOf<Raw>, T>;
+  /**
+   * 把写入对象 cast 成读出类型，不补默认值。
+   * @param obj 待 cast 的写入对象，字段可以缺
+   * @param options `ignoreCastErrors: true` 时跳过 cast 失败的路径
+   */
   castObject<const T extends MongoosePartialWrite<Raw, Schemas>>(
     obj: StrictWrite<Raw, Schemas, T>,
     options: { ignoreCastErrors?: boolean },
@@ -4860,13 +6114,27 @@ export type MongooseModel<
     | MongooseCastObjectResult<DocOf<Raw>, T>
     | MongooseCastObjectIgnoreErrorsResult<DocOf<Raw>, T>;
 
+  /**
+   * 按 schema 补默认值，不做 cast。
+   * @param obj 待补默认值的对象
+   */
   applyDefaults<const T extends MongoosePartialWrite<Raw, Schemas>>(
     obj: StrictWrite<Raw, Schemas, T>,
   ): MongooseApplyDefaultsResult<DocOf<Raw>, Schemas, T>;
+  /**
+   * 按 schema 计算虚拟字段。
+   * @param obj 待计算虚拟字段的对象
+   * @param virtualsToApply 要计算的虚拟字段；省略时计算全部
+   */
   applyVirtuals<const T extends MongoosePartialWrite<Raw, Schemas>>(
     obj: StrictWrite<Raw, Schemas, T>,
     virtualsToApply?: readonly DocumentPath<DocOf<Raw>>[],
   ): MongoosePartialWrite<Raw, Schemas>;
+  /**
+   * 按 timestamps 配置写入时间字段。
+   * @param obj 待写入时间字段的对象
+   * @param options `isUpdate` 为 true 时只写 updatedAt；`currentTime` 可指定当前时间
+   */
   applyTimestamps<
     const T extends MongoosePartialWrite<Raw, Schemas>,
     const Opts extends { isUpdate?: boolean; currentTime?: () => Date } = {},
@@ -4875,16 +6143,27 @@ export type MongooseModel<
     options?: Opts,
   ): MongooseApplyTimestampsResult<T, Time, Opts, Schemas>;
 
+  /**
+   * 填充已查出的文档或文档列表。
+   * @param docs 已查出的文档或文档列表
+   * @param options 填充路径或填充选项
+   */
   populate<Docs>(
     docs: Docs & CheckPopulateDocs<Docs, Lean>,
     options: PopulateArg<DocOf<Raw>> | readonly PopulateArg<DocOf<Raw>>[],
   ): Promise<Docs>;
 
+  /**
+   * 打开 change stream。pipeline 按 change 事件字段检查。
+   * @param pipeline change stream 阶段列表
+   * @param options change stream 选项。`hydrate: true` 时返回文档实例
+   */
   watch<const Pipeline extends readonly unknown[]>(
     pipeline?: Pipeline & CheckPipeline<MongooseChangeStreamEvent<DocOf<Raw>>, Pipeline>,
     options?: mongo.ChangeStreamOptions & { hydrate?: boolean },
   ): mongo.ChangeStream;
 
+  /** 按条件查找多条文档。 */
   find(): MongooseQuery<
     Raw,
     Hydrated,
@@ -4901,6 +6180,10 @@ export type MongooseModel<
       HasSchemaLean
     >
   >;
+  /**
+   * 按条件查找多条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   */
   find<const F extends object>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
   ): MongooseQuery<
@@ -4919,6 +6202,12 @@ export type MongooseModel<
       HasSchemaLean
     >
   >;
+  /**
+   * 按条件查找多条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   find<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
     projection: null | undefined,
@@ -4944,6 +6233,12 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 按条件查找多条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   find<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
     projection: null | undefined,
@@ -4988,6 +6283,12 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 按条件查找多条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   find<
     const F extends object,
     const Proj extends MongooseProjectionArg<DocOf<Raw>>,
@@ -5017,6 +6318,12 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 按条件查找多条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   find<
     const F extends object,
     const Proj extends MongooseProjectionArg<DocOf<Raw>>,
@@ -5066,6 +6373,7 @@ export type MongooseModel<
     >
   >;
 
+  /** 按条件查找一条文档。 */
   findOne(): MongooseQuery<
     Raw,
     Hydrated,
@@ -5082,6 +6390,10 @@ export type MongooseModel<
       HasSchemaLean
     >
   >;
+  /**
+   * 按条件查找一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   */
   findOne<const F extends object>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
   ): MongooseQuery<
@@ -5100,6 +6412,12 @@ export type MongooseModel<
       HasSchemaLean
     >
   >;
+  /**
+   * 按条件查找一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findOne<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
     projection: null | undefined,
@@ -5125,6 +6443,12 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 按条件查找一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findOne<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
     projection: null | undefined,
@@ -5169,6 +6493,12 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 按条件查找一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findOne<
     const F extends object,
     const Proj extends MongooseProjectionArg<DocOf<Raw>>,
@@ -5198,6 +6528,12 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 按条件查找一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findOne<
     const F extends object,
     const Proj extends MongooseProjectionArg<DocOf<Raw>>,
@@ -5247,6 +6583,10 @@ export type MongooseModel<
     >
   >;
 
+  /**
+   * 按 `_id` 查找一条文档。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   */
   findById(
     id: IdValue<DocOf<Raw>>,
   ): MongooseQuery<
@@ -5265,6 +6605,12 @@ export type MongooseModel<
       HasSchemaLean
     >
   >;
+  /**
+   * 按 `_id` 查找一条文档。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param projection 投影，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findById<const Opts extends QueryOpts<Raw> = {}>(
     id: IdValue<DocOf<Raw>>,
     projection: null | undefined,
@@ -5290,6 +6636,12 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 按 `_id` 查找一条文档。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param projection 投影，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findById<const Opts extends QueryOpts<Raw> = {}>(
     id: IdValue<DocOf<Raw>>,
     projection: null | undefined,
@@ -5334,6 +6686,12 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 按 `_id` 查找一条文档。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param projection 投影，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findById<
     const Proj extends MongooseProjectionArg<DocOf<Raw>>,
     const Opts extends QueryOpts<Raw> = {},
@@ -5362,6 +6720,12 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 按 `_id` 查找一条文档。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param projection 投影，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findById<
     const Proj extends MongooseProjectionArg<DocOf<Raw>>,
     const Opts extends QueryOpts<Raw> = {},
@@ -5410,6 +6774,12 @@ export type MongooseModel<
     >
   >;
 
+  /**
+   * 查找并返回 `[文档列表, 总数]`。需要 `limit`，以及排序或模型 `defaultSort`。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影；传入 `null` 表示不投影
+   * @param options 查询选项。必须带 `limit`，以及排序或模型 `defaultSort`
+   */
   findAndCount<
     const F extends object,
     const Proj extends MongooseProjectionArg<DocOf<Raw>>,
@@ -5433,6 +6803,12 @@ export type MongooseModel<
       number,
     ]
   >;
+  /**
+   * 查找并返回 `[文档列表, 总数]`。需要 `limit`，以及排序或模型 `defaultSort`。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影；传入 `null` 表示不投影
+   * @param options 查询选项。必须带 `limit`，以及排序或模型 `defaultSort`
+   */
   findAndCount<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
     projection: null | undefined,
@@ -5452,6 +6828,12 @@ export type MongooseModel<
       number,
     ]
   >;
+  /**
+   * 查找并返回 `[文档列表, 总数]`。需要 `limit`，以及排序或模型 `defaultSort`。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影；传入 `null` 表示不投影
+   * @param options 查询选项。必须带 `limit`，以及排序或模型 `defaultSort`
+   */
   findAndCount<
     const F extends object,
     const Proj extends MongooseProjectionArg<DocOf<Raw>>,
@@ -5487,6 +6869,12 @@ export type MongooseModel<
       number,
     ]
   >;
+  /**
+   * 查找并返回 `[文档列表, 总数]`。需要 `limit`，以及排序或模型 `defaultSort`。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param projection 投影；传入 `null` 表示不投影
+   * @param options 查询选项。必须带 `limit`，以及排序或模型 `defaultSort`
+   */
   findAndCount<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
     projection: null | undefined,
@@ -5519,13 +6907,19 @@ export type MongooseModel<
     ]
   >;
 
+  /**
+   * 查找并更新一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findOneAndUpdate<
     const F extends object,
     const U extends object,
     const Opts extends QueryOpts<Raw> = {},
   >(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    update: U & UpdateOf<Raw, Schemas> & StrictUpdate<Raw, Schemas, U>,
+    update: U & StrictUpdateArg<Raw, Schemas, U>,
     options: WithPipelineUpdateOption<
       U,
       Opts &
@@ -5590,13 +6984,19 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 查找并更新一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findOneAndUpdate<
     const F extends object,
     const U extends object,
     const Opts extends QueryOpts<Raw> = {},
   >(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    update: U & UpdateOf<Raw, Schemas> & StrictUpdate<Raw, Schemas, U>,
+    update: U & StrictUpdateArg<Raw, Schemas, U>,
     options: WithPipelineUpdateOption<
       U,
       Opts &
@@ -5659,13 +7059,19 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 查找并更新一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findOneAndUpdate<
     const F extends object,
     const U extends object,
     const Opts extends QueryOpts<Raw> = {},
   >(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    update: U & UpdateOf<Raw, Schemas> & StrictUpdate<Raw, Schemas, U>,
+    update: U & StrictUpdateArg<Raw, Schemas, U>,
     ...options: UpdateOptionArgs<
       U,
       Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>
@@ -5725,13 +7131,19 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 查找并用整份文档替换。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param replacement 替换用的整份写入文档
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findOneAndReplace<
     const F extends object,
     const R extends ReplacementOf<Raw, Schemas>,
     const Opts extends QueryOpts<Raw> = {},
   >(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    replacement: ReplacementOf<Raw, Schemas> & StrictWrite<Raw, Schemas, R>,
+    replacement: MongooseCreate<Raw, Schemas> & StrictWrite<Raw, Schemas, R>,
     options: Opts &
       QueryOpts<Raw> &
       CheckQueryOpts<DocOf<Raw>, Opts> & { includeResultMetadata: boolean },
@@ -5791,13 +7203,19 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 查找并用整份文档替换。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param replacement 替换用的整份写入文档
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findOneAndReplace<
     const F extends object,
     const R extends ReplacementOf<Raw, Schemas>,
     const Opts extends QueryOpts<Raw> = {},
   >(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    replacement: ReplacementOf<Raw, Schemas> & StrictWrite<Raw, Schemas, R>,
+    replacement: MongooseCreate<Raw, Schemas> & StrictWrite<Raw, Schemas, R>,
     options: Opts &
       QueryOpts<Raw> &
       CheckQueryOpts<DocOf<Raw>, Opts> & { upsert: true } & ReturnsNewDoc,
@@ -5857,13 +7275,19 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 查找并用整份文档替换。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param replacement 替换用的整份写入文档
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findOneAndReplace<
     const F extends object,
     const R extends ReplacementOf<Raw, Schemas>,
     const Opts extends QueryOpts<Raw> = {},
   >(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    replacement: ReplacementOf<Raw, Schemas> & StrictWrite<Raw, Schemas, R>,
+    replacement: MongooseCreate<Raw, Schemas> & StrictWrite<Raw, Schemas, R>,
     options?: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
   ): MongooseQuery<
     Raw,
@@ -5920,6 +7344,11 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 查找并删除一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findOneAndDelete<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
     options: Opts &
@@ -5981,6 +7410,11 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 查找并删除一条文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findOneAndDelete<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
     options?: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
@@ -6040,9 +7474,15 @@ export type MongooseModel<
     >
   >;
 
+  /**
+   * 按 `_id` 查找并更新。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findByIdAndUpdate<const U extends object, const Opts extends QueryOpts<Raw> = {}>(
     id: IdValue<DocOf<Raw>>,
-    update: U & UpdateOf<Raw, Schemas> & StrictUpdate<Raw, Schemas, U>,
+    update: U & StrictUpdateArg<Raw, Schemas, U>,
     options: WithPipelineUpdateOption<
       U,
       Opts &
@@ -6107,9 +7547,15 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 按 `_id` 查找并更新。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findByIdAndUpdate<const U extends object, const Opts extends QueryOpts<Raw> = {}>(
     id: IdValue<DocOf<Raw>>,
-    update: U & UpdateOf<Raw, Schemas> & StrictUpdate<Raw, Schemas, U>,
+    update: U & StrictUpdateArg<Raw, Schemas, U>,
     options: WithPipelineUpdateOption<
       U,
       Opts &
@@ -6172,9 +7618,15 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 按 `_id` 查找并更新。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findByIdAndUpdate<const U extends object, const Opts extends QueryOpts<Raw> = {}>(
     id: IdValue<DocOf<Raw>>,
-    update: U & UpdateOf<Raw, Schemas> & StrictUpdate<Raw, Schemas, U>,
+    update: U & StrictUpdateArg<Raw, Schemas, U>,
     ...options: UpdateOptionArgs<
       U,
       Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>
@@ -6234,6 +7686,11 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 按 `_id` 查找并删除。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findByIdAndDelete<const Opts extends QueryOpts<Raw> = {}>(
     id: IdValue<DocOf<Raw>>,
     options: Opts &
@@ -6295,6 +7752,11 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 按 `_id` 查找并删除。
+   * @param id 文档 `_id`。`ObjectId` 也可写成 hex 字符串
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   findByIdAndDelete<const Opts extends QueryOpts<Raw> = {}>(
     id: IdValue<DocOf<Raw>>,
     options?: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
@@ -6354,39 +7816,19 @@ export type MongooseModel<
     >
   >;
 
-  updateOne<const U extends object, const Opts extends QueryOpts<Raw> = {}>(
-    update: U & UpdateOf<Raw, Schemas> & StrictUpdate<Raw, Schemas, U>,
-    ...options: UpdateOptionArgs<
-      U,
-      Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>
-    >
-  ): MongooseQuery<
-    Raw,
-    Hydrated,
-    Lean,
-    Schemas,
-    QueryState<
-      UpdateWriteOpResult,
-      'updateOne',
-      false,
-      DocOf<Raw>,
-      false,
-      false,
-      HasDefaultSort,
-      HasSchemaLean,
-      {},
-      never,
-      QueryExplainFlag<Opts, false>,
-      QueryDefaultsFlag<Opts, true>
-    >
-  >;
+  /**
+   * 更新一条匹配文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   updateOne<
     const F extends object,
     const U extends object,
     const Opts extends QueryOpts<Raw> = {},
   >(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    update: U & UpdateOf<Raw, Schemas> & StrictUpdate<Raw, Schemas, U>,
+    update: U & StrictUpdateArg<Raw, Schemas, U>,
     ...options: UpdateOptionArgs<
       U,
       Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>
@@ -6411,13 +7853,50 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 更新一条匹配文档。
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
+  updateOne<const U extends object, const Opts extends QueryOpts<Raw> = {}>(
+    update: U & StrictUpdateArg<Raw, Schemas, U>,
+    ...options: UpdateOptionArgs<
+      U,
+      Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>
+    >
+  ): MongooseQuery<
+    Raw,
+    Hydrated,
+    Lean,
+    Schemas,
+    QueryState<
+      UpdateWriteOpResult,
+      'updateOne',
+      false,
+      DocOf<Raw>,
+      false,
+      false,
+      HasDefaultSort,
+      HasSchemaLean,
+      {},
+      never,
+      QueryExplainFlag<Opts, false>,
+      QueryDefaultsFlag<Opts, true>
+    >
+  >;
+  /**
+   * 更新所有匹配文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param update 更新文档，至少包含一个更新算子
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   updateMany<
     const F extends object,
     const U extends object,
     const Opts extends QueryOpts<Raw> = {},
   >(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    update: U & UpdateOf<Raw, Schemas> & StrictUpdate<Raw, Schemas, U>,
+    update: U & StrictUpdateArg<Raw, Schemas, U>,
     ...options: UpdateOptionArgs<
       U,
       Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>
@@ -6442,11 +7921,19 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 用整份文档替换一条匹配记录。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param replacement 替换用的整份写入文档
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   replaceOne<
+    const F extends object,
     const R extends ReplacementOf<Raw, Schemas>,
     const Opts extends QueryOpts<Raw> = {},
   >(
-    replacement: ReplacementOf<Raw, Schemas> & StrictWrite<Raw, Schemas, R>,
+    filter: StrictFilter<DocOf<Raw>, F, Schemas>,
+    replacement: MongooseCreate<Raw, Schemas> & StrictWrite<Raw, Schemas, R>,
     options?: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
   ): MongooseQuery<
     Raw,
@@ -6469,13 +7956,16 @@ export type MongooseModel<
     >
   >;
 
+  /**
+   * 用整份文档替换一条匹配记录。
+   * @param replacement 替换用的整份写入文档
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   replaceOne<
-    const F extends object,
     const R extends ReplacementOf<Raw, Schemas>,
     const Opts extends QueryOpts<Raw> = {},
   >(
-    filter: StrictFilter<DocOf<Raw>, F, Schemas>,
-    replacement: ReplacementOf<Raw, Schemas> & StrictWrite<Raw, Schemas, R>,
+    replacement: MongooseCreate<Raw, Schemas> & StrictWrite<Raw, Schemas, R>,
     options?: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
   ): MongooseQuery<
     Raw,
@@ -6497,6 +7987,11 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 删除一条匹配文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   deleteOne<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter?: StrictFilter<DocOf<Raw>, F, Schemas>,
     options?: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
@@ -6520,6 +8015,11 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 删除所有匹配文档。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   deleteMany<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter?: StrictFilter<DocOf<Raw>, F, Schemas>,
     options?: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
@@ -6544,6 +8044,11 @@ export type MongooseModel<
     >
   >;
 
+  /**
+   * 统计匹配条件的文档数。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   countDocuments<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter?: StrictFilter<DocOf<Raw>, F, Schemas>,
     options?: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
@@ -6567,6 +8072,10 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 用集合元数据估算文档数，不接受查找条件。
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   estimatedDocumentCount<const Opts extends QueryOpts<Raw> = {}>(
     options?: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
   ): MongooseQuery<
@@ -6589,6 +8098,10 @@ export type MongooseModel<
       QueryDefaultsFlag<Opts, true>
     >
   >;
+  /**
+   * 判断是否存在匹配文档。命中时返回 `{ _id }`。
+   * @param filter 查找条件，只接受当前模型路径
+   */
   exists<const F extends object>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
   ): MongooseQuery<
@@ -6607,6 +8120,11 @@ export type MongooseModel<
       HasSchemaLean
     >
   >;
+  /**
+   * 判断是否存在匹配文档。命中时返回 `{ _id }`。
+   * @param filter 查找条件，只接受当前模型路径
+   * @param options 查询选项
+   */
   exists<const F extends object, const Opts extends QueryOpts<Raw> = {}>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
     options: (Opts & QueryOpts<Raw> & CheckQueryOpts<DocOf<Raw>, Opts>) | null,
@@ -6643,6 +8161,12 @@ export type MongooseModel<
     >
   >;
 
+  /**
+   * 返回指定路径的去重值。
+   * @param field 当前模型上的文档路径
+   * @param filter 查找条件，只接受当前模型路径
+   * @param options 选项。投影、排序和 lean 会参与返回类型
+   */
   distinct<
     Path extends DocumentPath<DocOf<Raw>>,
     const F extends object,
@@ -6672,6 +8196,45 @@ export type MongooseModel<
     >
   >;
 
+  /**
+   * 开始链式查找。可传路径，或直接写入查找条件。
+   * @param path 当前模型上的文档路径
+   * @param value 该路径的对象条件：算子对象，或子文档 / 数组元素上的嵌套过滤
+   */
+  where<
+    const Path extends DocumentPath<DocOf<Raw>>,
+    const V extends MongooseObjectCondition<DocOf<Raw>, Path>,
+  >(
+    path: Path,
+    value: ShowCondition<MongooseObjectCondition<DocOf<Raw>, Path>> &
+      ReportInvalidCondition<
+        MongooseCondition<DocOf<Raw>, Path>,
+        CheckCondition<DocOf<Raw>, Path, V>,
+        CheckAdditionalFilterPath<Schemas, Path, V>
+      >,
+  ): MongooseQuery<
+    Raw,
+    Hydrated,
+    Lean,
+    Schemas,
+    QueryState<
+      ModelFindResult<HasSchemaLean, Hydrated, Lean>,
+      'find',
+      SchemaLeanFlag<HasSchemaLean>,
+      LeanAwareDoc<SchemaLeanFlag<HasSchemaLean>, Raw, Lean, true, Schemas>,
+      false,
+      false,
+      HasDefaultSort,
+      HasSchemaLean,
+      {},
+      Path
+    >
+  >;
+  /**
+   * 开始链式查找。可传路径，或直接写入查找条件。
+   * @param path 当前模型上的文档路径
+   * @param value 该路径的条件或等值；省略时只选定路径
+   */
   where<
     const Path extends DocumentPath<DocOf<Raw>>,
     const V extends MongooseCondition<DocOf<Raw>, Path>,
@@ -6698,6 +8261,10 @@ export type MongooseModel<
       Path
     >
   >;
+  /**
+   * 开始链式查找。可传路径，或直接写入查找条件。
+   * @param filter 查找条件，只接受当前模型路径
+   */
   where<const F extends object>(
     filter: StrictFilter<DocOf<Raw>, F, Schemas>,
   ): MongooseQuery<
@@ -6717,6 +8284,10 @@ export type MongooseModel<
     >
   >;
 
+  /**
+   * 用 JavaScript 表达式过滤文档。官方不建议用于新查询。
+   * @param argument JavaScript 表达式字符串或函数
+   */
   $where(
     argument: string | ((this: DocOf<Raw>) => boolean),
   ): MongooseQuery<
@@ -6736,11 +8307,17 @@ export type MongooseModel<
     >
   >;
 
+  /**
+   * 批量执行插入、更新、替换和删除。
+   * @param writes 批量写操作列表
+   * @param options 批量写选项
+   */
   bulkWrite<const T extends readonly MongooseBulkWriteOperation<DocOf<Raw>, Schemas>[]>(
     writes: StrictBulkWrite<Raw, Schemas, DocOf<Raw>, T>,
     options?: mongo.BulkWriteOptions & MongooseBulkWriteOptions,
   ): Promise<mongo.BulkWriteResult>;
 
+  /** 开始聚合。传入 pipeline 时按阶段收窄结果类型。 */
   aggregate(): MongooseAggregate<
     Lean,
     Lean[],
@@ -6756,6 +8333,11 @@ export type MongooseModel<
       Time
     >
   >;
+  /**
+   * 开始聚合。传入 pipeline 时按阶段收窄结果类型。
+   * @param pipeline 聚合阶段列表
+   * @param options 聚合选项
+   */
   aggregate<
     const Stages extends
       readonly [MongoosePipelineStage<Lean>, ...unknown[]] | readonly [],
@@ -6781,10 +8363,14 @@ export type MongooseModel<
   /**
    * 创建 Search 索引。
    * Atlas 可用；MongoDB 8.2 起自管 Community / Enterprise 也可用。
+   * @param description Search 索引定义
    */
   createSearchIndex(description: {
+    /** 索引名。 */
     name?: string;
+    /** 索引类型。 */
     type?: 'search' | 'vectorSearch';
+    /** 索引定义。 */
     definition: Record<string, unknown>;
   }): Promise<string>;
   /**
@@ -6795,6 +8381,7 @@ export type MongooseModel<
   /**
    * 列出 Search 索引。
    * Atlas 可用；MongoDB 8.2 起自管部署也可用。
+   * @param nameOrOptions 索引名或列表选项
    */
   listSearchIndexes(
     nameOrOptions?: string | mongo.ListSearchIndexesOptions,
@@ -6802,15 +8389,22 @@ export type MongooseModel<
   /**
    * 更新 Search 索引。
    * Atlas 可用；MongoDB 8.2 起自管部署也可用。
+   * @param name 要更新的索引名
+   * @param definition Search 索引定义
    */
   updateSearchIndex(name: string, definition: Record<string, unknown>): Promise<void>;
   /**
    * 删除 Search 索引。
    * Atlas 可用；MongoDB 8.2 起自管部署也可用。
+   * @param name 要删除的索引名
    */
   dropSearchIndex(name: string): Promise<void>;
   /** 返回 `数据库名.集合名`。 */
   namespace(): string;
+  /**
+   * 把模型绑到指定连接，并返回当前严格模型类型。
+   * @param connection mongoose 连接
+   */
   useConnection(
     connection: Connection,
   ): MongooseModel<

@@ -5,6 +5,8 @@ import {
   defineMongooseModel,
   toMongooseOutput,
   type MongooseFilter,
+  type MongooseProjection,
+  type MongooseSort,
   type MongooseUpdate,
   type QueryDocument,
   field,
@@ -68,6 +70,37 @@ type Doc = QueryDocument<{
 {
   const filter: MongooseFilter<Doc> = { name: 'neo' };
   void filter;
+}
+
+// filter 字段条件必须露出字段本身的类型，不能只停在内部别名
+{
+  type NameCond = NonNullable<MongooseFilter<Doc>['name']>;
+  type AgeCond = NonNullable<MongooseFilter<Doc>['age']>;
+  type ActiveCond = NonNullable<MongooseFilter<Doc>['active']>;
+  type TagsCond = NonNullable<MongooseFilter<Doc>['tags']>;
+  expectType<true>(true as string extends NameCond ? true : false);
+  expectType<true>(true as number extends AgeCond ? true : false);
+  expectType<true>(true as boolean extends ActiveCond ? true : false);
+  expectType<true>(true as string extends TagsCond ? true : false);
+  expectType<true>(true as string[] extends TagsCond ? true : false);
+  expectType<true>(true as readonly string[] extends TagsCond ? true : false);
+  expectType<false>(false as number extends NameCond ? true : false);
+  expectType<false>(false as string extends AgeCond ? true : false);
+}
+
+// sort / select 也必须露出字段和值类型
+{
+  type NameSort = NonNullable<MongooseSort<Doc>['name']>;
+  type NameSelect = NonNullable<MongooseProjection<Doc>['name']>;
+  expectType<true>(true as 1 extends NameSort ? true : false);
+  expectType<true>(true as 'asc' extends NameSort ? true : false);
+  expectType<true>(true as -1 extends NameSort ? true : false);
+  expectType<false>(false as 'up' extends NameSort ? true : false);
+  expectType<true>(true as 1 extends NameSelect ? true : false);
+  expectType<true>(true as 0 extends NameSelect ? true : false);
+  expectType<true>(true as boolean extends NameSelect ? true : false);
+  expectType<true>(true as 'descending' extends NameSort ? true : false);
+  expectType<true>(true as { $meta: string } extends NameSort ? true : false);
 }
 
 // 合法 filter：等值、算子、空值、转换、嵌套、点路径、逻辑组合
@@ -3990,11 +4023,9 @@ const replacement = {
       : false,
   );
   LooseComboArrays.updateOne(
+    // @ts-expect-error 可选字段不一致的组合器数组仍检查 additional 动态值
     {},
-    {
-      // @ts-expect-error 可选字段不一致的组合器数组仍检查 additional 动态值
-      $push: { anyOptional: { name: 'neo', dyn: 'oops' } },
-    },
+    { $push: { anyOptional: { name: 'neo', dyn: 'oops' } } },
   );
   LooseComboArrays.find({
     // @ts-expect-error 可选字段不一致的组合器数组 $elemMatch 仍检查 additional 动态值
@@ -5014,4 +5045,121 @@ const replacement = {
   Mapped.find({ bag: { a: 'x' } });
   // @ts-expect-error UUID 不能当嵌套对象
   Mapped.find({ uuid: { $near: {} } });
+}
+
+// 真实业务模型：自定义 timestamps、optional+nullable、indexes、`$in` 不能触发 TS2589
+{
+  const ArticleModel = defineMongooseModel('typed_query_article', {
+    schemas: {
+      title: field.string(),
+      content: field.string(),
+      summary: field.string().optional().nullable(),
+      published: field.boolean().default(false),
+      tags: field.array(field.string()).optional().nullable(),
+    },
+    timestamps: {
+      createdAt: 'created_at',
+      updatedAt: 'updated_at',
+    },
+    indexes: [{ fields: { title: 1 } }],
+  });
+
+  ArticleModel.find({
+    title: { $in: ['1', '2'] },
+  });
+  ArticleModel.find({});
+  ArticleModel.find({ title: '1' });
+  ArticleModel.find({ summary: null });
+  ArticleModel.find({ summary: { $in: [null, '摘要'] } });
+  ArticleModel.find({ published: false });
+  ArticleModel.find({ tags: 'ts' });
+  ArticleModel.find({ tags: { $in: ['ts', 'js'] } });
+  ArticleModel.find({ tags: null });
+  ArticleModel.find({ created_at: { $gte: new Date() } });
+  ArticleModel.find({ updated_at: new Date() });
+  ArticleModel.find({ $and: [{ title: { $in: ['1'] } }, { published: true }] });
+  ArticleModel.find({ $expr: { $eq: ['$title', '1'] } });
+  ArticleModel.find({ title: { $in: ['1', '2'] } })
+    .sort({ title: 1, created_at: -1 })
+    .select({ title: 1, created_at: 1 });
+  ArticleModel.find().sort('title');
+  ArticleModel.find().select('title created_at');
+
+  const articleFilter: MongooseFilter<{
+    title: string;
+    content: string;
+    summary?: string | null;
+    published: boolean;
+    tags?: string[] | null;
+    created_at: Date;
+    updated_at: Date;
+    _id: mongo.ObjectId;
+  }> = { title: { $in: ['1', '2'] } };
+  void articleFilter;
+  type TitleCond = NonNullable<
+    MongooseFilter<{
+      title: string;
+      content: string;
+      summary?: string | null;
+      published: boolean;
+      tags?: string[] | null;
+      created_at: Date;
+      updated_at: Date;
+    }>['title']
+  >;
+  expectType<true>(true as string extends TitleCond ? true : false);
+  expectType<true>(true as { $in: readonly string[] } extends TitleCond ? true : false);
+  expectType<false>(false as number extends TitleCond ? true : false);
+
+  const found = await ArticleModel.find({ title: { $in: ['1', '2'] } });
+  expectType<string>(found[0]!.title);
+  expectType<string>(found[0]!.content);
+  expectType<boolean>(found[0]!.published);
+  expectType<Date>(found[0]!.created_at);
+  expectType<Date>(found[0]!.updated_at);
+  found[0]!.save;
+  const leaned = await ArticleModel.find({ title: { $in: ['1', '2'] } }).lean();
+  expectType<string>(leaned[0]!.title);
+  expectType<string | null | undefined>(leaned[0]!.summary);
+  expectType<boolean | undefined>(leaned[0]!.published);
+  expectType<string[] | null | undefined>(leaned[0]!.tags);
+  expectType<Date>(leaned[0]!.created_at);
+  expectType<Date>(leaned[0]!.updated_at);
+
+  ArticleModel.aggregate([
+    { $match: { title: { $in: ['1', '2'] } } },
+    { $addFields: { label: '$title', upper: { $toUpper: '$title' } } },
+  ]);
+  ArticleModel.aggregate([{ $set: { upper: { $toUpper: '$title' } } }]);
+  ArticleModel.aggregate().addFields({ upper: { $toUpper: '$title' } });
+  ArticleModel.aggregate([{ $sort: { created_at: -1 } }]);
+
+  // @ts-expect-error $in 元素类型错误
+  ArticleModel.find({ title: { $in: [1] } });
+  // @ts-expect-error 未知字段
+  ArticleModel.find({ titl: '1' });
+  // @ts-expect-error 自定义 timestamps 后默认名不可用
+  ArticleModel.find({ createdAt: new Date() });
+  // @ts-expect-error tags 元素不能是数字
+  ArticleModel.find({ tags: { $in: [1] } });
+  // @ts-expect-error published 不能查字符串
+  ArticleModel.find({ published: 'yes' });
+  // @ts-expect-error $expr 未知算子
+  ArticleModel.find({ $expr: { $nope: 1 } });
+  // @ts-expect-error $eq 表达式需要二元组
+  ArticleModel.find({ $expr: { $eq: 1 } });
+  // @ts-expect-error $expr 未知字段路径
+  ArticleModel.find({ $expr: { $eq: ['$titl', '1'] } });
+  // @ts-expect-error $addFields 未知字段路径
+  ArticleModel.aggregate([{ $addFields: { label: '$nope' } }]);
+  // @ts-expect-error $addFields 未知表达式算子
+  ArticleModel.aggregate([{ $addFields: { bad: { $nope: 1 } } }]);
+  // @ts-expect-error $addFields 表达式算子参数形状错误
+  ArticleModel.aggregate([{ $addFields: { bad: { $eq: 1 } } }]);
+  // @ts-expect-error sort 未知字段
+  ArticleModel.find({ title: { $in: ['1'] } }).sort({ titl: 1 });
+  // @ts-expect-error select 未知字段
+  ArticleModel.find().select({ titl: 1 });
+  // @ts-expect-error 不能查 __v
+  ArticleModel.find({ __v: 0 });
 }
